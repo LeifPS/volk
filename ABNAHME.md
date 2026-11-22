@@ -60,3 +60,11 @@ Außerdem wurde jedes Fenster von mir und den Hilfs-Agenten per Screenshot bei 1
 2. Optional Admin aktivieren: `npx wrangler secret put ADMIN_TOKEN`, dann `ADMIN_TOKEN=… node tools/admin.mjs statistik` (auch `passwort`, `sperren`, `entsperren`, `loeschen`).
 3. Hub: `hub-eintrag/ANLEITUNG.md` (Banner mit Gemini nach `banner-prompt.md` erzeugen, Dateien kopieren, JSON-Eintrag, Commit "Großes Update: Volk (Alpha) im Hub").
 4. Lokal ausprobieren: `npm install && npm run dev`, dann http://localhost:8787. Demo ohne Server: `/?demo=1&zeitalter=0..6`.
+
+## Distrikte (Update 2026-11-22)
+Stand der Prüfung, ehrlich:
+- Schnelle Tests: 105 von 105 grün (`distrikte`, `wege`, `daten`, `regression`, `eureka`, `statisch`, `befoerderungen`, `kampf`, `server`, `zeit`, `karte`, `symbole`). Neu: 13 Distrikt-Tests (Daten, Nachbarschaft von Hand gerechnet, Bau/Spezialisieren/Abreißen, Pflicht-Regel, Migration, Ansicht, KI, Plündern/Schutz/Reparatur) und 5 Straßen-Tests.
+- Balance-Simulation (`tools/balance-sim.mjs 34`): bestanden, ganzer Baum nach 16,1 Tagen, Unterhalt 3 %, keine Engine-Fehler. Kalibrierung der Distrikt-Erträge mit `tools/distrikt-balance.mjs`: alle acht Distrikte voll ausgebaut ergeben je Sorte ungefähr +20 bis +35 % (Kultur im frühen Spiel etwa +45 %).
+- Browser (nur Chrome über Playwright, Demo-Modus): Reiter, Platzierung mit Bonus-Vorschau, Bestätigungsdialog mit Ersetzen-Warnung, Bauauftrag, Zeichnung aller acht Typen und der Plünder-Optik, Forschungsbaum und Lexikon, ohne Konsolenfehler. NICHT getestet: Safari, iPhone, Touch-Bedienung der Platzierung, echter Mehrspielerbetrieb, die Live-Welt.
+- Mehrspieler-Lasttest (`tests/mehrspieler.test.mjs`): ROT. Er misst 60 291 geschriebene Zeilen pro Tag bei einem Grenzwert von 60 000 (Cloudflare-Free-Grenze: 100 000). Der Vergleichslauf mit ausgeschalteter Distrikt-Pflicht liegt bei 60 007, also ebenfalls knapp darüber. Die Distrikte verursachen davon nur etwa 0,5 %; die Überschreitung war schon vorher da.
+- Offen: Balance-Gefühl im echten Spiel, Barbaren gegen Distrikte nur über die Engine-Logik, nicht im Spiel gesehen.
