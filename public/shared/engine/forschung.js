@@ -93,6 +93,7 @@ export const forschung = {
       if (fs.art === 'rohstoff') { this.markiere('v' + vid); this.rohstoffFundMelden(vid, fs.id); }
     }
     this.zeitalterPruefen(v);
+    if (f.freischaltet.some((fs) => fs.art === 'verbesserung' && VERBESSERUNG[fs.id]?.kette === 'strasse')) this.wegeAufwerten(vid);
     // nächste aus der Warteschlange
     while (fo.schlange && fo.schlange.length) {
       const n = fo.schlange.shift();

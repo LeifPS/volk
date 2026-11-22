@@ -362,6 +362,47 @@ export const bau = {
     for (const i of ids) this.wegDreieckeLoesen(i);
   },
 
+  /** Die beste Straßenstufe, die das Volk kennt (Pfad, Straße, Pflasterstraße, Eisenbahn, Autobahn), oder null. */
+  besterWeg(v) {
+    let best = null;
+    for (const vb of Object.values(VERBESSERUNG)) {
+      if (vb.schicht !== 'weg' || vb.kette !== 'strasse') continue;
+      if (!this.freigeschaltet(v, 'verbesserung', vb.id)) continue;
+      if (!best || vb.stufe > best.stufe) best = vb;
+    }
+    return best;
+  },
+  /**
+   * Wertet alle Straßen im eigenen Gebiet auf die beste bekannte Stufe auf (kostenlos, die Verbindungen bleiben).
+   * Ohne `nurVid` für alle Völker (Altspielstände). Gibt je Volk die Zahl aufgewerteter Felder zurück.
+   */
+  wegeAufwerten(nurVid = null) {
+    const bestePro = {}, anzahl = {}, vorher = {};
+    for (const [key, f] of Object.entries(this.z.felder)) {
+      if (!f.w) continue;
+      const i = Number(key);
+      const vid = this.besitzer(i);
+      if (vid == null || (nurVid != null && vid !== nurVid)) continue;
+      const v = this.z.voelker[vid]; if (!v) continue;
+      const best = (bestePro[vid] ??= this.besterWeg(v) || false);
+      if (!best || !VERBESSERUNG[f.w] || VERBESSERUNG[f.w].stufe >= best.stufe) continue;
+      if (!vorher[vid]) { this.aendern(vid); vorher[vid] = true; }   // Erträge (z. B. Eisenbahn) erst bis jetzt abrechnen
+      this.setzeFeld(i, { w: best.id });
+      anzahl[vid] = (anzahl[vid] || 0) + 1;
+    }
+    for (const vid of Object.keys(anzahl)) {
+      delete this._raten[vid];
+      this.meldung(Number(vid), `${anzahl[vid] === 1 ? 'Eine Straße wurde' : anzahl[vid] + ' Straßen wurden'} automatisch zu ${bestePro[vid].name} ausgebaut.`, { art: 'bau' });
+    }
+    return anzahl;
+  },
+  /** Einmalig für ältere Spielstände: Alle Straßen auf die beste bekannte Stufe bringen. */
+  wegeAufwertenMigrieren() {
+    if (this.z.global.wege_aufwertung_v >= 1) return;
+    this.z.global.wege_aufwertung_v = 1; this.markiere('g');
+    this.wegeAufwerten();
+  },
+
   /** Landweg zwischen zwei Feldern durch eigenes oder neutrales Gebiet (für Straßen). */
   landWeg(a, b, vid) {
     const k = karte();

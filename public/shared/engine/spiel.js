@@ -43,6 +43,7 @@ export class Spiel {
     this.ausgehend = [];          // Ereignisse für Clients (z. B. Kampf-Animationen)
     this.befoerderungenMigrieren();
     this.wegeMigrieren();
+    this.wegeAufwertenMigrieren();
   }
 
   /** Alte Beförderungen (vor dem Civ-6-Umbau) sind weg: unbekannte IDs werden entfernt, EP auf den neuen Balken begrenzt. */
