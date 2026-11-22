@@ -102,6 +102,7 @@ export const forschung = {
     for (const s of this.staedteVon(vid)) this.bauSchlangeWeiter(s.id);
     delete this._raten[vid];
     this.markiere('v' + vid);
+    this.eurekaPruefen(vid, true);
   },
 
   /** Neu sichtbarer Rohstoff: gleich melden, wo er im schon erkundeten Gebiet liegt (Klick auf die Meldung springt zum nächsten). */

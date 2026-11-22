@@ -7,6 +7,8 @@
 // zeitalter und dauer ergeben sich aus der Spalte (siehe SPALTEN_ZEITALTER und DAUER_JE_SPALTE),
 // damit Dauern innerhalb eines Zeitalters langsam steigen und Übergänge ohne Sprung verlaufen.
 
+import { EUREKA_TABELLE, eurekaParsen } from './eureka.js';
+
 const MIN = 60;
 const STD = 3600;
 
@@ -364,6 +366,7 @@ export const FORSCHUNGEN = ROH.map(([id, name, zweig, spalte, voraussetzungen, f
     freischaltet: frei.map(freischaltung),
     beschreibung,
   };
+  if (EUREKA_TABELLE[id]) f.eureka = eurekaParsen(EUREKA_TABELLE[id]);
   if (SCHLUESSEL.has(id)) f.schluessel = true;
   if (WIEDERHOLBAR.has(id)) f.wiederholbar = true;
   return f;

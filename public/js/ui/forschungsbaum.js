@@ -5,7 +5,8 @@ import { sprite } from '../grafik/sprites.js';
 import { T } from '../texte.js';
 import { an, du, forschungsFortschritt, serverJetzt } from '../kern/zustand.js';
 import { befehl } from '../kern/netz.js';
-import { forschungZeitTempo } from '../../shared/regeln.js';
+import { forschungZeitTempo, EUREKA } from '../../shared/regeln.js';
+import { eurekaText } from '../../shared/daten/eureka.js';
 import { FORSCHUNGEN, FORSCHUNG, NACHFOLGER, EINHEIT, GEB, WUNDER_NACH_ID, VERBESSERUNG, ROHSTOFF, ZEITALTER } from '../../shared/daten/index.js';
 import { SPALTEN_ZEITALTER } from '../../shared/daten/forschung.js';
 
@@ -138,10 +139,13 @@ const norm = (s) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').re
 const wissenschaft = () => du()?.raten?.wissenschaft || 0;
 const erforscht = () => du()?.forschung?.erforscht || {};
 
+/** Hat der Spieler die Eureka dieser Forschung schon ausgelöst? */
+function eurekaDa(id) { return !!du()?.forschung?.eureka?.[id]; }
 /** Dauer in ms bei aktueller Wissenschaft (ohne Teilfortschritt). */
 function dauerMs(f) {
   let d = f.dauer;
   if (f.wiederholbar) d *= 1 + 0.15 * (erforscht()[f.id] || 0);
+  if (eurekaDa(f.id) && !(erforscht()[f.id] || 0)) d *= 1 - EUREKA.ersparnis;   // Eureka: 40 % kürzer
   return d * 1000 / forschungZeitTempo(f.zeitalter || 0) / (1 + Math.max(0, wissenschaft()) / 100);
 }
 /** Restdauer in ms (berücksichtigt aktive Forschung und Teilfortschritt). */
@@ -216,6 +220,10 @@ function css() {
   if (cssDa) return; cssDa = true;
   document.head.append(el('style', { text: `
 .fenster > .inhalt.fb-innen { padding: 0; overflow: hidden; display: flex; flex-direction: column; -webkit-user-select: none; user-select: none; }
+.fb-eureka { margin: 8px 0; padding: 8px 10px; border: 2px solid #5b4a1c; background: rgba(255,216,74,.08); }
+.fb-eureka.da { border-color: #ffd84a; background: rgba(255,216,74,.18); }
+.fb-eureka b { color: #ffd84a; }
+.fb-eurekazaehler { color: #ffd84a; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
 .fb-kopf { display: flex; gap: 6px; align-items: center; flex: 0 1 auto; min-width: 0; position: relative; }
 .fenster > .kopf:has(.fb-kopf) h1 { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fenster > .kopf:has(.fb-kopf) .fb-kopf { margin-left: auto; }
@@ -539,6 +547,11 @@ export function oeffneForschung(id) {
     ctx.fillStyle = F.h; ctx.fillRect(x + 2, y + 2, NW - 4, 2); ctx.fillRect(x + 2, y + 2, 2, NH - 4);
     ctx.fillStyle = F.d; ctx.fillRect(x + 2, y + NH - 4, NW - 4, 2); ctx.fillRect(x + NW - 4, y + 2, 2, NH - 4);
     if (fo.wiederholbar) { ctx.fillStyle = '#a77de0'; ctx.fillRect(x + 2, y + 2, NW - 4, 3); }
+    if (detail && z !== 'erforscht' && eurekaDa(fo.id)) {   // Heureka: kleine goldene Glühbirne oben rechts
+      ctx.fillStyle = '#0b0d14'; ctx.fillRect(x + NW - 25, y + 5, 20, 20);
+      ctx.fillStyle = '#ffd84a'; ctx.fillRect(x + NW - 23, y + 7, 16, 16);
+      const bi = sprite('ui', 'forschung'); if (bi) ctx.drawImage(bi, x + NW - 22, y + 8, 14, 14);
+    }
     const zweig = sprite('zweig', fo.zweig);
     if (detail) {
       if (zweig) ctx.drawImage(zweig, x + 7, y + 7, 22, 22);
@@ -561,7 +574,7 @@ export function oeffneForschung(id) {
       const uhr = sprite('ui', 'uhr');
       if (z !== 'erforscht') {
         if (uhr) ctx.drawImage(uhr, x + 7, y + 61, 14, 14);
-        ctx.fillStyle = z === 'gesperrt' ? '#77748a' : '#c8c2ae';
+        ctx.fillStyle = eurekaDa(fo.id) ? '#ffd84a' : z === 'gesperrt' ? '#77748a' : '#c8c2ae';
         ctx.fillText(dauerText(z === 'aktiv' ? restMs(fo.id) : dauerMs(fo)), x + 25, y + 73);
       } else {
         const h = sprite('ui', 'haken'); if (h) ctx.drawImage(h, x + 7, y + 61, 14, 14);
@@ -704,7 +717,7 @@ export function oeffneForschung(id) {
   function detailZeichnen(erzwingen) {
     if (!auswahl) return;
     const fo = FORSCHUNG[auswahl], d = du(), fs = d?.forschung;
-    const schl = JSON.stringify([auswahl, fs?.aktiv, fs?.schlange, fs?.erforscht?.[auswahl], Object.keys(fs?.erforscht || {}).length, Math.round(wissenschaft())]);
+    const schl = JSON.stringify([auswahl, fs?.eureka?.[auswahl], fs?.eureka_stand?.[auswahl], fs?.aktiv, fs?.schlange, fs?.erforscht?.[auswahl], Object.keys(fs?.erforscht || {}).length, Math.round(wissenschaft())]);
     if (!erzwingen && schl === detailSchl) { aktualisiereFortschritt(); return; }
     detailSchl = schl;
     const z = zust[auswahl];
@@ -722,6 +735,15 @@ export function oeffneForschung(id) {
     // Dauer
     const dauerZeile = el('p', symbol('ui', 'uhr'), ' ', el('b', { text: B.dauer + ': ' }), dauerText(dauerMs(fo)), el('span.klein', { text: ' ' + B.beiWissenschaft(Math.round(wissenschaft())) }));
     e.push(dauerZeile);
+    // Eureka: Bedingung, Fortschritt, Wirkung
+    if (fo.eureka && z !== 'erforscht') {
+      const da = eurekaDa(fo.id), wert = da ? fo.eureka.n : (fs?.eureka_stand?.[fo.id] || 0);
+      const zeile = el('div.fb-eureka' + (da ? '.da' : ''),
+        el('div', symbol('ui', 'forschung'), ' ', el('b', { text: da ? B.eurekaDa : B.eureka }), el('span.klein', { text: ' ' + B.eurekaTip(Math.round(EUREKA.ersparnis * 100)) })),
+        el('div', { text: eurekaText(fo.eureka) }));
+      if (!da && fo.eureka.n > 1) zeile.append(balken(Math.min(1, wert / fo.eureka.n), 'gold'), el('div.klein', { text: wert.toLocaleString('de-DE') + ' / ' + fo.eureka.n.toLocaleString('de-DE') }));
+      e.push(zeile);
+    }
     detailFortschritt = null;
     if (z === 'aktiv' || fs?.teil?.[auswahl]) {
       const bal = balken(z === 'aktiv' ? forschungsFortschritt() : fs.teil[auswahl], 'gold');
@@ -798,10 +820,11 @@ export function oeffneForschung(id) {
   let leisteSchl = '', leisteBalken = null;
   function leisteZeichnen() {
     const fs = du()?.forschung;
-    const schl = JSON.stringify([fs?.aktiv, fs?.schlange]);
+    const schl = JSON.stringify([fs?.aktiv, fs?.schlange, Object.keys(fs?.eureka || {}).length]);
     if (schl === leisteSchl) { aktualisiereLeiste(); return; }
     leisteSchl = schl;
     const teile = [el('b.klein', { text: B.leisteTitel, style: { flex: 'none' } })];
+    const anzahlEureka = Object.keys(fs?.eureka || {}).length;
     leisteBalken = null;
     if (fs?.aktiv) {
       const fo = FORSCHUNG[fs.aktiv];
@@ -819,6 +842,7 @@ export function oeffneForschung(id) {
       const summe = (fs.aktiv ? restMs(fs.aktiv) : 0) + fs.schlange.reduce((a, x) => a + restMs(x), 0);
       teile.push(el('span.klein', { text: B.schlangeGesamt(dauerText(summe)), style: { flex: 'none', marginLeft: '6px' } }));
     } else if (fs?.aktiv) teile.push(el('span.klein', { text: B.schlangeLeer, style: { flex: 'none' } }));
+    teile.push(el('span.klein.fb-eurekazaehler', { tip: B.eurekaZaehlerTip, style: { flex: 'none', marginLeft: 'auto' } }, symbol('ui', 'forschung', { px: 14 }), ' ' + B.eurekaZaehler(anzahlEureka, FORSCHUNGEN.length)));
     schlangeEl.replaceChildren(...teile);
     aktualisiereLeiste();
   }

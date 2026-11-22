@@ -573,6 +573,8 @@ T.baum = {
   hintenKette: (k) => 'Wird angehängt: ' + k,
   ausSchlange: 'Aus der Warteschlange nehmen', zeigeBraucht: 'Zeige alles, was darauf aufbaut',
   fehlgeschlagen: 'Das hat nicht geklappt.', gestartet: (n) => 'Forschung gestartet: ' + n,
+  eureka: 'Heureka-Bonus', eurekaDa: 'Heureka! Erreicht', eurekaTip: (p) => `Erfülle die Bedingung durch echtes Spielen, dann dauert diese Forschung ${p} % kürzer.`,
+  eurekaZaehler: (n, g) => `Eurekas ${n} / ${g}`, eurekaZaehlerTip: 'So viele Heureka-Boni hast du schon ausgelöst. Jeder verkürzt eine Forschung um 40 %.',
   leisteTitel: 'Forschung:', keineAktiv: 'Keine Forschung aktiv – wähle eine im Baum!', aktivTip: 'Aktuelle Forschung. Klicken zeigt sie im Baum.',
   entfernen: 'Aus der Warteschlange entfernen (und was darauf aufbaut)',
   schlangeGesamt: (d) => 'Alles fertig in ca. ' + d, schlangeLeer: 'Warteschlange leer',

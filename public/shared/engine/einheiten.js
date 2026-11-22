@@ -62,6 +62,7 @@ export const einheiten = {
     }
     if (o.ki) e.ki = o.ki;
     this.z.einheiten[id] = e;
+    if (v && v.art === 'spieler') { this.statPlus(vid, 'u_' + typ); this.statPlus(vid, 'k_' + d.klasse); }
     this.markiere('e' + id);
     this.positionenNeu();
     if (v && v.art !== 'tiere') { this.aendern(vid); this.erkunde(vid, ziel, this.sichtweite(e)); }
@@ -638,6 +639,7 @@ export const einheiten = {
     pruefe(p.voraussetzung.length === 0 || p.voraussetzung.some((x) => e.befoerderungen.includes(x)), 'Dafür braucht die Einheit zuerst eine Beförderung aus der Stufe davor.');
     this.hpAbrechnen(e);
     e.befoerderungen.push(p.id);
+    this.statMax(e.volk, 'befMax', e.befoerderungen.length);
     e.ep = 0;
     e.hp = Math.min(100, e.hp + EP.heilung_beforderung);
     e.abkling_bis = Math.max(e.abkling_bis || 0, this.t + EP.erholung_beforderung);

@@ -401,6 +401,7 @@ export const kampf = {
 
   einheitBesiegt(z, sieger) {
     const zv = this.z.voelker[z.volk];
+    if (zv?.art === 'tiere') this.statPlus(sieger.volk, 'tiere'); else { this.statPlus(sieger.volk, 'kills'); if (zv?.art === 'barbar') this.statPlus(sieger.volk, 'barbaren'); }
     if (zv?.art === 'tiere') {
       const sv = this.z.voelker[sieger.volk];
       if (sv && sv.art === 'spieler') { this.aendern(sv.id); sv.gold += 15; this.meldung(sv.id, 'Das Raubtier ist erlegt: +15 Gold.', { feld: z.feld }); }
@@ -471,6 +472,7 @@ export const kampf = {
   /** Eroberung: Die Stadt gehört dann dem Eroberer, ist aber zerstört. */
   stadtErobern(s, e) {
     const alt = s.volk, neu = e.volk;
+    this.statPlus(neu, 'erobert');
     this.epGeben(e, EP.stadt_erobert, alt);
     const va = this.z.voelker[alt], vn = this.z.voelker[neu];
     this.aendern(alt); this.aendern(neu);

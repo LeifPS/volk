@@ -7,7 +7,7 @@ import { GEB, WUNDER_NACH_ID, FORSCHUNG, ROHSTOFF, VERBESSERUNG, STADTSTAATEN } 
 import {
   STD, MIN, ERTRAG_RATE as F, WIRTSCHAFT_TEMPO, GOLD_FAKTOR, WISSEN_JE_EINWOHNER, NAHRUNG_PRO_EINWOHNER, BAUSTOFFE, STRATEGISCH, LAGER_BASIS_BAU, LAGER_BASIS_STRATEGISCH,
   STADT_RADIUS_ARBEIT, STADT_RADIUS_GRENZE_MAX, wachstumsBedarf, grenzKosten, zufriedenheitsFaktor, stadtUnzufriedenheit,
-  freieEinheiten, freierGebaeudeUnterhalt, forschungsTempo, forschungZeitTempo, FORSCHUNGSABKOMMEN, HANDEL, STADTSTAAT,
+  freieEinheiten, freierGebaeudeUnterhalt, forschungsTempo, forschungZeitTempo, FORSCHUNGSABKOMMEN, HANDEL, STADTSTAAT, EUREKA,
 } from '../regeln.js';
 import { SpielFehler, pruefe } from './spiel.js';
 
@@ -284,6 +284,7 @@ export const wirtschaft = {
     const f = FORSCHUNG[id];
     let dauer = f.dauer;
     if (f.wiederholbar) dauer *= 1 + 0.15 * (v.forschung.erforscht[id] || 0);
+    if (v.forschung.eureka?.[id] && !(v.forschung.erforscht[id] || 0)) dauer *= 1 - EUREKA.ersparnis;   // Eureka: 40 % kürzer
     const kiFaktor = v.art === 'ki' ? 1.6 : 1;
     const offline = v.offline_faktor ?? 1;
     if (offline <= 0) return Infinity;

@@ -8,6 +8,7 @@ import { BEFOERDERUNG } from '../daten/index.js';
 import { wirtschaft } from './wirtschaft.js';
 import { bau } from './bau.js';
 import { forschung } from './forschung.js';
+import { eureka } from './eureka.js';
 import { einheiten } from './einheiten.js';
 import { kampf } from './kampf.js';
 import { diplomatie } from './diplomatie.js';
@@ -136,6 +137,7 @@ export class Spiel {
       if (++n > 500000) { this.fehlerProtokoll('Zu viele Ereignisse'); break; }
     }
     if (bis > this.t) this.t = bis;
+    this.eurekaAlle();
     if (this.z.zeit !== this.t) { this.z.zeit = this.t; this.schmutzig.add('g'); }
     return n;
   }
@@ -199,6 +201,7 @@ export class Spiel {
       pruefe(typeof h === 'function' && BEFEHLE.has(b.art), 'Unbekannter Befehl: ' + b.art);
       const erg = h.call(this, v, b) || {};
       this.verarbeite(this.t);
+      this.eurekaPruefen(vid, true);
       return { ok: true, ...erg };
     } catch (e) {
       if (e instanceof SpielFehler) return { ok: false, fehler: e.message };
@@ -217,4 +220,4 @@ export const BEFEHLE = new Set([
   'meldungen_gelesen', 'tutorial', 'neuanfang', 'ping', 'einstellungen', 'tribut_fordern',
 ]);
 
-Object.assign(Spiel.prototype, wirtschaft, bau, forschung, einheiten, kampf, diplomatie, akteure, ansicht, start);
+Object.assign(Spiel.prototype, wirtschaft, bau, forschung, eureka, einheiten, kampf, diplomatie, akteure, ansicht, start);

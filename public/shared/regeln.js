@@ -187,3 +187,6 @@ export function gesamtWertung(k) {
 
 /** Offline-Wirtschaft: Nach dem Trennen läuft die Wirtschaft (Gold, Forschung, Rohstoffe, Wachstum, Kultur) höchstens 2 Stunden weiter, nur mit halber Leistung; danach steht sie still, bis der Spieler zurückkehrt. */
 export const OFFLINE = { maxDauer: 2 * STD, faktor: 0.5 };
+
+/** Eurekas: Ersparnis an Forschungszeit und Mindestabstand (ms) zwischen zwei Prüfungen. */
+export const EUREKA = { ersparnis: 0.4, pruefAbstand: 20 * 1000 };
