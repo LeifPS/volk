@@ -8,6 +8,7 @@ import { EINHEIT, VERBESSERUNG } from '../../shared/daten/index.js';
 import { hash01 } from '../../shared/zufall.js';
 import { sprite, hatSprite } from '../grafik/sprites.js';
 import { zeichneWege } from './wege.js';
+import { symbolMuster } from '../grafik/symbole.js';
 import { R, FELD_B, ZEILE_H, WELT_B, WELT_H, chunkCanvas, CHUNK_GROESSE, feldUnter } from './gelaende.js';
 import { Z, erkundet, aktuellesFeld, aktuelleHp, serverJetzt, volk, stadt, feldInfo, an } from '../kern/zustand.js';
 
@@ -370,11 +371,22 @@ function einheitPosition(e, t) {
 const BANNER_IKON = 15;
 const BANNER_BREITE = (() => { const w = []; for (let r = 0; r < 19; r++) w.push(r < 13 ? 17 : 17 - 2 * (r - 12)); return w; })();
 const BANNER_CACHE = new Map();
-/** Eigenes Symbol je Einheit: ihr Sprite, zugeschnitten und auf 15×15 verkleinert. */
+/** Eigenes weißes Silhouetten-Symbol je Einheit (grafik/symbole.js); ohne Symbol fällt es auf den verkleinerten Sprite zurück. */
 function bannerIkon(typ, hell) {
   const k = typ + (hell ? ':h' : ':d');
   if (BANNER_CACHE.has(k)) return BANNER_CACHE.get(k);
   let out = null;
+  const muster = symbolMuster(typ);
+  if (muster) {
+    out = document.createElement('canvas'); out.width = BANNER_IKON; out.height = BANNER_IKON;
+    const oc = out.getContext('2d');
+    oc.fillStyle = 'rgba(0,0,0,0.38)';   // dunkler Schatten, damit das Weiß auch auf hellen Volksfarben lesbar bleibt
+    muster.forEach((z, j) => { for (let i = 0; i < z.length; i++) if (z[i] === '#') oc.fillRect(i + 1, j + 1, 1, 1); });
+    oc.fillStyle = '#ffffff';
+    muster.forEach((z, j) => { for (let i = 0; i < z.length; i++) if (z[i] === '#') oc.fillRect(i, j, 1, 1); });
+    BANNER_CACHE.set(k, out);
+    return out;
+  }
   const bild = sprite('einheit', typ, { farbe: '#8a8f9c' });
   if (bild) {
     const q = document.createElement('canvas'); q.width = bild.width; q.height = bild.height;
@@ -393,7 +405,7 @@ function bannerIkon(typ, hell) {
   BANNER_CACHE.set(k, out);
   return out;
 }
-function zeichneBanner(x, yUnten, s, farbe, typ, ausgewaehlt) {
+function zeichneBanner(x, yUnten, s, farbe, typ, ausgewaehlt, stufen = 0) {
   const p = Math.max(1, Math.round(s * 0.75)); // Pixelgröße des Banners
   const h = BANNER_BREITE.length;
   const x0 = Math.round(x), y0 = Math.round(yUnten) - (h + 1) * p;
@@ -409,6 +421,15 @@ function zeichneBanner(x, yUnten, s, farbe, typ, ausgewaehlt) {
   // Einheit direkt auf der Volksfarbe
   const ik = bannerIkon(typ, false);
   if (ik) { const was = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(ik, x0 - Math.floor(BANNER_IKON / 2) * p, y0 + 2 * p, BANNER_IKON * p, BANNER_IKON * p); ctx.imageSmoothingEnabled = was; }
+  // Beförderungs-Sternchen über dem Banner
+  if (stufen > 0) {
+    const n = Math.min(5, stufen), breit = n * 4 - 1;
+    const sx = x0 - Math.floor(breit / 2) * p, sy = y0 - 5 * p;
+    ctx.fillStyle = '#0b0d14'; ctx.fillRect(sx - p, sy - p, (breit + 2) * p, 5 * p);
+    ctx.fillStyle = '#ffd84a';
+    for (let i = 0; i < n; i++) { const cx = sx + (i * 4 + 1) * p; ctx.fillRect(cx, sy, p, 3 * p); ctx.fillRect(cx - p, sy + p, 3 * p, p); }
+    return sy - p;
+  }
   return y0;
 }
 function zeichneEinheiten(liste, feld, s, t) {
@@ -466,7 +487,7 @@ function zeichneEinheiten(liste, feld, s, t) {
     let bannerOben = y - 24 * s;
     if (!e.tier && d) {
       const kopf = bild ? y + 9 * s - bild.height * s + wipp * s : y - 8 * s;
-      bannerOben = zeichneBanner(x, kopf - 1 * s, s, farbe, e.typ, ausgewaehlt);
+      bannerOben = zeichneBanner(x, kopf - 1 * s, s, farbe, e.typ, ausgewaehlt, (e.bef || []).length);
     }
     // Status-Symbole
     if (e.volk === Z.volk) {
