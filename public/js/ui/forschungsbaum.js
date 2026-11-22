@@ -13,9 +13,9 @@ import { SPALTEN_ZEITALTER } from '../../shared/daten/forschung.js';
 const TB = () => T.baum;
 
 // ---------- Maße (Weltkoordinaten) ----------
-const NW = 200, NH = 82;          // Knotengröße
+const NW = 200, NH = 102;          // Knotengröße
 const CW = 268;                   // Spaltenabstand (Knoten + Linienkanal)
-const RH = 104;                   // Zeilenabstand
+const RH = 124;                   // Zeilenabstand
 const PADX = 40, TOP = 52, UNTEN = 30;
 const KANAL = CW - NW;
 const MIN_ZOOM = 0.12;
@@ -579,6 +579,22 @@ export function oeffneForschung(id) {
       } else {
         const h = sprite('ui', 'haken'); if (h) ctx.drawImage(h, x + 7, y + 61, 14, 14);
         ctx.fillStyle = '#9fdc8c'; ctx.fillText(B.zustaende.erforscht, x + 25, y + 73);
+      }
+      // Heureka-Bonus: Bedingung unter jedem Knoten (Gold = schon erreicht)
+      if (fo.eureka && z !== 'erforscht') {
+        const da = eurekaDa(fo.id), n = fo.eureka.n, wert = da ? n : (du()?.forschung?.eureka_stand?.[fo.id] || 0);
+        ctx.fillStyle = da ? 'rgba(255,216,74,.22)' : 'rgba(0,0,0,.3)'; ctx.fillRect(x + 4, y + 79, NW - 8, 19);
+        const bi = sprite('ui', 'forschung');
+        ctx.globalAlpha = (blass ? 0.16 : 1) * (da ? 1 : 0.65);
+        if (bi) ctx.drawImage(bi, x + 8, y + 81, 14, 14);
+        ctx.font = FONT_KLEIN;
+        const rText = da ? '' : (n > 1 ? `${wert}/${n}` : '');
+        const rB = da ? 16 : (rText ? ctx.measureText(rText).width + 6 : 0);
+        const txt = kuerze(eurekaText(fo.eureka), NW - 36 - rB, FONT_KLEIN);
+        ctx.fillStyle = da ? '#ffd84a' : '#d8c27a'; ctx.fillText(txt, x + 26, y + 93);
+        if (da) { const h = sprite('ui', 'haken'); if (h) ctx.drawImage(h, x + NW - 22, y + 81, 14, 14); }
+        else if (rText) ctx.fillText(rText, x + NW - 9 - ctx.measureText(rText).width, y + 93);
+        ctx.globalAlpha = blass ? 0.16 : 1;
       }
       let rechts = '';
       if (z === 'aktiv') rechts = Math.floor(forschungsFortschritt() * 100) + ' %';
