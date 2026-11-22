@@ -21,6 +21,9 @@ Echtzeit-Multiplayer-Aufbaustrategie im Pixelart-Stil, für ein paar Freunde und
 
 Wichtige Dokumente: `ENTSCHEIDUNGEN.md` (alle Entscheidungen und die Lastabschätzung), `ABNAHME.md` (was wie getestet ist), `FORTSCHRITT.md`.
 
+## Distrikte
+Städte können Viertel (Distrikte) auf einem Feld ihres Gebiets bauen: Gelehrtenviertel, Tempelbezirk, Handelsviertel, Werkviertel, Kulturviertel, Hafenviertel, Wehrbezirk, Wohnviertel. Ein Distrikt wächst mit den Gebäuden seiner Sorte, gibt einen Nachbarschaftsbonus (Gelände, Fluss, Küste, Straßen, Verbesserungen, andere Distrikte), lässt sich spezialisieren, abreißen, plündern und gegen Gold sofort reparieren. Neubauten ab Zeitalter 2 brauchen den passenden Distrikt (`DISTRIKT.pflicht` in `public/shared/regeln.js`). Alle Distrikt-Daten stehen in `public/shared/daten/distrikte.js`, die Regeln in `public/shared/engine/distrikte.js`, die Bedienung in `public/js/ui/distrikte.js` und die Zeichnung in `public/js/grafik/distrikte.js`. Kalibrierung der Erträge: `node tools/distrikt-balance.mjs <Zeitalter>`. Beschlüsse stehen in `ENTSCHEIDUNGEN.md`.
+
 ## Lokal starten
 
 ```

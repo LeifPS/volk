@@ -200,6 +200,9 @@ export const EUREKA = { ersparnis: 0.4, pruefAbstand: 20 * 1000 };
 export const DISTRIKT = {
   pflicht: true, pflichtAb: 2,
   grund: 2, stufe: 0.4, zeitalter: 0.35, skala: 0.6,
+  // Je Ertragssorte kalibriert mit tools/distrikt-balance.mjs: Alle acht Distrikte auf voller Ausbaustufe sollen die Stadt in ihrer Sorte um grob 15 bis 30 % verbessern.
+  // (Gold, Kultur und Nahrung werden später stärker hochgerechnet als Produktion und Wissenschaft, deshalb dort kleinere Faktoren.)
+  kategorie: { n: 0.45, p: 1, g: 0.28, w: 1, k: 0.22 },
   jeEinwohner: 3,          // ein Distrikt-Platz je 3 Einwohner (bev + 1)
   maxJeStadt: 8,
   abrissErstattung: 0.5,

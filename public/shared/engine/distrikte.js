@@ -90,8 +90,8 @@ export const distrikte = {
       if (stufe > 0) for (const [key, wert] of Object.entries(dd.wirkungJeStufe || {})) out.wirkung[key] = Math.round(wert * stufe * (1 + 0.1 * nb.summe) * (spez?.faktor?.[key] ?? 1));
     } else {
       const y = (DISTRIKT.grund + nb.summe) * faktor * DISTRIKT.skala;
-      out[dd.kategorie] += y * (spez?.faktor?.[dd.kategorie] ?? 1);
-      for (const [kat, anteil] of Object.entries(spez?.zusatz || {})) out[kat] += y * anteil;
+      out[dd.kategorie] += y * DISTRIKT.kategorie[dd.kategorie] * (spez?.faktor?.[dd.kategorie] ?? 1);
+      for (const [kat, anteil] of Object.entries(spez?.zusatz || {})) out[kat] += y * DISTRIKT.kategorie[kat] * anteil;
       for (const kat of ['n', 'p', 'g', 'w', 'k']) out[kat] = rund2(out[kat]);
       if (dd.wirkungJeStufe && stufe > 0) for (const [key, wert] of Object.entries(dd.wirkungJeStufe)) out.wirkung[key] = Math.round(wert * stufe);
     }
