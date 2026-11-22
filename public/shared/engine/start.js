@@ -157,7 +157,7 @@ export const start = {
   befehl_einstellungen(v, b) {
     const e = b.werte && typeof b.werte === 'object' ? b.werte : {};
     v.einstellungen = { ...(v.einstellungen || {}) };
-    for (const k of ['ton', 'musik', 'lautstaerke', 'tagnacht', 'wetter']) if (k in e) v.einstellungen[k] = typeof e[k] === 'number' ? Math.max(0, Math.min(1, e[k])) : !!e[k];
+    for (const k of ['ton', 'musik', 'lautstaerke', 'tagnacht', 'wetter', 'animationen']) if (k in e) v.einstellungen[k] = typeof e[k] === 'number' ? Math.max(0, Math.min(1, e[k])) : !!e[k];
     this.markiere('v' + v.id);
   },
 };

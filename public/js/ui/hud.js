@@ -117,8 +117,9 @@ function forschungZeichnen() {
 // ---------- Auswahl ----------
 export function waehle(a) {
   Z.auswahl = a;
+  if (Z.zielmodus?.art === 'distrikt') import('./distrikte.js').then((m) => m.platzierungAbbrechen(true));
   Z.zielmodus = null;
-  overlay.reichweite = null; overlay.ziele = null; overlay.pfad = null;
+  overlay.reichweite = null; overlay.ziele = null; overlay.pfad = null; overlay.platz = null;
   if (a?.art === 'einheit') {
     const e = einheit(a.id);
     const d = e && EINHEIT[e.typ];
@@ -342,6 +343,7 @@ function zielmodus(art, obj) {
   neuZeichnen();
 }
 export async function zielGewaehlt(feld) {
+  if (Z.zielmodus?.art === 'distrikt') return (await import('./distrikte.js')).feldGewaehlt(feld);
   const zm = Z.zielmodus; Z.zielmodus = null; overlay.reichweite = null; neuZeichnen();
   if (!zm) return false;
   if (zm.art === 'handel') { const s = stadtAuf(feld); if (!s) { fehler('Dort ist keine Stadt.'); return true; } const r = await ausfuehren({ art: 'handelsroute', einheit: zm.id, stadt: s.id }); if (r) toast(`Die Karawane macht sich auf den Weg nach ${s.name}. Ankunft ${uhrzeit(r.ankunft)}.`, 'erfolg'); return true; }

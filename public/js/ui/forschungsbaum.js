@@ -2,12 +2,13 @@
 // Verschieben per Ziehen (Maus/Touch), Zoom per Mausrad, Zwei-Finger-Geste und Knöpfen.
 import { el, symbol, fenster, fehler, toast, zahl, dauerText, balken, tip } from './basis.js';
 import { sprite } from '../grafik/sprites.js';
+import { distriktBild } from '../grafik/distrikte.js';
 import { T } from '../texte.js';
 import { an, du, forschungsFortschritt, serverJetzt } from '../kern/zustand.js';
 import { befehl } from '../kern/netz.js';
 import { forschungZeitTempo, EUREKA } from '../../shared/regeln.js';
 import { eurekaText } from '../../shared/daten/eureka.js';
-import { FORSCHUNGEN, FORSCHUNG, NACHFOLGER, EINHEIT, GEB, WUNDER_NACH_ID, VERBESSERUNG, ROHSTOFF, ZEITALTER } from '../../shared/daten/index.js';
+import { FORSCHUNGEN, FORSCHUNG, NACHFOLGER, EINHEIT, GEB, WUNDER_NACH_ID, VERBESSERUNG, ROHSTOFF, ZEITALTER, DISTRIKT_NACH_ID } from '../../shared/daten/index.js';
 import { SPALTEN_ZEITALTER } from '../../shared/daten/forschung.js';
 
 const TB = () => T.baum;
@@ -206,13 +207,14 @@ function freiInfo(x) {
     case 'gebaeude': { const d = GEB[x.id]; return { kat: 'gebaeude', id: x.id, titel: d?.name || x.id, art: B.arten.gebaeude, text: d ? (wirkungText(d.wirkung) || d.beschreibung) : '' }; }
     case 'wunder': { const d = WUNDER_NACH_ID[x.id]; const r = d?.reich ? Object.entries(d.reich).map(([k, v]) => bonusText(k, v)).join(', ') : ''; return { kat: 'wunder', id: x.id, titel: d?.name || x.id, art: B.arten.wunder, text: [r, d ? wirkungText(d.wirkung) : ''].filter(Boolean).join(' · ') || d?.beschreibung || '' }; }
     case 'verbesserung': { const d = VERBESSERUNG[x.id]; return { kat: 'verbesserung', id: x.id, titel: d?.name || x.id, art: B.arten.verbesserung, text: d?.beschreibung || '' }; }
+    case 'distrikt': { const d = DISTRIKT_NACH_ID[x.id]; return { kat: 'distrikt', id: x.id, titel: d?.name || x.id, art: B.arten.distrikt, text: d?.beschreibung || '' }; }
     case 'rohstoff': { const d = ROHSTOFF[x.id]; return { kat: 'rohstoff', id: x.id, titel: d?.name || x.id, art: B.arten.rohstoff, text: B.rohstoffSichtbar }; }
     case 'option': return { kat: 'ui', id: OPTION_SYM[x.id] || 'stern_voll', titel: B.optionen[x.id] || x.id, art: B.arten.option, text: '' };
     case 'bonus': return { kat: 'ui', id: BONUS_SYM[x.id] || 'plus', titel: bonusText(x.id, x.wert), art: B.arten.bonus, text: '' };
     default: return { kat: 'ui', id: 'stern_leer', titel: x.id, art: '', text: '' };
   }
 }
-const spriteVon = (i) => sprite(i.kat, i.id, i.o || {}) || sprite('ui', 'stern_leer');
+const spriteVon = (i) => (i.kat === 'distrikt' ? distriktBild(i.id, 1, du()?.zeitalter || 1, 0, { animation: false }) : null) || sprite(i.kat, i.id, i.o || {}) || sprite('ui', 'stern_leer');
 
 // ---------- CSS ----------
 let cssDa = false;

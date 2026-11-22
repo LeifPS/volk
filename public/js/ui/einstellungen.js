@@ -11,7 +11,7 @@ import { waehle } from './hud.js';
 
 const E = T.einst;
 const SCHLUESSEL = 'volk_einstellungen';
-const STANDARD = { ton: true, musik: true, lautstaerke: 0.6, tagnacht: true, wetter: true };
+const STANDARD = { ton: true, musik: true, lautstaerke: 0.6, tagnacht: true, wetter: true, animationen: true };
 
 const CSS = `
 .einst-gruppe { margin: 4px 0 14px; }
@@ -37,6 +37,7 @@ export function werte() { return { ...STANDARD, ...lokalLesen(), ...(du()?.einst
 export function anwenden(w = werte()) {
   optionen.tagnacht = w.tagnacht !== false;
   optionen.wetter = w.wetter !== false;
+  optionen.animationen = w.animationen !== false;
   neuZeichnen();
   try { einstellungenSetzen(w); } catch (e) { console.error(e); }
 }
@@ -77,7 +78,8 @@ export function oeffneEinstellungen() {
     // Darstellung
     i.append(el('div.einst-gruppe', el('h3', { text: E.darstellung }),
       schalter('nacht', E.tagnacht, E.tagnachtText, 'tagnacht'),
-      schalter('regen', E.wetter, E.wetterText, 'wetter')));
+      schalter('regen', E.wetter, E.wetterText, 'wetter'),
+      schalter('nacht', E.animationen, E.animationenText, 'animationen')));
     // Konto
     const d = du();
     const kannNeu = !!d && !eigeneStaedte().length && !eigeneEinheiten().some((e) => e.typ === 'siedler' || EINHEIT[e.typ]?.faehigkeiten?.includes('gruenden'));

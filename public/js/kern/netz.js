@@ -38,10 +38,17 @@ export function verbinden(t) {
   });
 }
 
+export let bekannteVersion = null, versionGemeldet = false;
+/** Merkt sich die Serverversion der ersten Verbindung; weicht sie später ab (neue Ausgabe), kommt ein Hinweis zum Neuladen. */
+function versionPruefen(v) {
+  if (!v) return;
+  if (bekannteVersion == null) { bekannteVersion = v; return; }
+  if (v !== bekannteVersion && !versionGemeldet) { versionGemeldet = true; melde('neue_version', { alt: bekannteVersion, neu: v }); }
+}
 export function empfangen(m) {
-  if (m.t === 'voll') { vollSetzen(m.ansicht, m.nebel); return; }
+  if (m.t === 'voll') { versionPruefen(m.version); vollSetzen(m.ansicht, m.nebel); return; }
   if (m.t === 'delta') { deltaAnwenden(m); return; }
-  if (m.t === 'hallo') { Z.konto = m.konto; Z.volk = m.volk; setzeVersatz(m.zeit - Date.now()); melde('hallo', m); return; }
+  if (m.t === 'hallo') { versionPruefen(m.version); Z.konto = m.konto; Z.volk = m.volk; setzeVersatz(m.zeit - Date.now()); melde('hallo', m); return; }
   if (m.t === 'uhr' || m.t === 'antwort') {
     const p = offen.get(m.id);
     if (p) { offen.delete(m.id); p.ok(m); }

@@ -75,3 +75,11 @@ Civ-6-artige Viertel auf einem Feld im Stadtgebiet, in Echtzeit. Eigene Namen, e
 ## Straßen werten sich selbst auf (Update 2026-11-22)
 
 Neue Straßen-Forschung (Straße, Pflaster, Eisenbahn, Autobahn) wertet alle Straßen des Volkes kostenlos auf die beste bekannte Stufe auf, die Verbindungen bleiben. Als "eigen" zählen Straßen im eigenen Gebiet, vom Volk gebaute (Feld merkt sich den Erbauer, `wv`) und Straßen, die über das Netz mit eigenen Städten oder Straßen verbunden sind, solange sie nicht in fremdem Gebiet liegen. Altwelten werden beim Laden einmal nachgezogen (`global.wege_aufwertung_v = 2`, idempotent).
+
+## Distrikte im Client (Update 2026-11-22)
+- Platzierung läuft über den vorhandenen Zielmodus (`Z.zielmodus.art = 'distrikt'`): Stadtfenster schließt, Karte zeigt grün (frei) und orange (ersetzt Verbesserung) mit Bonuszahl, bestes Feld dick umrandet. Der Server (`frage distriktplaetze`) liefert die Kandidaten, der Befehl `bauen` prüft alles noch einmal. Esc oder Abbrechen bringt das Stadtfenster zurück.
+- Ersetzen einer Verbesserung nur mit sichtbarer Warnung im Bestätigungsdialog (`ersetze: true`); die KI und alle Migrationen ersetzen nie etwas.
+- Zeichnung komplett im Code (`public/js/grafik/distrikte.js`), 48x40 Pixel, je Typ/Stufe/Zeitalterband/Animationsbild einmal gecacht. Einstellung "Animationen der Distrikte" (lokal und am Volk gespeichert, Whitelist in `befehl_einstellungen`).
+- `VERSION` in `src/server.js` auf 1.1.0: Ein offener Tab merkt sich die Version der ersten Verbindung und zeigt bei Abweichung nach einem Neustart/Deploy "Neue Version verfügbar". Bei jeder Ausgabe mit neuem Client die Zahl erhöhen.
+- `DISTRIKT.pflicht = true`: Neubauten von Gebäuden ab Zeitalter 2, die zu einem Distrikt gehören, brauchen ihn in der Stadt. Bestehende Gebäude und bereits eingereihte Aufträge bleiben unberührt.
+

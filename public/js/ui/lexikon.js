@@ -8,6 +8,8 @@ import {
   GELAENDE, GELAENDE_ID, BEFOERDERUNGEN, BEFOERDERUNG, BAUM, baumVon, ZEITALTER, KI_VOELKER, STADTSTAATEN, BARBARENLAGER, FREIGESCHALTET_DURCH, NACHFOLGER,
 } from '../../shared/daten/index.js';
 import { FLUSS } from '../../shared/daten/gelaende.js';
+import { DISTRIKT_NACH_ID } from '../../shared/daten/index.js';
+import { distriktIkon } from '../grafik/distrikte.js';
 import { LAGER_NAMEN } from '../../shared/daten/rohstoffe.js';
 import * as R from '../../shared/regeln.js';
 import * as F from './fenster.js';
@@ -377,6 +379,7 @@ function freischaltungChip(x) {
   if (x.art === 'option') return el('span.lex-chip.text', symbol('ui', 'haken', { px: 20 }), el('span', { text: L.optionText[x.id] || x.id }));
   if (x.art === 'bonus') return el('span.lex-chip.text', symbol('ui', 'plus', { px: 20 }), el('span', { text: L.bonusText[x.id] ? L.bonusText[x.id](dz(x.wert)) : `${x.id} ${x.wert}` }));
   if (x.art === 'rohstoff') return chip('rohstoff', x.id, { zusatz: ' (sichtbar)' });
+  if (x.art === 'distrikt') { const d = DISTRIKT_NACH_ID[x.id]; return el('span.lex-chip.text', { tip: d?.beschreibung }, distriktIkon(x.id, 32, 1, 1), el('span', { text: (d?.name || x.id) + ' (Distrikt)' })); }
   return chip(x.art, x.id);
 }
 function forschungDetail(f) {

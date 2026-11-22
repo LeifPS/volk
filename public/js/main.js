@@ -67,6 +67,7 @@ function anmeldeMaske(modus = 'anmelden', fehlertext = '') {
 async function verbindenMit(token) {
   const hallo = await netz.verbinden(token);
   an('sitzung_ungueltig', () => { netz.tokenSpeichern(null); anmeldeMaske('anmelden', T.sitzungAbgelaufen); });
+  an('neue_version', () => toast(T.distrikt.neuVersion + ' (Tippen zum Neuladen)', 'warnung', { symbol: 'warnung', dauer: 600000, onclick: () => location.reload() }));
   an('verbindung', (ok) => { if (spielAufgebaut) toast(ok ? T.verbindungDa : T.verbindungWeg, ok ? 'erfolg' : 'warnung'); });
   if (!hallo.volk) volkMaske(hallo.farben || []);
   else warteAufAnsicht();

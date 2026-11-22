@@ -4,7 +4,7 @@ import { Spiel, leererZustand } from '../public/shared/engine/spiel.js';
 import { setzeUhr, jetzt } from '../public/shared/uhr.js';
 import { Konten } from './konten.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';   // bei jeder Ausgabe mit neuem Client erhöhen: offene Tabs zeigen dann "Neue Version verfügbar"
 const EIMER_STAEDTE = 32, EIMER_EINHEITEN = 32, EIMER_FELDER = 64;
 
 /** Zerlegt den Zustand in Speicherzeilen. */

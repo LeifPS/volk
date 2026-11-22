@@ -198,7 +198,7 @@ export const EUREKA = { ersparnis: 0.4, pruefAbstand: 20 * 1000 };
  * pflichtAb: Gebäude ab diesem Zeitalter brauchen den Distrikt (frühere bleiben frei in der Stadt).
  */
 export const DISTRIKT = {
-  pflicht: false, pflichtAb: 2,
+  pflicht: true, pflichtAb: 2,
   grund: 2, stufe: 0.4, zeitalter: 0.35, skala: 0.6,
   jeEinwohner: 3,          // ein Distrikt-Platz je 3 Einwohner (bev + 1)
   maxJeStadt: 8,

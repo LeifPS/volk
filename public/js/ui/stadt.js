@@ -11,6 +11,9 @@ import * as REGELN from '../../shared/regeln.js';
 import { ERTRAG_RATE as F, WIRTSCHAFT_TEMPO, STD, bauTempo, zufriedenheitsFaktor, stadtUnzufriedenheit, freierGebaeudeUnterhalt, STADT_RADIUS_ARBEIT, ABBRUCH_ERSTATTUNG } from '../../shared/regeln.js';
 import { sprite } from '../grafik/sprites.js';
 import { ton } from '../audio.js';
+import { distrikteReiter } from './distrikte.js';
+import { distriktIkon } from '../grafik/distrikte.js';
+import { DISTRIKT_NACH_ID } from '../../shared/daten/index.js';
 
 /** el() mit zusammengeführtem class-Attribut (sonst würde es die Klassen aus dem Tag überschreiben). */
 function el(tag, attr, ...kinder) {
@@ -24,7 +27,7 @@ function el(tag, attr, ...kinder) {
 
 
 const S = () => T.stadt;
-const REITER = ['uebersicht', 'bauen', 'gebaeude', 'felder'];
+const REITER = ['uebersicht', 'bauen', 'distrikte', 'gebaeude', 'felder'];
 const ERTRAEGE = ['n', 'p', 'g', 'w', 'k'];
 const ERTRAG_SYM = { n: 'nahrung', p: 'produktion', g: 'gold', w: 'wissenschaft', k: 'kultur' };
 const GF = REGELN.GOLD_FAKTOR ?? F, WJE = REGELN.WISSEN_JE_EINWOHNER ?? 0.5;
@@ -33,11 +36,13 @@ const FAK = { n: F, p: 1, g: GF, w: 1, k: F };
 const MIT_FAKTOR = { n: true, g: true, k: true };
 
 // ---------- gemeinsame Helfer (auch von reich.js genutzt) ----------
-export const bauDaten = (art, id) => (art === 'gebaeude' ? GEB[id] : art === 'wunder' ? WUNDER_NACH_ID[id] : EINHEIT[id]);
+function distriktSpezDaten(id) { const [t, sp] = String(id).split(':'); const dd = DISTRIKT_NACH_ID[t]; const x = dd?.spez.find((q) => q.id === sp); return x ? { id, name: `${dd.name}: ${x.name}`, beschreibung: x.text, zeitalter: dd.zeitalter } : null; }
+export const bauDaten = (art, id) => (art === 'gebaeude' ? GEB[id] : art === 'wunder' ? WUNDER_NACH_ID[id] : art === 'distrikt' ? DISTRIKT_NACH_ID[id] : art === 'distrikt_spez' ? distriktSpezDaten(id) : EINHEIT[id]);
 export const bauName = (b) => bauDaten(b.art, b.id)?.name || b.id;
 export function bauSymbol(art, id, px) {
   if (art === 'einheit') return symbol('einheit', id, { farbe: du()?.farbe, px });
   if (art === 'wunder') return symbol('wunder', id, { px });
+  if (art === 'distrikt' || art === 'distrikt_spez') return distriktIkon(String(id).split(':')[0], px, 1, du()?.zeitalter || 0);
   return symbol('gebaeude', id, { px, zeitalter: du()?.zeitalter || 0 });
 }
 const z1 = (x) => zahl(x, Math.abs(x) < 10 && Math.round(x) !== x ? 1 : 0);
@@ -222,12 +227,13 @@ function zeichne() {
   const scroll = f.inhalt.scrollTop;
   f.element.querySelector('.kopf h1').replaceChildren(s.name, el('span.st-sub', { text: (s.hauptstadt ? S().hauptstadt + ' · ' : '') + S().einwohner(s.bev) }));
   z.symbolEl.replaceChildren(symbol('stadt', 'stadt', { farbe: du()?.farbe, zeitalter: s.zeitalter || 0, groesse: s.bev >= 12 ? 3 : s.bev >= 6 ? 2 : 1, px: 40 }));
-  const reiter = el('div.reiter.st-reiter', REITER.map((r) => el('button.knopf' + (r === z.reiter ? '.gold' : ''), { onclick: () => { z.reiter = r; z.schl = ''; zeichne(); f.inhalt.scrollTop = 0; } }, symbol('ui', { uebersicht: 'stadt', bauen: 'bau', gebaeude: 'lager', felder: 'karte' }[r]), S().reiter[r])));
+  const reiter = el('div.reiter.st-reiter', REITER.map((r) => el('button.knopf' + (r === z.reiter ? '.gold' : ''), { onclick: () => { z.reiter = r; z.schl = ''; zeichne(); f.inhalt.scrollTop = 0; } }, symbol('ui', { uebersicht: 'stadt', bauen: 'bau', distrikte: 'stadt', gebaeude: 'lager', felder: 'karte' }[r]), S().reiter[r])));
   const koerper = el('div');
   f.inhalt.replaceChildren(reiter, koerper);
   if (s.zerstoert_bis > serverJetzt()) koerper.append(el('div.st-warn', symbol('ui', 'warnung', { px: 24 }), el('div', el('b', { text: S().zerstoert }), el('div.klein', { text: S().zerstoertText(dauerText(s.zerstoert_bis - serverJetzt()), uhrzeit(s.zerstoert_bis)) }))));
   if (z.reiter === 'uebersicht') uebersicht(s, koerper);
   else if (z.reiter === 'bauen') bauen(s, koerper);
+  else if (z.reiter === 'distrikte') distrikteReiter(s, koerper);
   else if (z.reiter === 'gebaeude') gebaeude(s, koerper);
   else felder(s, koerper);
   f.inhalt.scrollTop = scroll;

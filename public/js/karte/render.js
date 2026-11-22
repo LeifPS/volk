@@ -7,6 +7,7 @@ import { ROHSTOFFE } from '../../shared/daten/rohstoffe.js';
 import { EINHEIT, VERBESSERUNG } from '../../shared/daten/index.js';
 import { hash01 } from '../../shared/zufall.js';
 import { sprite, hatSprite } from '../grafik/sprites.js';
+import { distriktBild, feuerBild } from '../grafik/distrikte.js';
 import { zeichneWege } from './wege.js';
 import { symbolMuster } from '../grafik/symbole.js';
 import { R, FELD_B, ZEILE_H, WELT_B, WELT_H, chunkCanvas, CHUNK_GROESSE, feldUnter } from './gelaende.js';
@@ -18,8 +19,8 @@ let cv, ctx, dpr = 1, schmutzig = true, letzterFrame = 0;
 let sichtbar = new Set();
 let sichtVersion = -1;
 const effekte = [];            // Kampf-Effekte
-export const overlay = { pfad: null, ziele: null, reichweite: null, hover: -1, markierung: null };
-export const optionen = { tagnacht: true, wetter: true };
+export const overlay = { pfad: null, ziele: null, reichweite: null, hover: -1, markierung: null, platz: null };   // platz: Distrikt-Platzierung { felder: Map(feld -> {bonus, ersetzt, ok}), typ }
+export const optionen = { tagnacht: true, wetter: true, animationen: true };
 
 export function init(canvas) {
   cv = canvas;
@@ -162,7 +163,9 @@ function zeichne(t) {
       const g = GELAENDE[k.gelaende[i]];
       const f = a.felder[i];
       const st = staedteAuf.get(i);
-      if (f && f.v && !st) {
+      if (f && f.d && !st) {
+        zeichneDistrikt(f, x, y, s, anim, i);
+      } else if (f && f.v && !st) {
         const sp2 = sprite('verbesserung', f.v, { farbe: volkFarbe(stadt(f.s)?.volk) });
         if (sp2) male(sp2, x - 24 * s, y - 20 * s, s, f.pl ? 0.5 : 1);
       }
@@ -215,6 +218,18 @@ function chunkHatErkundetes(cx, cy) {
   const x0 = cx * CHUNK_GROESSE, y0 = cy * CHUNK_GROESSE;
   for (let yy = 0; yy <= CHUNK_GROESSE; yy += 24) for (let xx = 0; xx <= CHUNK_GROESSE; xx += 24) { const i = feldUnter(x0 + xx, y0 + yy); if (i >= 0 && erkundet(i)) return true; }
   return false;
+}
+
+/** Distrikt auf einem Feld: Gebäudecluster nach Typ, Stufe und Zeitalter des Besitzers; Baustelle, Feuer bei Plünderung. */
+function zeichneDistrikt(f, x, y, s, anim, i) {
+  const besitzer = stadt(f.s)?.volk;
+  const zeit = volk(besitzer)?.zeitalter ?? (besitzer === Z.volk ? (Z.ansicht.du?.zeitalter || 0) : 0);
+  const bild = distriktBild(f.d, f.ds || 0, zeit, optionen.animationen ? anim + (i % 4) : 0, { animation: optionen.animationen, volkFarbe: volkFarbe(besitzer) });
+  if (!bild) return false;
+  const gepluendert = f.pl > serverJetzt();
+  male(bild, x - 24 * s, y - 24 * s, s, gepluendert ? 0.55 : 1);
+  if (gepluendert) { const fb = feuerBild(optionen.animationen ? anim + i : 0); male(fb, x - 24 * s, y - 24 * s, s); }
+  return true;
 }
 
 function male(bild, x, y, s, alpha = 1) {
@@ -546,6 +561,22 @@ function zeichneOverlay(s, t) {
   if (overlay.reichweite) {
     ctx.fillStyle = 'rgba(224,83,61,0.16)';
     for (const i of overlay.reichweite) { const [mx, my] = feldMitte(i, R); hexPfad(mx, my, s, 0.96); ctx.fill(); }
+  }
+  if (overlay.platz) {
+    const maxBonus = Math.max(0, ...[...overlay.platz.felder.values()].map((p) => p.bonus));
+    for (const [i, p] of overlay.platz.felder) {
+      const [mx, my] = feldMitte(i, R);
+      const best = p.bonus > 0 && p.bonus >= maxBonus;
+      ctx.fillStyle = p.ersetzt ? 'rgba(235,150,40,0.42)' : 'rgba(70,210,100,0.42)';
+      hexPfad(mx, my, s, 0.94); ctx.fill();
+      ctx.strokeStyle = p.ersetzt ? `rgba(240,170,60,${puls})` : `rgba(110,230,130,${puls})`; ctx.lineWidth = Math.max(best ? 4 : 2, (best ? 3 : 2) * s); hexPfad(mx, my, s, 0.94); ctx.stroke();
+      if (!(p.bonus > 0)) continue;
+      const txt = '+' + p.bonus;
+      const [sx, sy] = weltZuSchirm(mx, my);
+      ctx.font = `bold ${Math.max(11, Math.round(13 * s))}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = Math.max(3, 3 * s); ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.strokeText(txt, sx, sy); ctx.fillStyle = '#fff'; ctx.fillText(txt, sx, sy);
+    }
+    schmutzig = true;
   }
   if (overlay.ziele) {
     for (const i of overlay.ziele) { const [mx, my] = feldMitte(i, R); ctx.strokeStyle = `rgba(255,80,60,${puls})`; ctx.lineWidth = Math.max(2, 2 * s); hexPfad(mx, my, s, 0.9); ctx.stroke(); }

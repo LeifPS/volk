@@ -163,6 +163,8 @@ test('Pflicht-Schalter: aus = alles wie früher; an = Neubau ab Zeitalter 2 brau
   const { s, A, st } = stadtBereit('Pflicht', 6);
   for (const f of Object.values(FORSCHUNG)) A.v.forschung.erforscht[f.id] = 1;
   st.gebaeude.bibliothek = 1;
+  const vorher = DISTRIKT.pflicht;
+  DISTRIKT.pflicht = false;
   assert.equal(s.bauHindernis(st, 'gebaeude', 'universitaet'), null, 'Schalter aus');
   DISTRIKT.pflicht = true;
   try {
@@ -173,7 +175,7 @@ test('Pflicht-Schalter: aus = alles wie früher; an = Neubau ab Zeitalter 2 brau
     const f = landFeld(s, st);
     s.setzeFeld(f, { d: 'gelehrtenviertel' });
     assert.equal(s.bauHindernis(st, 'gebaeude', 'universitaet'), null);
-  } finally { DISTRIKT.pflicht = false; }
+  } finally { DISTRIKT.pflicht = vorher; }
 });
 
 test('Abreißen: Gebäude bleiben, Erstattung, Feld wieder frei', () => {
