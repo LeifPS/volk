@@ -9,6 +9,7 @@ import { wirtschaft } from './wirtschaft.js';
 import { bau } from './bau.js';
 import { forschung } from './forschung.js';
 import { eureka } from './eureka.js';
+import { distrikte } from './distrikte.js';
 import { einheiten } from './einheiten.js';
 import { kampf } from './kampf.js';
 import { diplomatie } from './diplomatie.js';
@@ -218,7 +219,7 @@ export const BEFEHLE = new Set([
   'forschen', 'forschung_schlange', 'feld_bewirtschaften', 'auto_bewirtschaften', 'grenzziel', 'aufloesen', 'aufruesten', 'befoerdern',
   'krieg_erklaeren', 'diplomatie_angebot', 'angebot_antwort', 'angebot_zurueckziehen', 'tausch_angebot', 'handelsroute',
   'stadtstaat_geschenk', 'pluendern', 'luftangriff', 'verlegen', 'atomschlag', 'stadt_angriff', 'stadt_umbenennen',
-  'meldungen_gelesen', 'tutorial', 'neuanfang', 'ping', 'einstellungen', 'tribut_fordern',
+  'meldungen_gelesen', 'tutorial', 'neuanfang', 'ping', 'einstellungen', 'tribut_fordern', 'distrikt_abreissen',
 ]);
 
-Object.assign(Spiel.prototype, wirtschaft, bau, forschung, eureka, einheiten, kampf, diplomatie, akteure, ansicht, start);
+Object.assign(Spiel.prototype, wirtschaft, bau, forschung, eureka, distrikte, einheiten, kampf, diplomatie, akteure, ansicht, start);

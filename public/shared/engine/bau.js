@@ -3,8 +3,8 @@ import { karte } from '../karte.js';
 import { abstand, nachbar, nachbarn, umkreis } from '../hex.js';
 import { GELAENDE } from '../daten/gelaende.js';
 import { ROHSTOFFE } from '../daten/rohstoffe.js';
-import { GEB, WUNDER_NACH_ID, EINHEIT, VERBESSERUNG, FREIGESCHALTET_DURCH } from '../daten/index.js';
-import { bauDauer, produktionTempo, ABBRUCH_ERSTATTUNG, STD, MIN } from '../regeln.js';
+import { GEB, WUNDER_NACH_ID, EINHEIT, VERBESSERUNG, FREIGESCHALTET_DURCH, DISTRIKT_NACH_ID } from '../daten/index.js';
+import { bauDauer, produktionTempo, ABBRUCH_ERSTATTUNG, STD, MIN, DISTRIKT } from '../regeln.js';
 import { pruefe } from './spiel.js';
 import { sucheWeg } from '../pfad.js';
 
@@ -32,18 +32,33 @@ export const bau = {
 
   bauDaten(art, id) {
     if (typeof id !== 'string') return null;
+    if (art === 'distrikt') return this.distriktDaten(id);
+    if (art === 'distrikt_spez') return this.distriktSpezDaten(id);
     const t = art === 'gebaeude' ? GEB : art === 'wunder' ? WUNDER_NACH_ID : art === 'einheit' ? EINHEIT : null;
     return t && Object.hasOwn(t, id) && id !== 'raubtier' ? t[id] : null;
   },
 
   /** Grund, warum etwas nicht gebaut werden kann (oder null). Prüft keine Kosten. */
-  bauHindernis(s, art, id) {
+  bauHindernis(s, art, id, n = null, start = false) {
     const v = this.z.voelker[s.volk];
     const d = this.bauDaten(art, id);
     if (!d) return 'Unbekannter Bauauftrag.';
     if (!this.freigeschaltet(v, art, id)) return `Dafür fehlt die Forschung "${this.forschungsName(FREIGESCHALTET_DURCH[art + ':' + id])}".`;
     const laufend = [...(s.bau || []), ...(s.schlange || [])];
+    if (art === 'distrikt') {
+      if (this.distriktHat(s, id) || laufend.some((b) => b.art === 'distrikt' && b.id === id)) return `${s.name} hat schon ein ${d.name}.`;
+      if (this.distriktAnzahl(s) >= this.distriktPlaetze(s)) return `${s.name} ist zu klein für einen weiteren Distrikt (${this.distriktPlaetze(s)} möglich, mehr mit wachsender Größe).`;
+      if (n) { const h = this.distriktFeldHindernis(s, id, n.feld, !!n.ersetze); if (h) return h; }
+    }
+    if (art === 'distrikt_spez') {
+      const [typ, sp] = id.split(':');
+      const f = n ? this.z.felder[n.feld] : null;
+      if (n && (!f || f.d !== typ || this.feldStadt(n.feld) !== s.id)) return 'Hier steht kein passender Distrikt.';
+      if (n && f.dz === sp) return 'Diese Spezialisierung hat der Distrikt schon.';
+      if (n && laufend.some((b) => b !== n && b.art === 'distrikt_spez' && b.feld === n.feld)) return 'Dieser Distrikt wird schon umgestellt.';
+    }
     if (art === 'gebaeude') {
+      if (!start) { const g = this.distriktPflichtGrund(s, id); if (g) return g; }
       if (id === 'palast') return 'Den Palast hat nur die Hauptstadt.';
       if (s.gebaeude[id]) return 'Dieses Gebäude steht hier schon.';
       if (laufend.some((b) => b.art === art && b.id === id)) return 'Dieses Gebäude ist schon im Bau oder in der Warteschlange.';
@@ -68,6 +83,15 @@ export const bau = {
     return null;
   },
 
+  /** Daten einer Spezialisierung ("typ:spez") als Bauauftrag: kostet einen Teil des Distrikts und dauert einen Teil seiner Bauzeit. */
+  distriktSpezDaten(id) {
+    const [typ, sp] = id.split(':');
+    const dd = this.distriktDaten(typ); const spez = dd && dd.spez.find((x) => x.id === sp);
+    if (!spez) return null;
+    const kosten = { zeit: Math.round(dd.kosten.zeit * DISTRIKT.spezZeitAnteil), gold: Math.round((dd.kosten.gold || 0) * DISTRIKT.spezKostenAnteil) };
+    return { id, name: spez.name, beschreibung: spez.text, zeitalter: dd.zeitalter, kosten };
+  },
+
   ersetztKette(gid) { const l = []; let d = GEB[gid]; while (d && d.ersetzt) { l.push(d.ersetzt); d = GEB[d.ersetzt]; } return l; },
 
   bauKosten(s, art, id) {
@@ -90,12 +114,17 @@ export const bau = {
   befehl_bauen(v, b) {
     const s = this.z.staedte[b.stadt];
     pruefe(s && s.volk === v.id, 'Das ist nicht deine Stadt.');
-    pruefe(['gebaeude', 'einheit', 'wunder'].includes(b.typ), 'Unbekannte Bauart.');
-    const h = this.bauHindernis(s, b.typ, b.id);
+    pruefe(['gebaeude', 'einheit', 'wunder', 'distrikt', 'distrikt_spez'].includes(b.typ), 'Unbekannte Bauart.');
+    const eintrag = { art: b.typ, id: b.id };
+    if (b.typ === 'distrikt' || b.typ === 'distrikt_spez') {
+      pruefe(Number.isInteger(b.feld), 'Bitte wähle ein Feld für den Distrikt.');
+      eintrag.feld = b.feld;
+      if (b.typ === 'distrikt' && b.ersetze === true) eintrag.ersetze = true;
+    }
+    const h = this.bauHindernis(s, b.typ, b.id, eintrag);
     pruefe(!h, h);
     pruefe((s.schlange || []).length < 8, 'Die Warteschlange ist voll (höchstens 8 Aufträge).');
     s.schlange = s.schlange || [];
-    const eintrag = { art: b.typ, id: b.id };
     if (b.typ === 'wunder' && b.geheim) eintrag.geheim = true;
     // sofort startbar? Dann Kosten jetzt prüfen und eine klare Meldung geben
     if ((s.bau || []).length < this.bauplaetze(s) && !s.schlange.length) {
@@ -129,7 +158,7 @@ export const bau = {
       const bezahlt = this.bezahle(v, kosten);
       const dauer = this.bauDauerMs(s, n.art, n.id);
       s.schlange.shift();
-      s.bau.push({ art: n.art, id: n.id, start: this.t, fertig_um: this.t + dauer, bezahlt, geheim: n.geheim || undefined });
+      s.bau.push({ art: n.art, id: n.id, start: this.t, fertig_um: this.t + dauer, bezahlt, geheim: n.geheim || undefined, ...(n.feld != null ? { feld: n.feld } : {}), ...(n.ersetze ? { ersetze: true } : {}) });
       if (n.art === 'wunder' && !n.geheim) for (const a of this.alleVoelker()) if (a.id !== v.id && a.art === 'spieler') this.meldung(a.id, `${v.name} hat mit dem Bau des Wunders "${WUNDER_NACH_ID[n.id].name}" begonnen.`, { art: 'wunder' });
     }
     this.markiere('s' + sid);
@@ -138,7 +167,7 @@ export const bau = {
   /** Wie bauHindernis, aber für einen Eintrag, der gerade aus der Schlange startet (er selbst zählt nicht als "schon in Bau"). */
   bauHindernisStart(s, n) {
     const schl = s.schlange; s.schlange = schl.slice(1);
-    try { return this.bauHindernis(s, n.art, n.id); } finally { s.schlange = schl; }
+    try { return this.bauHindernis(s, n.art, n.id, n, true); } finally { s.schlange = schl; }
   },
 
   bauFertig(sid) {
@@ -156,6 +185,17 @@ export const bau = {
         if (d.wirkung?.stadt_hp) s.hp = (s.hp ?? this.stadtMaxHp(s)) + d.wirkung.stadt_hp;
         this.meldung(v.id, `${s.name}: ${d.name} ist fertig.`, { art: 'bau', feld: s.feld });
         if (d.wirkung?.sicht) this.erkunde(v.id, s.feld, 2 + d.wirkung.sicht);
+      } else if (b.art === 'distrikt') {
+        const h = this.distriktFeldHindernis(s, b.id, b.feld, true);
+        if (h) { this.erstatte(v, b.bezahlt, 1); this.meldung(v.id, `${s.name}: ${d.name} konnte nicht gebaut werden (${h}) Die Kosten wurden erstattet.`, { art: 'warnung', feld: s.feld }); continue; }
+        const alt = this.distriktPlatzieren(s, b.id, b.feld);
+        this.meldung(v.id, `${s.name}: ${d.name} ist fertig${alt ? ' (' + VERBESSERUNG[alt]?.name + ' wurde ersetzt)' : ''}.`, { art: 'bau', feld: b.feld });
+      } else if (b.art === 'distrikt_spez') {
+        const [typ, sp] = b.id.split(':');
+        const f = this.z.felder[b.feld];
+        if (!f || f.d !== typ) { this.erstatte(v, b.bezahlt, 1); continue; }
+        this.setzeFeld(b.feld, { dz: sp });
+        this.meldung(v.id, `${s.name}: ${DISTRIKT_NACH_ID[typ].name} ist jetzt ${d.name}.`, { art: 'bau', feld: b.feld });
       } else if (b.art === 'wunder') {
         if (this.z.wunder[b.id]?.fertig) { this.erstatte(v, b.bezahlt, 1); continue; }
         this.z.wunder[b.id] = { volk: v.id, stadt: s.id, fertig: true, t: this.t };
@@ -289,7 +329,7 @@ export const bau = {
     if (e.feld !== a.feld) return;
     const h = this.verbesserungHindernis(v, a.feld, a.id, e);
     if (h) { this.meldung(v.id, `Bau abgebrochen: ${h}`, { feld: a.feld }); this.autoArbeitWeiter(e); return; }
-    this.verbesserungSetzen(a.feld, a.id);
+    this.verbesserungSetzen(a.feld, a.id, { volk: v.id });
     this.meldung(v.id, `${VERBESSERUNG[a.id].name} fertiggestellt.`, { art: 'bau', feld: a.feld });
     this.autoArbeitWeiter(e);
   },
@@ -299,7 +339,7 @@ export const bau = {
     const vid = this.besitzer(i);
     if (vid != null) this.aendern(vid);
     const schicht = vb.schicht || 'feld';
-    if (schicht === 'weg') { const neu = !this.z.felder[i]?.w; this.setzeFeld(i, { w: id }); if (neu && !opt.ohneVerbindung) this.wegAutoVerbinden(i); }
+    if (schicht === 'weg') { const neu = !this.z.felder[i]?.w; this.setzeFeld(i, { w: id, ...(opt.volk != null ? { wv: opt.volk } : {}) }); if (neu && !opt.ohneVerbindung) this.wegAutoVerbinden(i); }
     else if (schicht === 'bruecke') this.setzeFeld(i, { br: true });
     else this.setzeFeld(i, { v: id, pl: null });
     if (vb.sicht && vid != null) this.erkunde(vid, i, vb.sicht);
@@ -373,33 +413,58 @@ export const bau = {
     return best;
   },
   /**
-   * Wertet alle Straßen im eigenen Gebiet auf die beste bekannte Stufe auf (kostenlos, die Verbindungen bleiben).
-   * Ohne `nurVid` für alle Völker (Altspielstände). Gibt je Volk die Zahl aufgewerteter Felder zurück.
+   * Alle Wegfelder, die einem Volk gehören: im eigenen Gebiet, von ihm gebaut (Feld merkt sich den Erbauer, wv) oder über das
+   * Straßennetz mit seinen Städten und Straßen verbunden und nicht in fremdem Gebiet (Altbestand ohne Erbauer, z. B. Handelsrouten).
    */
-  wegeAufwerten(nurVid = null) {
-    const bestePro = {}, anzahl = {}, vorher = {};
+  meineWegFelder(vid) {
+    const mein = new Set(), schlange = [];
     for (const [key, f] of Object.entries(this.z.felder)) {
       if (!f.w) continue;
       const i = Number(key);
-      const vid = this.besitzer(i);
-      if (vid == null || (nurVid != null && vid !== nurVid)) continue;
+      if (this.besitzer(i) === vid || f.wv === vid) { mein.add(i); schlange.push(i); }
+    }
+    for (const s of this.staedteVon(vid)) schlange.push(s.feld);
+    for (let q = 0; q < schlange.length; q++) {
+      const x = schlange[q];
+      for (let r = 0; r < 6; r++) {
+        const n = nachbar(x, r);
+        if (n < 0 || mein.has(n) || !this.z.felder[n]?.w || !this.wegKante(x, n)) continue;
+        const bes = this.besitzer(n);
+        if (bes != null && bes !== vid) continue;
+        mein.add(n); schlange.push(n);
+      }
+    }
+    return mein;
+  },
+  /**
+   * Wertet alle Straßen eines Volkes (auch außerhalb der Grenzen) kostenlos auf die beste bekannte Stufe auf, die Verbindungen bleiben.
+   * Ohne `nurVid` für alle Völker (Altspielstände). Gibt je Volk die Zahl aufgewerteter Felder zurück.
+   */
+  wegeAufwerten(nurVid = null) {
+    const anzahl = {}, namen = {};
+    const vids = nurVid != null ? [nurVid] : this.alleVoelker().map((v) => v.id);
+    for (const vid of vids) {
       const v = this.z.voelker[vid]; if (!v) continue;
-      const best = (bestePro[vid] ??= this.besterWeg(v) || false);
-      if (!best || !VERBESSERUNG[f.w] || VERBESSERUNG[f.w].stufe >= best.stufe) continue;
-      if (!vorher[vid]) { this.aendern(vid); vorher[vid] = true; }   // Erträge (z. B. Eisenbahn) erst bis jetzt abrechnen
-      this.setzeFeld(i, { w: best.id });
-      anzahl[vid] = (anzahl[vid] || 0) + 1;
+      const best = this.besterWeg(v); if (!best) continue;
+      let abgerechnet = false;
+      for (const i of this.meineWegFelder(vid)) {
+        const f = this.z.felder[i];
+        if (!f || !f.w || !VERBESSERUNG[f.w] || VERBESSERUNG[f.w].stufe >= best.stufe) continue;
+        if (!abgerechnet) { this.aendern(vid); abgerechnet = true; }   // Erträge (z. B. Eisenbahn) erst bis jetzt abrechnen
+        this.setzeFeld(i, { w: best.id, ...(this.besitzer(i) === vid ? {} : { wv: vid }) });
+        anzahl[vid] = (anzahl[vid] || 0) + 1; namen[vid] = best.name;
+      }
     }
     for (const vid of Object.keys(anzahl)) {
       delete this._raten[vid];
-      this.meldung(Number(vid), `${anzahl[vid] === 1 ? 'Eine Straße wurde' : anzahl[vid] + ' Straßen wurden'} automatisch zu ${bestePro[vid].name} ausgebaut.`, { art: 'bau' });
+      this.meldung(Number(vid), `${anzahl[vid] === 1 ? 'Eine Straße wurde' : anzahl[vid] + ' Straßen wurden'} automatisch zu ${namen[vid]} ausgebaut.`, { art: 'bau' });
     }
     return anzahl;
   },
-  /** Einmalig für ältere Spielstände: Alle Straßen auf die beste bekannte Stufe bringen. */
+  /** Einmalig für ältere Spielstände: Alle Straßen auf die beste bekannte Stufe bringen (Version 2: auch außerhalb der Grenzen). */
   wegeAufwertenMigrieren() {
-    if (this.z.global.wege_aufwertung_v >= 1) return;
-    this.z.global.wege_aufwertung_v = 1; this.markiere('g');
+    if (this.z.global.wege_aufwertung_v >= 2) return;
+    this.z.global.wege_aufwertung_v = 2; this.markiere('g');
     this.wegeAufwerten();
   },
 

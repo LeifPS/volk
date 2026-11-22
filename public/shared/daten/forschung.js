@@ -3,7 +3,7 @@
 // Die Tabelle unten ist kompakt geschrieben und wird beim Laden in das Standardformat umgewandelt:
 //   [id, name, zweig, spalte, voraussetzungen, freischaltet, beschreibung]
 // freischaltet-Kurzschrift: 'e:id' Einheit, 'g:id' Gebäude, 'w:id' Wunder, 'v:id' Verbesserung,
-//   'r:id' Rohstoff (sichtbar), 'o:id' Option, 'b:schluessel=wert' reichsweiter Bonus.
+//   'r:id' Rohstoff (sichtbar), 'd:id' Distrikt, 'o:id' Option, 'b:schluessel=wert' reichsweiter Bonus.
 // zeitalter und dauer ergeben sich aus der Spalte (siehe SPALTEN_ZEITALTER und DAUER_JE_SPALTE),
 // damit Dauern innerhalb eines Zeitalters langsam steigen und Übergänge ohne Sprung verlaufen.
 
@@ -79,30 +79,30 @@ const ROH = [
   ['mathematik', 'Mathematik', 'wissen', 6, ['rechnen'], ['e:katapult', 'b:wissenschaft_prozent=2'], 'Winkel und Hebel: Mit Zahlen lassen sich Maschinen bauen.'],
   ['phalanx', 'Phalanx', 'militaer', 6, ['bronzeguss', 'stammesrat'], ['e:hoplit'], 'Schild an Schild steht eine Mauer aus Bronze.'],
   ['reitkunst', 'Reitkunst', 'militaer', 6, ['reiterei'], ['e:reiter'], 'Sattel und Zaumzeug machen Reiter zu Kriegern.'],
-  ['waehrung', 'Währung', 'wirtschaft', 6, ['tauschhandel', 'rechnen'], ['g:markt', 'b:gold_prozent=3'], 'Geprägte Münzen ersetzen Säcke voller Tauschwaren.'],
-  ['polytheismus', 'Polytheismus', 'wissen', 6, ['priestertum', 'monumentalbau'], ['g:tempel'], 'Für jeden Gott ein Tempel, für jedes Fest ein Opfer.'],
+  ['waehrung', 'Währung', 'wirtschaft', 6, ['tauschhandel', 'rechnen'], ['g:markt', 'b:gold_prozent=3', 'd:handelsviertel'], 'Geprägte Münzen ersetzen Säcke voller Tauschwaren.'],
+  ['polytheismus', 'Polytheismus', 'wissen', 6, ['priestertum', 'monumentalbau'], ['g:tempel', 'd:tempelbezirk'], 'Für jeden Gott ein Tempel, für jedes Fest ein Opfer.'],
   ['trieren', 'Trierenbau', 'see', 6, ['segeln', 'bronzeguss'], ['e:trireme'], 'Drei Reihen Ruder und ein Bronzesporn: schnell und tödlich.'],
   ['baukunst', 'Baukunst', 'industrie', 6, ['monumentalbau', 'steinmetzkunst'], ['g:stadtmauer_stein', 'v:fort'], 'Behauene Quader fügen sich zu Mauern ohne Mörtel.'],
   // Spalte 7
   ['strassenbau', 'Straßenbau', 'staat', 7, ['baukunst', 'rad'], ['v:strasse', 'v:bruecke', 'b:tempo_land=3'], 'Alle Wege führen in deine Hauptstadt.'],
-  ['philosophie', 'Philosophie', 'wissen', 7, ['mathematik', 'polytheismus'], ['g:campus', 'b:wissenschaft_prozent=3'], 'Warum ist die Welt, wie sie ist? Denker suchen Antworten.'],
+  ['philosophie', 'Philosophie', 'wissen', 7, ['mathematik', 'polytheismus'], ['g:campus', 'b:wissenschaft_prozent=3', 'd:gelehrtenviertel'], 'Warum ist die Welt, wie sie ist? Denker suchen Antworten.'],
   ['diplomatie', 'Diplomatie', 'staat', 7, ['stammesrat', 'waehrung'], ['o:frieden', 'o:offene_grenzen'], 'Gesandte sprechen, wo sonst Schwerter sprechen würden.'],
   ['kompositbogen', 'Kompositbogen', 'militaer', 7, ['bogenschiessen', 'phalanx'], ['e:kompositbogenschuetze'], 'Holz, Horn und Sehne: ein kleiner Bogen mit großer Kraft.'],
   ['elefantendressur', 'Elefantendressur', 'militaer', 7, ['reitkunst'], ['e:kriegselefant'], 'Ein Elefant im Panzer ist eine wandelnde Festung.'],
-  ['handwerk', 'Handwerk', 'industrie', 7, ['eisenverarbeitung', 'lehmbau'], ['g:werkstatt', 'g:ziegelei', 'b:produktion_prozent=2'], 'Meister und Lehrlinge fertigen Werkzeug für die ganze Stadt.'],
-  ['kuestenbau', 'Küstenbau', 'see', 7, ['trieren'], ['g:werft', 'g:leuchtturm', 'v:leuchtturm_feld'], 'Werften und Leuchtfeuer machen die Küste zur Heimat der Flotte.'],
+  ['handwerk', 'Handwerk', 'industrie', 7, ['eisenverarbeitung', 'lehmbau'], ['g:werkstatt', 'g:ziegelei', 'b:produktion_prozent=2', 'd:werkviertel'], 'Meister und Lehrlinge fertigen Werkzeug für die ganze Stadt.'],
+  ['kuestenbau', 'Küstenbau', 'see', 7, ['trieren'], ['g:werft', 'g:leuchtturm', 'v:leuchtturm_feld', 'd:hafenviertel'], 'Werften und Leuchtfeuer machen die Küste zur Heimat der Flotte.'],
   // Spalte 8
   ['ingenieurskunst', 'Ingenieurskunst', 'industrie', 8, ['strassenbau', 'mathematik'], ['g:aquaedukt', 'v:terrassenfeld'], 'Bögen tragen Wasser über Täler und Felder an Hänge.'],
-  ['legionsdrill', 'Legionsdrill', 'militaer', 8, ['eisenverarbeitung', 'strassenbau'], ['e:legionaer', 'b:erfahrung_prozent=5'], 'Täglicher Drill macht aus Bauern Berufssoldaten.'],
+  ['legionsdrill', 'Legionsdrill', 'militaer', 8, ['eisenverarbeitung', 'strassenbau'], ['e:legionaer', 'b:erfahrung_prozent=5', 'd:wehrbezirk'], 'Täglicher Drill macht aus Bauern Berufssoldaten.'],
   ['muenzwesen', 'Münzwesen', 'wirtschaft', 8, ['waehrung', 'handwerk', 'salzgewinnung'], ['g:muenzpraegeanstalt', 'b:gold_prozent=3'], 'Einheitliche Münzen mit dem Bild des Herrschers.'],
   ['literatur', 'Literatur', 'wissen', 8, ['philosophie'], ['w:grosse_bibliothek', 'b:kultur_prozent=3'], 'Epen und Gedichte erzählen von Helden und Göttern.'],
   ['seehandel', 'Seehandel', 'see', 8, ['kuestenbau', 'waehrung'], ['e:handelsschiff', 'o:einschiffen'], 'Schiffe voller Wein und Öl verbinden ferne Häfen.'],
   ['berittene_schuetzen', 'Berittene Schützen', 'militaer', 8, ['kompositbogen', 'reitkunst'], ['e:berittener_bogenschuetze'], 'Schießen im vollen Galopp: eine Kunst der Steppe.'],
-  ['brot_und_spiele', 'Brot und Spiele', 'staat', 8, ['polytheismus', 'baukunst'], ['g:kolosseum', 'b:zufriedenheit=1'], 'Ein zufriedenes Volk ist ein ruhiges Volk.'],
+  ['brot_und_spiele', 'Brot und Spiele', 'staat', 8, ['polytheismus', 'baukunst'], ['g:kolosseum', 'b:zufriedenheit=1', 'd:kulturviertel'], 'Ein zufriedenes Volk ist ein ruhiges Volk.'],
   // Spalte 9
   ['torsion', 'Torsionsgeschütze', 'militaer', 9, ['mathematik', 'ingenieurskunst'], ['e:ballista'], 'Gedrehte Seile speichern die Kraft für gewaltige Pfeile.'],
   ['erzguss', 'Erzguss', 'industrie', 9, ['seehandel', 'handwerk'], ['w:koloss'], 'Riesige Bronzefiguren entstehen in Gussformen aus Lehm.'],
-  ['heilkunst', 'Heilkunst', 'wissen', 9, ['kraeuterkunde', 'ingenieurskunst'], ['g:badehaus', 'b:heilung_prozent=10'], 'Ärzte lernen, wie der Körper funktioniert.'],
+  ['heilkunst', 'Heilkunst', 'wissen', 9, ['kraeuterkunde', 'ingenieurskunst'], ['g:badehaus', 'b:heilung_prozent=10', 'd:wohnviertel'], 'Ärzte lernen, wie der Körper funktioniert.'],
   ['mehrruderer', 'Mehrruderer', 'see', 9, ['seehandel', 'mathematik'], ['e:quinquereme'], 'Fünf Ruderer an jedem Riemen und Geschütze an Deck.'],
   ['rhetorik', 'Rhetorik', 'staat', 9, ['literatur', 'diplomatie'], ['o:karten_tausch', 'b:kultur_prozent=3'], 'Wer gut redet, gewinnt Verbündete und Wissen.'],
   ['republik', 'Republik', 'staat', 9, ['diplomatie', 'literatur'], ['o:tribut', 'b:gold_prozent=3'], 'Bürger wählen ihre Vertreter und zahlen gern ihre Steuern.'],
@@ -336,7 +336,7 @@ const ROH = [
   ['zukunft_kultur', 'Zukunftstechnologie: Kultur', 'staat', 44, ['klimaforschung', 'kuenstliche_intelligenz'], ['b:kultur_prozent=2', 'b:zufriedenheit=1'], 'Kunst und Gemeinschaft für eine friedliche Welt. Beliebig oft erforschbar.'],
 ];
 
-const ART_KUERZEL = { e: 'einheit', g: 'gebaeude', w: 'wunder', v: 'verbesserung', r: 'rohstoff', o: 'option', b: 'bonus' };
+const ART_KUERZEL = { e: 'einheit', g: 'gebaeude', w: 'wunder', v: 'verbesserung', r: 'rohstoff', o: 'option', b: 'bonus', d: 'distrikt' };
 
 function zeitalterVonSpalte(spalte) {
   let z = 0;

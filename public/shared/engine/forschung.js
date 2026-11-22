@@ -1,5 +1,5 @@
 // Forschung: genau eine aktive Forschung je Volk, Warteschlange, Fortschritt als Integration über die Wissenschaft.
-import { FORSCHUNG, FORSCHUNGEN, EINHEIT, GEB, WUNDER_NACH_ID, VERBESSERUNG, ROHSTOFF } from '../daten/index.js';
+import { FORSCHUNG, FORSCHUNGEN, EINHEIT, GEB, WUNDER_NACH_ID, VERBESSERUNG, ROHSTOFF, DISTRIKT_NACH_ID } from '../daten/index.js';
 import { ZEITALTER } from '../daten/zeitalter.js';
 import { ROHSTOFFE } from '../daten/rohstoffe.js';
 import { karte } from '../karte.js';
@@ -128,7 +128,7 @@ export const forschung = {
   freischaltText(f) {
     const namen = [];
     for (const fs of f.freischaltet) {
-      const d = fs.art === 'einheit' ? EINHEIT[fs.id] : fs.art === 'gebaeude' ? GEB[fs.id] : fs.art === 'wunder' ? WUNDER_NACH_ID[fs.id] : fs.art === 'verbesserung' ? VERBESSERUNG[fs.id] : fs.art === 'rohstoff' ? ROHSTOFF[fs.id] : null;
+      const d = fs.art === 'einheit' ? EINHEIT[fs.id] : fs.art === 'gebaeude' ? GEB[fs.id] : fs.art === 'wunder' ? WUNDER_NACH_ID[fs.id] : fs.art === 'verbesserung' ? VERBESSERUNG[fs.id] : fs.art === 'distrikt' ? DISTRIKT_NACH_ID[fs.id] : fs.art === 'rohstoff' ? ROHSTOFF[fs.id] : null;
       if (d) namen.push(d.name);
     }
     return namen.length ? 'Neu: ' + namen.slice(0, 6).join(', ') + (namen.length > 6 ? ' …' : '') + '.' : '';

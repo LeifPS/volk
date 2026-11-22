@@ -437,7 +437,7 @@ export const diplomatie = {
       if (bes != null && bes !== e.volk && this.imKrieg(e.volk, bes)) continue;   // Straßen nützen allen, nur im Feindesland wird nicht gebaut
       const alt = this.z.felder[i]?.w;
       if (alt && (alt === wid || VERBESSERUNG[alt]?.stufe >= VERBESSERUNG[wid].stufe)) continue;
-      this.verbesserungSetzen(i, wid, { ohneVerbindung: true });
+      this.verbesserungSetzen(i, wid, { ohneVerbindung: true, volk: e.volk });
       n++;
     }
     // Die Straße verbindet genau die Felder, über die die Karawane gelaufen ist (und nicht ihre Nachbarn)

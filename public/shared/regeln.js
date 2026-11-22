@@ -190,3 +190,19 @@ export const OFFLINE = { maxDauer: 2 * STD, faktor: 0.5 };
 
 /** Eurekas: Ersparnis an Forschungszeit und Mindestabstand (ms) zwischen zwei Prüfungen. */
 export const EUREKA = { ersparnis: 0.4, pruefAbstand: 20 * 1000 };
+
+/**
+ * Distrikte (Stadtviertel auf einem Feld im Stadtgebiet). Alle Zahlen sind Balance-Werte (Grundwerte pro Stunde wie bei Gebäuden).
+ * ertrag = (grund + Nachbarschaft) * (1 + stufe * Gebäudestufe 0..3) * (1 + zeitalter * Zeitalter 0..6) * skala
+ * pflicht: Schalter für die Regel "Neubauten bestimmter Gebäude brauchen den passenden Distrikt" (erst mit dem Client freigeschaltet).
+ * pflichtAb: Gebäude ab diesem Zeitalter brauchen den Distrikt (frühere bleiben frei in der Stadt).
+ */
+export const DISTRIKT = {
+  pflicht: false, pflichtAb: 2,
+  grund: 2, stufe: 0.4, zeitalter: 0.35, skala: 0.6,
+  jeEinwohner: 3,          // ein Distrikt-Platz je 3 Einwohner (bev + 1)
+  maxJeStadt: 8,
+  abrissErstattung: 0.5,
+  spezKostenAnteil: 0.4, spezZeitAnteil: 0.5,
+  baseHp: 60, hpJeStufe: 30,
+};

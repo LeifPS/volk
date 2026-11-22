@@ -13,3 +13,6 @@
 - Code-Review eingearbeitet (14 Fehler behoben, Regressionstests). Tests 56/56, Browser 27/27.
 - Push nach GitHub ist in dieser Umgebung nicht erlaubt → Leif pusht von Hand.
 - Beförderungen komplett neu nach Civ 6: Bäume mit 4 Stufen, 15 × Stufe EP, höchstens 5 Beförderungen, Heilung 50 LP, alte Beförderungen werden beim Laden entfernt (`befoerderungenMigrieren`).
+
+- Straßen werten sich bei neuer Straßen-Forschung selbst auf (auch außerhalb der Grenzen, Altwelt wird einmal migriert), siehe ENTSCHEIDUNGEN.
+- Distrikte Stufe 1+2 (Daten und Engine): 8 Typen, Nachbarschaftsboni, Bau/Spezialisierung als Bauaufträge, Abreißen, KI, Ansicht, 12 Tests. Pflicht-Regel (`DISTRIKT.pflicht`) noch aus, bis der Client die Platzierung kann. Offen: Plünderung/Reparatur, Gebäudeketten-Feinschliff, Client (Platzierung, Vorschau, Stadtfenster, Optik), Balancing.

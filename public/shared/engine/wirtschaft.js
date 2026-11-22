@@ -182,7 +182,7 @@ export const wirtschaft = {
     zentrum.n = Math.max(zentrum.n, 2) + 1; zentrum.p = Math.max(zentrum.p, 1) + 1; zentrum.g = Math.max(zentrum.g, 1) + 1;
     zentrum.material = { holz: 2, stein: 1 };
     const felder = [zentrum];
-    for (const i of s.arbeit || []) felder.push(this.feldErtrag(i, v, true));
+    for (const i of s.arbeit || []) if (!this.z.felder[i]?.d) felder.push(this.feldErtrag(i, v, true));   // auf einem Distrikt arbeitet niemand
     for (const fe of felder) {
       r.n += fe.n; r.p += fe.p; r.g += fe.g; r.w += fe.w; r.k += fe.k;
       for (const [m, x] of Object.entries(fe.material)) r.material[m] = (r.material[m] || 0) + x;
@@ -201,6 +201,9 @@ export const wirtschaft = {
       if (wk.material) for (const [m, x] of Object.entries(wk.material)) r.material[m] = (r.material[m] || 0) + x;
       r.gebaeudeUnterhalt += d.unterhalt || 0;
     }
+    // Distrikte: Nachbarschaftsertrag (Gebäude in ihnen wirken oben unverändert weiter)
+    const dist = this.distriktErtraege(s);
+    r.n += dist.n; r.p += dist.p; r.g += dist.g; r.w += dist.w; r.k += dist.k; zuf += dist.zufriedenheit;
     for (const [wid, w] of Object.entries(this.z.wunder)) {
       if (w.stadt !== s.id || !w.fertig) continue;
       const wk = WUNDER_NACH_ID[wid]?.wirkung || {};
@@ -231,6 +234,7 @@ export const wirtschaft = {
     let x = 0;
     for (const gid of Object.keys(s.gebaeude || {})) x += GEB[gid]?.wirkung?.[schluessel] || 0;
     for (const [wid, w] of Object.entries(this.z.wunder)) if (w.stadt === s.id && w.fertig) x += WUNDER_NACH_ID[wid]?.wirkung?.[schluessel] || 0;
+    x += this.distriktSumme(s, schluessel);
     return x;
   },
 
@@ -423,7 +427,7 @@ export const wirtschaft = {
 
   autoBewirtschaften(s) {
     const v = this.z.voelker[s.volk];
-    const kandidaten = (s.gebiet || []).filter((i) => i !== s.feld && abstand(s.feld, i) <= STADT_RADIUS_ARBEIT && !this.feindBesetzt(i, s.volk));
+    const kandidaten = (s.gebiet || []).filter((i) => i !== s.feld && abstand(s.feld, i) <= STADT_RADIUS_ARBEIT && !this.feindBesetzt(i, s.volk) && !this.z.felder[i]?.d);
     kandidaten.sort((a, b) => this.feldWert(b, v, null) - this.feldWert(a, v, null) || a - b);
     s.arbeit = kandidaten.slice(0, s.bev);
     s.manuell = false;
@@ -432,11 +436,11 @@ export const wirtschaft = {
 
   manuellPruefen(s) {
     const g = new Set(s.gebiet);
-    s.arbeit = (s.arbeit || []).filter((i) => g.has(i) && i !== s.feld).slice(0, s.bev);
+    s.arbeit = (s.arbeit || []).filter((i) => g.has(i) && i !== s.feld && !this.z.felder[i]?.d).slice(0, s.bev);
     // freie Einwohner automatisch einsetzen
     if (s.arbeit.length < s.bev) {
       const v = this.z.voelker[s.volk];
-      const frei = s.gebiet.filter((i) => i !== s.feld && !s.arbeit.includes(i) && abstand(s.feld, i) <= STADT_RADIUS_ARBEIT && !this.feindBesetzt(i, s.volk));
+      const frei = s.gebiet.filter((i) => i !== s.feld && !s.arbeit.includes(i) && abstand(s.feld, i) <= STADT_RADIUS_ARBEIT && !this.feindBesetzt(i, s.volk) && !this.z.felder[i]?.d);
       frei.sort((a, b) => this.feldWert(b, v, null) - this.feldWert(a, v, null) || a - b);
       s.arbeit.push(...frei.slice(0, s.bev - s.arbeit.length));
     }

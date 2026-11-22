@@ -1,7 +1,7 @@
 // Was ein Spieler sehen darf (Nebel des Krieges serverseitig), als kompakte Ansicht und als Delta zur letzten Ansicht.
 import { abstand } from '../hex.js';
 import { karte } from '../karte.js';
-import { EINHEIT, GEB, GEBAEUDE, EINHEITEN, WUNDER, WUNDER_NACH_ID, FORSCHUNG, VERBESSERUNG, ROHSTOFFE } from '../daten/index.js';
+import { EINHEIT, GEB, GEBAEUDE, EINHEITEN, WUNDER, WUNDER_NACH_ID, FORSCHUNG, VERBESSERUNG, ROHSTOFFE, DISTRIKTE } from '../daten/index.js';
 import { gesamtWertung, wachstumsBedarf, grenzKosten, STD } from '../regeln.js';
 import { pruefe } from './spiel.js';
 import { bereichVon, istMilitaer } from './einheiten.js';
@@ -60,6 +60,7 @@ export const ansicht = {
       if (f.v) x.v = f.v;
       if (f.w) { x.w = f.w; if (f.wk) x.wk = f.wk; }
       if (f.br) x.br = 1;
+      if (f.d) { x.d = f.d; const ds = this.z.staedte[f.s]; x.ds = ds ? this.distriktStufe(ds, f.d) : 0; if (f.dz) x.dz = f.dz; }
       if (f.pl > this.t) x.pl = f.pl;
       if (f.fo > this.t) x.fo = f.fo;
       a.felder[i] = x;
@@ -91,7 +92,7 @@ export const ansicht = {
       hp: Math.round(this.stadtHp(s)), maxhp: this.stadtMaxHp(s), staerke: this.stadtStaerke(s).wert, reichweite: this.stadtReichweite(s), abkling_bis: s.abkling_bis || 0, zerstoert_bis: s.zerstoert_bis || 0,
       raten: { n: sr.n, p: sr.p, g: sr.g, w: sr.w, k: sr.k, material: sr.material, verbrauch: sr.verbrauch, ueberschuss: sr.ueberschuss, zufriedenheit: sr.zufriedenheit, grenzKultur: sr.grenzKultur, unterhalt: sr.gebaeudeUnterhalt },
       wachstum_um: this.wachstumsZeit(s), grenze_um: this.grenzZeit(s), warte_um: s.warte_um || null, bauplaetze: this.bauplaetze(s), mauer: this.mauerStufe(s), zeitalter: this.z.voelker[s.volk]?.zeitalter || 0,
-      kueste: this.istKuestenstadt(s),
+      kueste: this.istKuestenstadt(s), distrikte: this.distrikteAnsicht(s), distrikt_plaetze: this.distriktPlaetze(s),
       grenzKandidaten: this.grenzKandidaten(s), grenzZiel: s.grenz_ziel ?? null,
     };
   },
@@ -167,7 +168,22 @@ export const ansicht = {
       for (const d of GEBAEUDE) if (d.id !== 'palast') add('gebaeude', d);
       for (const d of EINHEITEN) add('einheit', d);
       for (const d of WUNDER) add('wunder', d);
-      return { stadt: s.id, liste: l };
+      // Distrikte getrennt (brauchen ein Feld; ältere Clients ignorieren das Feld)
+      const dl = [];
+      for (const dd of DISTRIKTE) {
+        const grund = this.bauHindernis(s, 'distrikt', dd.id);
+        if (grund && grund.startsWith('Dafür fehlt die Forschung') && !q.alle) continue;
+        const kosten = this.bauKosten(s, 'distrikt', dd.id);
+        const k = this.kannBezahlen(v, kosten);
+        dl.push({ art: 'distrikt', id: dd.id, grund, kosten, fehlt: k.ok ? null : k.fehlt, dauer: this.bauDauerMs(s, 'distrikt', dd.id) });
+      }
+      return { stadt: s.id, liste: l, distrikte: dl };
+    }
+    if (q.art === 'distriktplaetze') {
+      const s = this.z.staedte[q.stadt];
+      pruefe(s && s.volk === vid, 'Das ist nicht deine Stadt.');
+      pruefe(this.distriktDaten(q.typ), 'Unbekannter Distrikt.');
+      return { stadt: s.id, typ: q.typ, liste: this.distriktKandidaten(s, q.typ) };
     }
     if (q.art === 'kampfvorschau') {
       const e = this.z.einheiten[q.einheit];

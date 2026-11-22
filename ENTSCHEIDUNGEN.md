@@ -53,3 +53,25 @@ Gemessen mit der Mehrspieler-Simulation (`tests/mehrspieler.test.mjs`: 4 aktive 
 | gespeicherte Zeilen insgesamt | ~175 | 5 GB |
 
 Dazu kommen echte Klicks: 5 Spieler × 2 Stunden × ~3 Befehle/Minute ≈ 1 800 WebSocket-Nachrichten pro Tag, die im Free-Plan mit 20:1 als Anfragen zählen (≈ 90) und je 2–5 Zeilen schreiben (≈ 7 000). Gelesen werden beim Aufwachen des Objekts ~175 Zeilen; selbst bei 3 000 Aufwach-Vorgängen sind das ~0,5 Mio. von 5 Mio. erlaubten gelesenen Zeilen. Die aktive Dauer bleibt dank WebSocket-Hibernation weit unter 13 000 GB-s. **Der Free-Plan reicht mit großem Abstand.**
+
+
+## Distrikte (Update 2026-11-22)
+
+Civ-6-artige Viertel auf einem Feld im Stadtgebiet, in Echtzeit. Eigene Namen, eigene Werte, keine Vorlage übernommen. Alle Stellschrauben stehen in `DISTRIKT` (`regeln.js`) und `daten/distrikte.js`.
+
+- **Migration (Leifs Einwand: "neue Gebäude muss man auch nicht migrieren"):** Es gibt keine Start-Migration, keinen Umbau der Welt und keine neue Zustandsversion. Alles ist additiv: Ein Distrikt ist nur ein Feldeintrag (`z.felder[i].d` = Typ, `dz` = Spezialisierung, `pl` = geplündert bis) und liegt dadurch in den vorhandenen Feld-Zeilen. Alle Gebäude bleiben in `s.gebaeude` und wirken unverändert. Eine alte Welt lädt ohne Änderung, ohne Distrikte sind die Erträge bitgleich (Test `Kein Distrikt, keine Änderung`).
+- **Übernahme der Altgebäude** ist rein rechnerisch: Der Distrikt wächst mit der Gebäudestufe (höchstes vorhandenes Glied der 3er-Kette, 0 bis 3) und gibt zusätzlich seinen Nachbarschaftsertrag. Nichts wird verschoben, deshalb kann nie etwas verloren gehen oder schlechter werden.
+- **Pflicht-Regel hinter einem Schalter (`DISTRIKT.pflicht`):** Ist er an, brauchen Neubauten von Gebäuden **ab Zeitalter 2** den passenden Distrikt in der Stadt (Zeitalter 0 und 1 bleiben frei, damit der Einstieg unverändert ist). Laufende Aufträge und alles in der Warteschlange wird normal fertiggebaut (Prüfung beim Start überspringt die Pflicht). Der Schalter bleibt aus, bis der Client die Platzierung kann, sonst wären Spieler ausgesperrt.
+- **Acht Distrikte:** Gelehrtenviertel (Wissen), Tempelbezirk (Kultur, Zufriedenheit), Handelsviertel (Gold), Werkviertel (Produktion), Kulturviertel (Kultur, Zufriedenheit), Hafenviertel (Gold, nur am Wasser), Wehrbezirk (Erfahrung, Verteidigung, Stadt-LP), Wohnviertel (Nahrung, Wachstum). Jede Sorte genau einmal je Stadt. Jeder Distrikt wird von genau einer Forschung freigeschaltet (`d:` im Forschungsbaum).
+- **Ertrag:** `(2 + Nachbarschaft) * (1 + 0,4 * Gebäudestufe) * (1 + 0,35 * Zeitalter) * 0,6`, in Grundwerten pro Stunde wie bei Gebäuden. Damit wachsen Grundwert **und** Nachbarschaftsbonus mit den Gebäudestufen und den Zeitaltern. Wehrbezirk liefert Wirkungen je Gebäudestufe statt Ertrag und läuft über `gebaeudeSumme` (Erfahrung, Verteidigung, Stadt-LP), also ohne Sonderpfad in Kampf und Ausbildung.
+- **Plätze:** `floor((Einwohner + 1) / 3)`, höchstens 8: Kleine Städte bauen nicht alles.
+- **Bau ist ein normaler Bauauftrag der Stadt** (`art: 'distrikt'`, mit Feld), Spezialisierung ebenfalls (`art: 'distrikt_spez'`, kostet 40 % Gold und 50 % der Bauzeit). Alles wird serverseitig geprüft: Forschung, Besitz des Felds, Radius, Gelände (kein Wasser, Gebirge, Vulkan), Küste für den Hafen, keine fremde Einheit, Plätze, Dopplungen.
+- **Feld mit Verbesserung:** Der Distrikt ersetzt sie nur, wenn der Spieler es bestätigt (`ersetze: true`). Die KI wählt nur freie Felder. Auf dem Distrikt arbeitet niemand (das Feld fällt aus der Bewirtschaftung); der Distrikt legt eine Straße zur Stadtmitte (vorhandenes Wegesystem, nur wenn Straßen bekannt sind).
+- **Abreißen:** Die Gebäude bleiben in der Stadt (Bestandsschutz), 50 % der Kosten kommen zurück.
+- **KI:** Baut Distrikte nach ihrer Persönlichkeit (gleiche Kategorien-Reihenfolge wie bei Gebäuden), aber nur bei aktivem Schalter, damit sie nicht stärker wird als bisher.
+- **Einzigartige Distrikte:** Zunächst nicht umgesetzt. Spieler-Völker haben keine Eigenschaften, an denen man sie festmachen könnte; Standort-Varianten kommen, falls Zeit bleibt.
+- **Rollback des Codes:** Ältere Versionen ignorieren die Felder `d`, `dz` und die Auftragsfelder, die Gebäude bleiben stehen. Ein laufender Distrikt-Bauauftrag würde bei der alten Version als unbekannt entfallen (Kosten gehen dabei verloren), sonst nichts.
+
+## Straßen werten sich selbst auf (Update 2026-11-22)
+
+Neue Straßen-Forschung (Straße, Pflaster, Eisenbahn, Autobahn) wertet alle Straßen des Volkes kostenlos auf die beste bekannte Stufe auf, die Verbindungen bleiben. Als "eigen" zählen Straßen im eigenen Gebiet, vom Volk gebaute (Feld merkt sich den Erbauer, `wv`) und Straßen, die über das Netz mit eigenen Städten oder Straßen verbunden sind, solange sie nicht in fremdem Gebiet liegen. Altwelten werden beim Laden einmal nachgezogen (`global.wege_aufwertung_v = 2`, idempotent).

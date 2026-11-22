@@ -4,11 +4,13 @@ import { karte, startWert, stadtGelaendeOk } from '../karte.js';
 import { ANZAHL, abstand, nachbarn, umkreis } from '../hex.js';
 import { GELAENDE } from '../daten/gelaende.js';
 import { EINHEIT, EINHEITEN, GEB, GEBAEUDE, FORSCHUNGEN, FORSCHUNG, BARBARENLAGER, VERBESSERUNG } from '../daten/index.js';
-import { STD, MIN, TAG, KAMPF, WIRTSCHAFT_TEMPO, BARBAREN, EP } from '../regeln.js';
+import { STD, MIN, TAG, KAMPF, WIRTSCHAFT_TEMPO, BARBAREN, EP, DISTRIKT } from '../regeln.js';
 import { bereichVon, istMilitaer, schichtVon } from './einheiten.js';
 import { SpielFehler } from './spiel.js';
 
 const KI_MAX_ZEITALTER = 5;
+/** Gebäudekategorie -> Distrikt, den die KI dafür bevorzugt baut. */
+const DISTRIKT_JE_KATEGORIE = { wissen: 'gelehrtenviertel', gold: 'handelsviertel', produktion: 'werkviertel', kultur: 'kulturviertel', zufriedenheit: 'tempelbezirk', militaer: 'wehrbezirk', nahrung: 'wohnviertel', see: 'hafenviertel' };
 const KI_MAX_STAEDTE = { haendler: 4, forscher: 3, bauer: 5, krieger: 4, seefahrer: 4 };
 const PERSOENLICHKEIT_KATEGORIEN = {
   haendler: ['gold', 'nahrung', 'kultur', 'wissen', 'zufriedenheit', 'produktion', 'verteidigung', 'see'],
@@ -74,12 +76,22 @@ export const akteure = {
     const geb = GEBAEUDE.filter((g) => !this.bauHindernis(s, 'gebaeude', g.id))
       .sort((a, b) => (kat.indexOf(a.kategorie) + 1 || 99) * 2 + a.kosten.zeit / 3600 - ((kat.indexOf(b.kategorie) + 1 || 99) * 2 + b.kosten.zeit / 3600));
     const bezahlbar = geb.find((g) => this.kannBezahlen(v, g.kosten).ok);
+    // Distrikte (nur wenn die Regel aktiv ist): zuerst das Viertel, das zur Persönlichkeit passt; die KI ersetzt dabei nie Verbesserungen
+    if (DISTRIKT.pflicht) {
+      for (const kk of kat) {
+        const typ = DISTRIKT_JE_KATEGORIE[kk];
+        if (!typ || this.bauHindernis(s, 'distrikt', typ)) continue;
+        const feld = this.distriktBesteStelle(s, typ);
+        if (feld != null) { wunsch.unshift(['distrikt', typ, feld]); break; }
+      }
+    }
     if (bezahlbar) wunsch.push(['gebaeude', bezahlbar.id]);
-    for (const [art, id] of wunsch) {
-      if (!id || this.bauHindernis(s, art, id)) continue;
+    for (const [art, id, feld] of wunsch) {
+      const eintrag = feld != null ? { art, id, feld } : { art, id };
+      if (!id || this.bauHindernis(s, art, id, feld != null ? eintrag : null)) continue;
       const kosten = this.bauKosten(s, art, id);
       if (!this.kannBezahlen(v, kosten).ok) continue;
-      s.schlange.push({ art, id });
+      s.schlange.push(eintrag);
       if (id === 'siedler') v.ki.letzter_siedler = this.t;
       this.bauSchlangeWeiter(s.id);
       return;
