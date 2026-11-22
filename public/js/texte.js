@@ -495,6 +495,7 @@ T.distrikt = {
   ertrag: 'Pro Stunde', zufriedenheit: (n) => `Zufriedenheit +${n}`,
   wirkung: { erfahrung: (n) => `Neue Einheiten +${n} Erfahrung`, verteidigung: (n) => `Verteidigung der Stadt +${n}`, stadt_hp: (n) => `Stadt-Lebenspunkte +${n}`, wachstum_behalt: (n) => `Nahrung bleibt +${n} %` },
   gepluendert: (rest) => `Geplündert, kein Ertrag für ${rest}`,
+  reparieren: (g) => `Sofort reparieren (${g} Gold)`, repariert: (n) => `${n} ist wieder in Betrieb.`,
   zeigen: 'Auf der Karte zeigen', abreissen: 'Abreißen', spezialisieren: 'Spezialisieren', spezAktuell: 'Spezialisierung',
   keineSpez: 'Keine Spezialisierung', spezBauen: 'Umstellen',
   spezKosten: 'Die Umstellung kostet Gold und Zeit und läuft als Bauauftrag.',

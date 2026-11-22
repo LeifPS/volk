@@ -2,8 +2,8 @@
 import { karte } from '../karte.js';
 import { abstand, nachbarn, umkreis } from '../hex.js';
 import { GELAENDE } from '../daten/gelaende.js';
-import { EINHEIT, BEFOERDERUNG, VERBESSERUNG, GEB, FREIGESCHALTET_DURCH, baumVon } from '../daten/index.js';
-import { KAMPF, schaden, erwarteterSchaden, verwundungsMalus, stadtGrundStaerke, STADT_GRUND_HP, HEILUNG, WIRTSCHAFT_TEMPO, abklingFaktor, EP, kampfEp, STD, MIN, epFuerBefoerderung } from '../regeln.js';
+import { EINHEIT, BEFOERDERUNG, VERBESSERUNG, GEB, FREIGESCHALTET_DURCH, baumVon, DISTRIKT_NACH_ID } from '../daten/index.js';
+import { KAMPF, schaden, erwarteterSchaden, verwundungsMalus, stadtGrundStaerke, STADT_GRUND_HP, HEILUNG, WIRTSCHAFT_TEMPO, abklingFaktor, EP, kampfEp, STD, MIN, epFuerBefoerderung, DISTRIKT } from '../regeln.js';
 import { pruefe, SpielFehler } from './spiel.js';
 import { bereichVon, schichtVon, istMilitaer } from './einheiten.js';
 
@@ -537,20 +537,24 @@ export const kampf = {
     pruefe(istMilitaer(EINHEIT[e.typ]), 'Nur Militäreinheiten können plündern.');
     this.pruefeNichtEingeschifft(e, 'plündern');
     const f = this.z.felder[e.feld];
-    pruefe(f && f.v && !(f.pl > this.t), 'Hier gibt es nichts zu plündern.');
+    pruefe(f && (f.v || f.d) && !(f.pl > this.t), 'Hier gibt es nichts zu plündern.');
     const bes = this.besitzer(e.feld);
     pruefe(bes != null && bes !== v.id, 'Das eigene Land plündert man nicht.');
     const h = this.kampfHindernis(v.id, bes);
     pruefe(!h, h);
     this.aendern(bes); this.aendern(v.id);
-    this.setzeFeld(e.feld, { pl: this.t + 12 * STD });
-    this.ablaufPlanen(bes, this.t + 12 * STD);
-    const pg = Math.round(30 * (1 + this.befMax(e, 'pluendern_prozent') / 100));
+    // Distrikte bringen mehr Beute und fallen länger aus; ein Wehrbezirk in der Nähe halbiert die Dauer
+    const istD = !!(f.d && DISTRIKT_NACH_ID[f.d]);
+    const dauer = Math.round((istD ? DISTRIKT.pluenderStunden : 12) * STD * (this.distriktSchutz(e.feld) ? 0.5 : 1));
+    const name = istD ? DISTRIKT_NACH_ID[f.d].name : VERBESSERUNG[f.v].name;
+    this.setzeFeld(e.feld, { pl: this.t + dauer });
+    this.ablaufPlanen(bes, this.t + dauer);
+    const pg = Math.round((istD ? DISTRIKT.pluenderGold : 30) * (1 + this.befMax(e, 'pluendern_prozent') / 100));
     v.gold += pg;
     this.epGeben(e, EP.pluendern, bes);
     this.befoerderungPruefen(e);
     this.kampfVermerken(v.id, bes);
-    this.meldung(bes, `${v.name} hat ${VERBESSERUNG[f.v].name} geplündert.`, { art: 'kampf', feld: e.feld, wichtig: true });
+    this.meldung(bes, `${v.name} hat ${name} geplündert.`, { art: 'kampf', feld: e.feld, wichtig: true });
     delete this._raten[bes]; delete this._raten[v.id];
     return { gold: pg };
   },

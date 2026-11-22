@@ -196,6 +196,35 @@ export const distrikte = {
     }
   },
 
+  /** Schützt ein Wehrbezirk dieses Feld? (fertig, nicht geplündert, ab Stufe 1, im Schutzradius, gleiche Stadt wie das Feld). */
+  distriktSchutz(feld) {
+    const sid = this.feldStadt(feld); const s = sid != null ? this.z.staedte[sid] : null;
+    if (!s) return false;
+    for (const d of this.distrikteVon(s)) {
+      if (d.typ !== 'wehrbezirk' || abstand(d.feld, feld) > DISTRIKT.schutzRadius) continue;
+      const f = this.z.felder[d.feld];
+      if (!(f.pl > this.t) && this.distriktStufe(s, 'wehrbezirk') >= 1) return true;
+    }
+    return false;
+  },
+
+  /** Sofort reparieren: kostet Gold, beendet die Plünderung eines Distrikts. */
+  befehl_distrikt_reparieren(v, b) {
+    const s = this.z.staedte[b.stadt];
+    pruefe(s && s.volk === v.id, 'Das ist nicht deine Stadt.');
+    const typ = this.distriktAufFeld(b.feld);
+    pruefe(typ && this.feldStadt(b.feld) === s.id, 'Hier steht kein Distrikt dieser Stadt.');
+    pruefe(this.z.felder[b.feld].pl > this.t, 'Dieser Distrikt ist nicht geplündert.');
+    const kosten = { gold: Math.round((DISTRIKT_NACH_ID[typ].kosten.gold || 0) * DISTRIKT.reparaturAnteil) };
+    this.aendern(v.id);
+    this.bezahle(v, kosten);
+    this.setzeFeld(b.feld, { pl: null });
+    delete this._raten[v.id];
+    this.markiere('s' + s.id);
+    this.meldung(v.id, `${s.name}: ${DISTRIKT_NACH_ID[typ].name} repariert.`, { art: 'bau', feld: b.feld });
+    return { gold: kosten.gold };
+  },
+
   /** Abreißen: Gebäude bleiben in der Stadt (Bestandsschutz), nur der Distrikt verschwindet, ein Teil der Kosten wird erstattet. */
   befehl_distrikt_abreissen(v, b) {
     const s = this.z.staedte[b.stadt];

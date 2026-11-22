@@ -205,4 +205,7 @@ export const DISTRIKT = {
   abrissErstattung: 0.5,
   spezKostenAnteil: 0.4, spezZeitAnteil: 0.5,
   baseHp: 60, hpJeStufe: 30,
+  pluenderStunden: 18, pluenderGold: 60,   // Plündern eines Distrikts: länger ohne Ertrag und mehr Beute als bei einer Verbesserung (12 h, 30 Gold)
+  schutzRadius: 2,         // ein fertiger, nicht geplünderter Wehrbezirk (ab Stufe 1) schützt Felder bis zu diesem Abstand
+  reparaturAnteil: 0.3,    // sofortige Reparatur nach Plünderung kostet so viel Gold wie dieser Anteil der Baukosten
 };

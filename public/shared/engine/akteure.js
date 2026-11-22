@@ -3,7 +3,7 @@
 import { karte, startWert, stadtGelaendeOk } from '../karte.js';
 import { ANZAHL, abstand, nachbarn, umkreis } from '../hex.js';
 import { GELAENDE } from '../daten/gelaende.js';
-import { EINHEIT, EINHEITEN, GEB, GEBAEUDE, FORSCHUNGEN, FORSCHUNG, BARBARENLAGER, VERBESSERUNG } from '../daten/index.js';
+import { EINHEIT, EINHEITEN, GEB, GEBAEUDE, FORSCHUNGEN, FORSCHUNG, BARBARENLAGER, VERBESSERUNG, DISTRIKT_NACH_ID } from '../daten/index.js';
 import { STD, MIN, TAG, KAMPF, WIRTSCHAFT_TEMPO, BARBAREN, EP, DISTRIKT } from '../regeln.js';
 import { bereichVon, istMilitaer, schichtVon } from './einheiten.js';
 import { SpielFehler } from './spiel.js';
@@ -314,7 +314,7 @@ export const akteure = {
         if (w < bestW) { bestW = w; best = { art: 'einheit', feld: i }; }
       }
       const f = this.z.felder[i];
-      if (f && f.v && !(f.pl > this.t) && !this.stadtAuf(i)) {
+      if (f && (f.v || f.d) && !(f.pl > this.t) && !this.stadtAuf(i) && !this.distriktSchutz(i)) {
         const bes = this.besitzer(i);
         if (bes != null && !this.kampfHindernis(b.id, bes) && !this.einheitenAuf(i).length) {
           const w = abstand(i, e.feld) + 1;
@@ -335,7 +335,7 @@ export const akteure = {
         this.aendern(bes);
         this.setzeFeld(e.feld, { pl: this.t + 8 * STD });
         this.ablaufPlanen(bes, this.t + 8 * STD);
-        this.meldung(bes, `Barbaren haben ${VERBESSERUNG[this.z.felder[e.feld].v]?.name || 'eine Verbesserung'} geplündert!`, { art: 'kampf', feld: e.feld, wichtig: true });
+        this.meldung(bes, `Barbaren haben ${DISTRIKT_NACH_ID[this.z.felder[e.feld].d]?.name || VERBESSERUNG[this.z.felder[e.feld].v]?.name || 'eine Verbesserung'} geplündert!`, { art: 'kampf', feld: e.feld, wichtig: true });
         delete this._raten[bes];
       } else this.bewegeNach(e, best.feld, { still: true });
       return;

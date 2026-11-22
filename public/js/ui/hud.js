@@ -3,7 +3,7 @@ import { el, symbol, toast, fehler, zahl, vorzeichen, dauerText, uhrzeit, balken
 import { T } from '../texte.js';
 import { Z, an, du, volk, einheit, stadt, feldInfo, eigeneEinheiten, eigeneStaedte, aktuellesFeld, aktuelleHp, aktuellesGold, aktuellesLager, forschungsFortschritt, serverJetzt, stadtAuf, einheitenAuf, besitzerVon, erkundet } from '../kern/zustand.js';
 import { befehl, frage } from '../kern/netz.js';
-import { EINHEIT, GEB, FORSCHUNG, FREIGESCHALTET_DURCH, VERBESSERUNG, BEFOERDERUNG, BEFOERDERUNGEN, BAUM, ROHSTOFF } from '../../shared/daten/index.js';
+import { EINHEIT, GEB, FORSCHUNG, FREIGESCHALTET_DURCH, VERBESSERUNG, BEFOERDERUNG, BEFOERDERUNGEN, BAUM, ROHSTOFF, DISTRIKT_NACH_ID } from '../../shared/daten/index.js';
 import { GELAENDE } from '../../shared/daten/gelaende.js';
 import { LAGER_NAMEN } from '../../shared/daten/rohstoffe.js';
 import { ZEITALTER } from '../../shared/daten/zeitalter.js';
@@ -227,7 +227,7 @@ function einheitAktionen(e) {
     if (!ZIVIL.has(d.klasse)) {
       k.push(aktKnopf('befestigen', B.befestigen, () => ausfuehren({ art: 'modus', einheit: e.id, modus: 'befestigt' }), { tip: BT.befestigen }));
       const f = feldInfo(aktuellesFeld(e));
-      if (f?.v && besitzerVon(aktuellesFeld(e)) && besitzerVon(aktuellesFeld(e)) !== Z.volk) k.push(aktKnopf('pluendern', B.pluendern, () => ausfuehren({ art: 'pluendern', einheit: e.id }), { tip: BT.pluendern }));
+      if ((f?.v || f?.d) && !(f.pl > serverJetzt()) && besitzerVon(aktuellesFeld(e)) && besitzerVon(aktuellesFeld(e)) !== Z.volk) k.push(aktKnopf('pluendern', B.pluendern, () => ausfuehren({ art: 'pluendern', einheit: e.id }), { tip: BT.pluendern }));
     }
     k.push(aktKnopf(e.modus === 'schlafen' ? 'tag' : 'schlafen', e.modus === 'schlafen' ? B.wach : B.schlafen, () => ausfuehren({ art: 'modus', einheit: e.id, modus: e.modus === 'schlafen' ? 'wach' : 'schlafen' }), { tip: BT.schlafen }));
   }
@@ -328,7 +328,8 @@ function feldPanel(i) {
     el('div.klein', { text: `Bewegung ×${g.bewegung}` + (g.verteidigung ? ` · Verteidigung ${g.verteidigung > 0 ? '+' : ''}${g.verteidigung}` : '') + (k.fluss[i] ? ' · Fluss' : '') }),
   ];
   if (sichtbarR) kinder.push(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', marginTop: '4px' } }, symbol('rohstoff', r.id), el('div', el('b', { text: r.name }), el('div.klein', { text: r.zweck }))));
-  if (f?.v) kinder.push(zeile('arbeiten', VERBESSERUNG[f.v]?.name + (f.pl > serverJetzt() ? ' (geplündert)' : '')));
+  if (f?.d) kinder.push(zeile('arbeiten', (DISTRIKT_NACH_ID[f.d]?.name || 'Distrikt') + (f.ds != null ? ' · ' + T.distrikt.stufe(f.ds) : '') + (f.pl > serverJetzt() ? ' (geplündert)' : '')));
+  else if (f?.v) kinder.push(zeile('arbeiten', VERBESSERUNG[f.v]?.name + (f.pl > serverJetzt() ? ' (geplündert)' : '')));
   if (f?.w) kinder.push(zeile('bewegen', VERBESSERUNG[f.w]?.name));
   auswahlEl.replaceChildren(...kinder);
 }

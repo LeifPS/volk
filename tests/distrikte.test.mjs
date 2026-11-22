@@ -5,7 +5,7 @@ import { DISTRIKTE, DISTRIKT_NACH_ID, GEBAEUDE_DISTRIKT, GEB, FREIGESCHALTET_DUR
 import { DISTRIKT } from '../public/shared/regeln.js';
 import { karte } from '../public/shared/karte.js';
 import { GELAENDE } from '../public/shared/daten/gelaende.js';
-import { nachbarn } from '../public/shared/hex.js';
+import { nachbarn, abstand } from '../public/shared/hex.js';
 
 const lerne = (v, typ) => { v.forschung.erforscht[FREIGESCHALTET_DURCH['distrikt:' + typ]] = 1; };
 /** Stadt mit Größe bev und Material, damit gebaut werden kann. */
@@ -260,4 +260,56 @@ test('KI baut Distrikte (nur bei aktivem Schalter) und ersetzt dabei nie Verbess
     assert.ok(e, 'KI reiht einen Distrikt ein');
     assert.ok(Number.isInteger(e.feld) && !s.z.felder[e.feld]?.v, 'kein ersetztes Feld');
   } finally { DISTRIKT.pflicht = false; }
+});
+
+test('Plündern: Distrikt bringt mehr Beute und fällt 18 h aus; ein Wehrbezirk in der Nähe halbiert die Dauer; Reparatur gegen Gold', () => {
+  const s = neueWelt();
+  const A = spielerMitStadt(s, 'Raeuber'), B = spielerMitStadt(s, 'Opfer');
+  A.v.bekannt[B.v.id] = 1; B.v.bekannt[A.v.id] = 1;
+  vorspulen(s, 25 * STD);
+  for (const v of [A.v, B.v]) { v.schutz_bis = 0; v.verbunden = 1; v.letzte_aktivitaet = s.t; v.forschung.erforscht.kriegerkodex = 1; }
+  for (const f of Object.values(FORSCHUNG)) A.v.forschung.erforscht[f.id] = 1;
+  A.v.forschung.erforscht.kriegerkodex = 1;
+  const sb = s.z.staedte[B.stadt.id]; sb.bev = 8; B.v.gold = 5000;
+  const gut = sb.gebiet.filter((i) => i !== sb.feld && !s.stadtAuf(i) && !GELAENDE[karte().gelaende[i]].wasser && !['gebirge', 'kristallgebirge', 'vulkan'].includes(GELAENDE[karte().gelaende[i]].id));
+  const f1 = gut[0], f2 = gut.find((i) => i !== f1 && abstand(i, f1) <= DISTRIKT.schutzRadius);
+  assert.ok(f2 != null, 'Teststadt hat zwei nahe Felder');
+  s.setzeFeld(f1, { d: 'handelsviertel' });
+  const r0 = s.befehl(A.v.id, { art: 'krieg_erklaeren', volk: B.v.id });
+  assert.equal(r0.ok, true, r0.fehler);
+  const gold0 = A.v.gold;
+  const e = s.einheitErzeugen(A.v.id, 'krieger', f1);
+  e.feld = f1; s.positionenNeu();   // Test: Einheit steht direkt im fremden Distrikt
+  const r = s.befehl(A.v.id, { art: 'pluendern', einheit: e.id });
+  assert.equal(r.ok, true, r.fehler);
+  assert.equal(r.gold, DISTRIKT.pluenderGold);
+  assert.equal(A.v.gold, gold0 + DISTRIKT.pluenderGold);
+  assert.equal(s.z.felder[f1].pl, s.t + DISTRIKT.pluenderStunden * STD);
+  assert.equal(s.distriktWirkung(sb, f1).g, 0, 'geplündert: kein Distriktertrag');
+  assert.equal(s.befehl(A.v.id, { art: 'pluendern', einheit: e.id }).ok, false, 'schon geplündert');
+
+  // Reparatur durch den Besitzer
+  const dd = DISTRIKT_NACH_ID.handelsviertel;
+  const g1 = B.v.gold;
+  const rep = s.befehl(B.v.id, { art: 'distrikt_reparieren', stadt: sb.id, feld: f1 });
+  assert.equal(rep.ok, true, rep.fehler);
+  assert.equal(B.v.gold, g1 - Math.round(dd.kosten.gold * DISTRIKT.reparaturAnteil));
+  assert.ok(!(s.z.felder[f1].pl > s.t));
+  assert.equal(s.befehl(B.v.id, { art: 'distrikt_reparieren', stadt: sb.id, feld: f1 }).ok, false, 'nicht mehr geplündert');
+  assert.equal(s.befehl(A.v.id, { art: 'distrikt_reparieren', stadt: sb.id, feld: f1 }).ok, false, 'fremde Stadt');
+
+  // Wehrbezirk daneben: Schutz und halbe Dauer
+  s.setzeFeld(f2, { d: 'wehrbezirk' });
+  sb.gebaeude.kaserne = 1;
+  assert.ok(s.distriktStufe(sb, 'wehrbezirk') >= 1);
+  assert.equal(s.distriktSchutz(f1), true, 'Wehrbezirk schützt das Nachbarfeld');
+  s.einheitEntfernen(e.id);
+  const e2 = s.einheitErzeugen(A.v.id, 'krieger', f1);
+  e2.feld = f1; s.positionenNeu();
+  const r2 = s.befehl(A.v.id, { art: 'pluendern', einheit: e2.id });
+  assert.equal(r2.ok, true, r2.fehler);
+  assert.equal(s.z.felder[f1].pl, s.t + DISTRIKT.pluenderStunden * STD * 0.5);
+  // Der geplünderte Wehrbezirk schützt nicht mehr
+  s.setzeFeld(f2, { pl: s.t + STD });
+  assert.equal(s.distriktSchutz(f1), false);
 });

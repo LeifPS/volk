@@ -104,6 +104,7 @@ function distriktKarte(s, d) {
       imBau.length ? el('div.klein.lila-t', { text: imBau.map((b) => DISTRIKT_NACH_ID[d.typ].spez.find((x) => b.id === d.typ + ':' + x.id)?.name || b.id).join(', ') + ' (im Auftrag)' }) : null,
       el('div.di-knoepfe',
         el('button.knopf.klein', { onclick: async () => { const { springe } = await import('./hud.js'); alleFensterZu(); springe(d.feld); } }, symbol('ui', 'karte'), D().zeigen),
+        rest ? el('button.knopf.klein.gold', { onclick: () => reparieren(s, d, dd) }, symbol('ui', 'gold'), D().reparieren(Math.round((dd.kosten.gold || 0) * DISTRIKT.reparaturAnteil))) : null,
         el('button.knopf.klein', { onclick: () => spezDialog(s, d, dd) }, symbol('ui', 'bau'), D().spezialisieren),
         el('button.knopf.klein.rot', { onclick: () => abreissen(s, d, dd) }, symbol('ui', 'kreuz'), D().abreissen),
       ),
@@ -118,6 +119,12 @@ function neuKarte(s, x) {
   return el('div.di-karte.di-neu' + (x.grund ? '.aus' : x.fehlt ? '.fehlt' : ''), { role: 'button', tip: dd.beschreibung, onclick: () => { if (x.grund) { fehler(x.grund); ton('fehler'); return; } platzierungStarten(s.id, x.id); } },
     distriktIkon(x.id, 96, 1, zeit),
     el('div.mitte', kopf, el('div.klein', { text: dd.beschreibung }), kostenZeilen(x.kosten, x.fehlt), x.grund ? el('div.rot-t.klein', { text: x.grund }) : x.fehlt ? el('div.gold-t.klein', { text: T.stadt.fehltKurz }) : null));
+}
+
+async function reparieren(s, d, dd) {
+  const r = await befehl({ art: 'distrikt_reparieren', stadt: s.id, feld: d.feld });
+  if (!r.ok) { fehler(r.fehler); ton('fehler'); return; }
+  ton('klick'); toast(D().repariert(dd.name), 'erfolg', { symbol: 'bau' });
 }
 
 async function abreissen(s, d, dd) {
