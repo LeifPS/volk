@@ -170,27 +170,32 @@ ico('glaube', (p) => {
   p.rect(7, 14, 2, 1, '#b8930a'); p.rect(5, 15, 6, 1, '#c8930a');
 });
 
-// Religion: Tempelfront mit Strahlen dahinter
+// Religion: Glaubensmedaille im Stil eines Strategiespiels: violette Scheibe mit Goldrand, darin eine helle Gestalt,
+// die die Flügel ausbreitet (Kopf, Schwingen, schmaler Körper). Eigenes Motiv, gut lesbar auch in 16 px.
 ico('religion', (p) => {
-  // Strahlen hinter dem Giebel
-  const st = '#f5c518', stH = '#fff0a0';
-  p.px(8, 0, stH).px(8, 1, st);
-  p.linie(2, 1, 4, 3, st).px(2, 1, stH); p.linie(14, 1, 12, 3, st).px(14, 1, stH);
-  const w = '#f4ecd8', wd = '#c8b894', wdd = '#8c7c5c';
-  // Giebel
-  p.poly([[8, 2], [14, 6], [2, 6]], w);
-  p.linie(8, 2, 2, 6, '#ffffff');
-  p.rect(2, 6, 13, 1, wd);
-  p.px(8, 4, '#e8a818').px(8, 5, '#e8a818').px(7, 5, '#f1c40f').px(9, 5, '#f1c40f');
-  // Gebälk
-  p.rect(3, 7, 11, 1, w);
-  // Säulen
-  for (const x of [3, 5, 11, 13]) { p.rect(x, 8, 1, 4, x < 8 ? w : wd); }
-  // Eingang mit Licht
-  p.rect(7, 8, 3, 4, '#ffe36a'); p.rect(7, 8, 3, 1, '#fff6c8');
-  // Stufen
-  p.rect(2, 12, 13, 1, w); p.rect(1, 13, 15, 1, wd); p.rect(1, 14, 15, 1, wdd);
-  p.px(2, 12, '#ffffff').px(1, 13, w);
+  p.karte(0, 0, [
+    '................',
+    '.....gggggg.....',
+    '...ggVVVVVVgg...',
+    '..gVVVVwwVVvvg..',
+    '..gVVVVwwVvvvg..',
+    '.gVwwVVVVVvwwvg.',
+    '.gVwwwVwwvwwwvg.',
+    '.gvvwwwwwwwwvvg.',
+    '.gvvvwwwwwwvvvg.',
+    '.gvvvvwwwwvvvvg.',
+    '.gvvvvvwwvvvvdg.',
+    '..gvvvvwwvvvdg..',
+    '..gvvvwwwwvddg..',
+    '...ggvvvvddgg...',
+    '.....gggggg.....',
+    '................',
+  ], { g: '#e8b830', V: '#a07ae8', v: '#7d4fc4', d: '#5a3696', w: '#ffffff' });
+  // Lichtkante oben links am Goldrand, Schatten unten rechts
+  p.px(5, 1, '#fbe58a').px(6, 1, '#fbe58a').px(3, 2, '#fbe58a').px(1, 5, '#fbe58a');
+  p.px(13, 12, '#a8801c').px(12, 13, '#a8801c').px(10, 14, '#a8801c').px(14, 10, '#a8801c');
+  // zarte Schattierung der Gestalt
+  p.px(7, 4, '#e2d8f5').px(4, 6, '#e2d8f5').px(11, 6, '#e2d8f5').px(8, 12, '#e2d8f5');
 });
 
 // ---------------------------------------------------------------- Diplomatie: Gesandter (nutzt dieselbe Gewandfigur)
