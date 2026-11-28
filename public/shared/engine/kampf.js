@@ -99,6 +99,7 @@ export const kampf = {
     if (rolle === 'angriff' && art === 'nah' && k.fluss[e.feld] && !(this.z.felder[e.feld]?.br) && !this.befMax(e, 'kein_flussmalus')) liste.push({ text: 'Angriff aus einem Flussfeld', wert: -KAMPF.flussMalus });
     if (this.besitzer(feld) === e.volk) liste.push({ text: 'Eigener Boden', wert: KAMPF.eigenerBoden });
     if (e.unterversorgt) liste.push({ text: 'Unterversorgt (Goldmangel)', wert: -KAMPF.unterversorgt });
+    if (e.formation) liste.push({ text: this.formationName(e), wert: this.formationBonus(e) });
     // Beförderungen (Civ 6: Bedingungen je Wirkung)
     for (const bid of e.befoerderungen || []) {
       const w = BEFOERDERUNG[bid]?.wirkung; if (!w?.mods) continue;

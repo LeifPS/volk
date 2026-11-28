@@ -171,6 +171,9 @@ function zeichne(t) {
     proFeld.get(f).push(e);
   }
   const staedteAuf = new Map(); for (const st of Object.values(a.staedte)) staedteAuf.set(st.feld, st);
+  // Eigene Spione in Städten (Marke am Stadtbanner)
+  spionOrte = new Map();
+  for (const e of Object.values(a.einheiten)) if (e.volk === Z.volk && e.spion && (e.spion.phase === 'vor_ort' || e.spion.phase === 'mission')) spionOrte.set(e.spion.stadt, e.spion.phase === 'mission' || spionOrte.get(e.spion.stadt) === true);
   const lagerAuf = new Map(); for (const l of Object.values(a.lager || {})) lagerAuf.set(l.feld, l);
   const forscht = a.du?.forschung?.erforscht || {};
   const za = a.du?.zeitalter || 0;
@@ -427,6 +430,7 @@ function zeichneStadt(st, x, y, s, t) {
     ctx.fillRect(Math.round(x + 8 * s), Math.round(y - (40 + p * 14) * s), Math.round(3 * s), Math.round(3 * s));
   }
 }
+let spionOrte = new Map();
 function stadtBanner(st, x, y, s) {
   const v = volk(st.volk);
   const farbe = volkFarbe(st.volk);
@@ -455,6 +459,15 @@ function stadtBanner(st, x, y, s) {
   }
   if (v?.art === 'stadtstaat') {
     ctx.fillStyle = '#f1c40f'; ctx.fillRect(bx + w - 5 * gr, by + gr, 3 * gr, 3 * gr);
+  }
+  // Eigener Spion in der Stadt: Auge rechts am Banner (Gegenspionage: Schild); läuft eine Mission, pulsiert ein Punkt
+  if (spionOrte.has(st.id)) {
+    const ic = sprite('ui', st.volk === Z.volk ? 'schild' : 'sicht');
+    const ix = bx + w + 2 * gr, iy = by - 2 * gr;
+    ctx.fillStyle = 'rgba(11,13,20,0.85)'; ctx.fillRect(ix - gr, iy - gr, 16 * gr + 2 * gr, 16 * gr + 2 * gr);
+    ctx.fillStyle = '#5a3696'; ctx.fillRect(ix, iy, 16 * gr, 16 * gr);
+    if (ic) { const was = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, ix, iy, 16 * gr, 16 * gr); ctx.imageSmoothingEnabled = was; }
+    if (spionOrte.get(st.id)) { const p = 0.5 + 0.5 * Math.sin(performance.now() / 300); ctx.fillStyle = `rgba(255,${Math.round(120 + 100 * p)},80,${0.6 + 0.4 * p})`; ctx.fillRect(ix + 12 * gr, iy, 4 * gr, 4 * gr); }
   }
 }
 function hellGenug(h) { const n = parseInt(h.slice(1), 16); const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return r * 0.299 + g * 0.587 + b * 0.114 > 150; }
@@ -556,6 +569,12 @@ function zeichneBanner(x, yUnten, s, farbe, typ, o = {}) {
     ctx.fillStyle = '#3a2024'; ctx.fillRect(bx, by, bw, bh);
     ctx.fillStyle = o.hp > 60 ? '#5fbf4a' : o.hp > 30 ? '#f0c040' : '#e0533d'; ctx.fillRect(bx, by, Math.max(p, Math.round(bw * o.hp / 100)), bh);
   }
+  // Korps (ein Winkel) und Armee (zwei Winkel): goldene Rangabzeichen über dem Banner
+  for (let i = 0; i < (o.formation || 0); i++) {
+    const cy = y0 - (3 + i * 3) * p;
+    for (let d = -3; d <= 3; d++) { ctx.fillStyle = '#0b0d14'; ctx.fillRect(x0 + (d - 1) * p, cy + Math.abs(d) * p - p, 3 * p, 3 * p); }
+    for (let d = -3; d <= 3; d++) { ctx.fillStyle = Math.abs(d) === 3 ? '#a8801c' : '#ffd23a'; ctx.fillRect(x0 + d * p, cy + Math.abs(d) * p, p, p); }
+  }
   // Beförderungen: kleine Sterne links am Banner, von oben nach unten
   const sterne = Math.min(5, Math.max(0, (o.stufe || 1) - 1));
   for (let i = 0; i < sterne; i++) {
@@ -609,6 +628,11 @@ function zeichneEinheiten(liste, feld, s, t) {
         if (gehtLinks) { ctx.save(); ctx.translate(Math.round(x), 0); ctx.scale(-1, 1); ctx.drawImage(bild, 0, 0, bild.width, hoehe, Math.round(-(bild.width / 2) * s), Math.round(by), Math.round(bild.width * s), Math.round(hoehe * s)); ctx.restore(); }
         else ctx.drawImage(bild, 0, 0, bild.width, hoehe, Math.round(bx), Math.round(by), Math.round(bild.width * s), Math.round(hoehe * s));
       };
+      // Korps und Armeen: weitere Figuren dahinter, leicht versetzt und abgedunkelt (wie mehrere Trupps auf einem Feld)
+      for (let n2 = e.formation || 0; n2 >= 1; n2--) {
+        ctx.save(); ctx.translate(Math.round((n2 === 1 ? -6 : 6) * s), Math.round(-3 * s)); ctx.globalAlpha = 0.92; ctx.filter = 'brightness(0.78)';
+        malen(); ctx.restore();
+      }
       malen();
       if (ka.blitz > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ka.blitz; malen(); ctx.restore(); }
     }
@@ -632,7 +656,7 @@ function zeichneEinheiten(liste, feld, s, t) {
     let bannerOben = y - 24 * s;
     if (!e.tier && d) {
       const kopf = bild ? y + 9 * s - bild.height * s + wipp * s : y - 8 * s;
-      bannerOben = zeichneBanner(x, kopf - 1 * s, s, farbe, e.typ, { ausgewaehlt, hp, stufe: 1 + (e.bef?.length || 0) });
+      bannerOben = zeichneBanner(x, kopf - (e.formation ? 4 : 1) * s, s, farbe, e.typ, { ausgewaehlt, hp, stufe: 1 + (e.bef?.length || 0), formation: e.formation || 0 });
     }
     // Status-Symbole
     if (e.volk === Z.volk) {

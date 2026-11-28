@@ -27,6 +27,7 @@ export * from './naturwunder.js';
 export * from './civics.js';
 export * from './eurekas.js';
 export * from './religion.js';
+export * from './spionage.js';
 
 const nachId = (liste) => Object.assign(Object.create(null), Object.fromEntries(liste.map((x) => [x.id, x])));
 

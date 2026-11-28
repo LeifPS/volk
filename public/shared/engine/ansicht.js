@@ -24,6 +24,7 @@ export const ansicht = {
       zeitalter: v.zeitalter || 0, tradition: v.tradition || null, glaube: rund(v.glaube || 0), pantheon: v.pantheon || null,
       civics: v.civics ? { aktiv: v.civics.aktiv, punkte: rund(v.civics.punkte || 0), erforscht: v.civics.erforscht, schlange: v.civics.schlange, teil: v.civics.teil || {}, fertig_um: this.civicZeit(v), rate: rund(this.kulturPunkteRate(v.id)) } : null,
       eurekas: this.eurekaAnsicht(v),
+      spione: { kapazitaet: this.spionKapazitaet(v), anzahl: this.spionAnzahl(v) }, formation_max: this.formationMax(v),
       regierung: v.regierung || null, karten: v.karten || null, freier_tausch: !!v.freier_tausch, schutz_bis: v.schutz_bis, gegruendet: v.gegruendet, tutorial: v.tutorial, einstellungen: v.einstellungen || {},
       meldungen: (v.meldungen || []).slice(-80), gelesen_bis: v.gelesen_bis || 0, mangel_seit: v.mangel_seit || null, abkommen_bis: v.abkommen_bis || null,
       routen: this.aktiveRouten(vid).length, routenKapazitaet: this.routenKapazitaet(v), startfeld: v.startfeld, zuletzt_gesehen: v.zuletzt_gesehen_vorher || null,
@@ -44,6 +45,8 @@ export const ansicht = {
       else if (erk(s.feld)) {
         const sichtbar = sicht.has(s.feld);
         a.staedte[s.id] = { id: s.id, volk: s.volk, name: s.name, feld: s.feld, bev: s.bev, hauptstadt: !!s.hauptstadt, mauer: this.mauerStufe(s), zeitalter: this.z.voelker[s.volk]?.zeitalter || 0, hp: sichtbar ? Math.round(this.stadtHp(s)) : null, maxhp: this.stadtMaxHp(s), zerstoert_bis: s.zerstoert_bis || 0, staerke: sichtbar ? this.stadtStaerke(s).wert : null, bau_wunder: (s.bau || []).filter((b) => b.art === 'wunder' && !b.geheim).map((b) => b.id), glauben: s.glauben || {} };
+        // Horchposten: Ein eigener Spion in der Stadt verrät Bauauftrag, Stärke und Verteidiger
+        if (this.spionIn(vid, s.id)) a.staedte[s.id].horchposten = { bau: (s.bau || []).map((b) => ({ art: b.art, id: b.id, fertig_um: b.fertig_um })), staerke: this.stadtStaerke(s).wert, hp: Math.round(this.stadtHp(s)), garnison: this.garnison(s)?.typ || null, unruhe_bis: s.unruhe_bis > this.t ? s.unruhe_bis : 0 };
       }
     }
     // Einheiten
@@ -117,6 +120,7 @@ export const ansicht = {
     if (e.tier) x.tier = e.tier;
     if (e.pfad?.length) x.pfad = eigen ? e.pfad : e.pfad.filter((p) => sicht.has(p.f)).slice(0, 4);
     if (e.befoerderungen?.length) x.bef = e.befoerderungen;
+    if (e.formation) x.formation = e.formation;
     if (e.in) x.in = e.in;
     if (e.religion) { x.religion = e.religion; x.ladungen = e.ladungen || 0; }
     if (e.flug_bis && e.flug_bis > this.t) x.flug_bis = e.flug_bis; // Start oder Landung läuft noch
@@ -124,6 +128,8 @@ export const ansicht = {
       x.ep = e.ep || 0; x.ep_max = this.epBenoetigt(e); x.stufe = this.einheitStufe(e); x.baum = this.befoerderungsBaum(e); x.abkling_bis = e.abkling_bis || 0; x.arbeit = e.arbeit || null; x.route = e.route || null; x.angriff = e.angriff ?? null;
       x.unterversorgt = !!e.unterversorgt; x.einsatz = e.einsatz || null; x.befoerderbar = this.befoerderungMoeglich(e); x.sicht = this.sichtweite(e);
       x.umruestung = e.umruestung || null;
+      if (e.spion) { x.spion = e.spion; x.missionen = this.spionMissionen(e); }
+      if (this.istSpion(e)) x.spion_rang = this.spionRang(e);
       const up = EINHEIT[e.typ]?.upgrade;
       if (up && EINHEIT[up] && !e.umruestung && this.hatOption(this.z.voelker[e.volk], 'aufruesten') && this.freigeschaltet(this.z.voelker[e.volk], 'einheit', up)) { x.aufruesten = this.aufruestenKosten(e); x.aufruesten_dauer = this.aufruestenDauerMs(e); }
     }

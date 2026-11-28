@@ -198,6 +198,33 @@ ico('religion', (p) => {
   p.px(7, 4, '#e2d8f5').px(4, 6, '#e2d8f5').px(11, 6, '#e2d8f5').px(8, 12, '#e2d8f5');
 });
 
+// ---------------------------------------------------------------- Spionage: Spion (dunkler Mantel, Hut, Maske, Dolch)
+definiere('einheit', 'spion', {
+  w: 32, h: 32,
+  zeichne(p) {
+    const M = '#2e2c38', MD = '#1f1d27', MH = '#45424f';
+    // Umhang, der hinten weht (Innenfutter in Volksfarbe)
+    lage(p, (q) => { q.poly([[11, 17], [6, 27], [9, 29], [12, 24]], M); q.linie(11, 18, 7, 27, SD); q.px(8, 27, S).px(9, 26, S); }, { schatten: 0.2 });
+    gewandFigur(p, { gewand: M, handHinten: [10, 22] });
+    // Kragen hochgeschlagen, Schal in Volksfarbe
+    p.rect(13, 16, 6, 2, S).rect(13, 17, 6, 1, SD).px(19, 16, SH);
+    p.linie(18, 18, 20, 26, MH);
+    // Gürtel mit kleiner Schnalle
+    p.rect(12, 22, 8, 1, MD).px(16, 22, '#c8a040');
+    // breiter, tief sitzender Hut
+    const x = 13, y = 10;
+    p.rect(x - 3, y + 1, 11, 1, MD).rect(x - 1, y - 2, 7, 3, M).rect(x, y - 3, 5, 1, M).rect(x - 1, y, 7, 1, S);
+    p.rect(x, y - 2, 3, 1, MH);
+    // Augenmaske
+    p.rect(x + 1, y + 3, 5, 1, '#121016').px(x + 3, y + 3, '#e8e4dc');
+    // Dolch in der vorderen Hand, Klinge blitzt
+    arm(p, 17, 18, 22, 19, M);
+    p.px(22, 18, PAL.haut);
+    p.rect(23, 17, 1, 3, '#7a5a30').px(22, 17, '#c8a040').px(24, 17, '#c8a040');
+    p.linie(23, 16, 23, 11, '#cfd6e0').px(23, 10, '#ffffff').linie(24, 15, 24, 12, '#8e97a6');
+  },
+});
+
 // ---------------------------------------------------------------- Diplomatie: Gesandter (nutzt dieselbe Gewandfigur)
 definiere('einheit', 'gesandter', {
   w: 32, h: 32,

@@ -306,6 +306,7 @@ T.lexikon = {
     grenzwachstum_prozent: (v) => `Grenzen wachsen ${v} % schneller`, bauzeit_prozent: (v) => `Alle Bauaufträge ${Math.abs(v)} % ${v < 0 ? 'schneller' : 'langsamer'}`,
     arbeiter_tempo: (v) => `Arbeiter bauen ${v} % schneller`, erfahrung_prozent: (v) => `Einheiten sammeln ${v} % mehr Erfahrung`,
     bauplaetze: (v) => `+${v} gleichzeitiger Bauauftrag in allen Städten`, handelsrouten: (v) => `+${v} mögliche Handelsroute`,
+    spione: (v) => `+${v} Spion (gleichzeitig)`,
   },
   optionText: {
     krieg: 'Krieg erklären', frieden: 'Frieden anbieten', offene_grenzen: 'Offene Grenzen vereinbaren', buendnis: 'Bündnisse schließen',
@@ -313,6 +314,7 @@ T.lexikon = {
     handelsabkommen: 'Handelsabkommen', embargo: 'Embargo', stadtstaat_buendnis: 'Bündnisse mit Stadtstaaten', aufruesten: 'Einheiten gegen Gold aufrüsten', bauplatz_2: '2. gleichzeitiger Bauauftrag je Stadt',
     bauplatz_3: '3. gleichzeitiger Bauauftrag je Stadt', einschiffen: 'Landeinheiten fahren übers Küstenwasser', tiefsee_einschiffen: 'Landeinheiten fahren über die Tiefsee',
     pluendern: 'Feindliche Verbesserungen plündern', luftlandung: 'Luftlandungen', atomschlag: 'Atomschläge',
+    korps: 'Korps und Flotten bilden (+10 Stärke)', armee: 'Armeen und Armadas bilden (+17 Stärke)',
   },
   befWirkung: {
     staerke: (v) => `+${v} Stärke`, fern: (v) => `+${v} Fernkampfstärke`, reichweite: (v) => `+${v} Reichweite`, tempo: (v) => `+${v} Tempo`, sicht: (v) => `+${v} Sicht`,
@@ -519,6 +521,9 @@ T.hilfe = {
     civic: { titel: 'Wähle eine Civic', text: 'Der Kulturbaum steht still. Wähle eine Civic: Sie bringt Regierungen, Politikkarten und Boni.', knopf: 'Kulturbaum öffnen' },
     karten: { titel: 'Kostenloser Kartentausch', text: 'Du kannst deine Politikkarten gerade kostenlos tauschen. Prüfe, ob neue Karten besser passen.', knopf: 'Regierung öffnen' },
     pantheon: { titel: 'Wähle ein Pantheon', text: 'Du hast genug Glaube für ein Pantheon. Jedes gibt es nur einmal in der Welt – wer zuerst wählt, hat die Auswahl.', knopf: 'Religion öffnen' },
+    spion: { titel: 'Ein Spion wäre jetzt möglich', text: 'Mit Bürokratie kannst du Spione ausbilden: als Horchposten in fremden Städten, für Missionen oder zur Abwehr in deinen eigenen.', knopf: 'Spionage' },
+    spionUntaetig: (n) => ({ titel: `Dein Spion in ${n} wartet`, text: 'Der Horchposten steht. Starte eine Mission (Gold, Forschungspläne, Sabotage, Unruhe) oder lass ihn einfach lauschen.', knopf: 'Zum Spion' }),
+    korps: (n) => ({ titel: `${n}: Korps möglich`, text: 'Zwei gleiche Einheiten stehen nebeneinander. Zusammen als Korps haben sie +10 Kampfstärke.', knopf: 'Zur Einheit' }),
     abkommen: (n) => ({ titel: `Handelsabkommen mit ${n}?`, text: 'Eure Beziehung ist gut. Ein Handelsabkommen bringt mehr Gold auf gemeinsamen Routen und eine Route mehr.', knopf: 'Diplomatie' }),
     forschung: { titel: 'Starte eine Forschung', text: 'Gerade forscht dein Volk an nichts. Das ist verschenkte Zeit! Wähle im Forschungsbaum etwas aus.', knopf: 'Forschung wählen' },
     bau: (n, name) => ({ titel: n > 1 ? `${n} Städte ohne Bauauftrag` : `${name} hat keinen Bauauftrag`, text: 'Eine Stadt ohne Auftrag verschenkt Zeit. Am Anfang sind Krieger, Arbeiter, Siedler und ein Kornspeicher gute Wahl.', knopf: 'Bauauftrag wählen' }),
@@ -621,6 +626,7 @@ T.baum = {
     sicht: (w) => `+${w} Sichtweite für Einheiten`, handel_gold_prozent: (w) => `+${w} % Gold aus Handelsrouten`, grenzwachstum_prozent: (w) => `Grenzen wachsen ${w} % schneller`,
     bauzeit_prozent: (w) => `Bauaufträge ${Math.abs(w)} % ${w < 0 ? 'schneller' : 'langsamer'}`, arbeiter_tempo: (w) => `Arbeiter ${w} % schneller`, erfahrung_prozent: (w) => `+${w} % Erfahrung für Einheiten`,
     bauplaetze: (w) => `+${w} gleichzeitiger Bauauftrag in allen Städten`, handelsrouten: (w) => `+${w} mögliche Handelsroute${w === 1 ? '' : 'n'}`,
+    spione: (w) => `+${w} Spion${w === 1 ? '' : 'e'} gleichzeitig`,
   },
   optionen: {
     krieg: 'Ihr könnt anderen Völkern den Krieg erklären.', frieden: 'Ihr könnt Frieden anbieten.', tausch: 'Ihr könnt Tauschangebote machen (Gold, Waren, Luxusgüter).',
@@ -629,6 +635,7 @@ T.baum = {
     buendnis: 'Ihr könnt Bündnisse schließen.', stadtstaat_buendnis: 'Ihr könnt Bündnisse mit Stadtstaaten eingehen.', handelsabkommen: 'Ihr könnt Handelsabkommen schließen: mehr Gold auf gemeinsamen Routen.', embargo: 'Ihr könnt Embargos verhängen: kein Handel mit einem Volk.', tiefsee_einschiffen: 'Eingeschiffte Einheiten können die Tiefsee befahren.',
     forschungsabkommen: 'Ihr könnt Forschungsabkommen schließen.', bauplatz_2: 'Jede Stadt kann 2 Bauaufträge gleichzeitig bearbeiten.', bauplatz_3: 'Jede Stadt kann 3 Bauaufträge gleichzeitig bearbeiten.',
     luftlandung: 'Eure Truppen können per Luftlandung hinter feindlichen Linien abspringen.', atomschlag: 'Ihr könnt Atomwaffen einsetzen.',
+    korps: 'Zwei gleiche Einheiten nebeneinander verschmelzen zu einem Korps bzw. einer Flotte (+10 Stärke).', armee: 'Ein Korps und eine dritte gleiche Einheit werden zur Armee bzw. Armada (+17 Stärke).',
   },
   wegTitel: (n) => `Weg dorthin: ${n} Forschungen (fehlende werden vorgeschaltet)`, gesamt: 'Insgesamt',
   jetzt: 'Jetzt erforschen', jetztKette: (n) => `Jetzt erforschen (${n} Schritte)`,
@@ -851,5 +858,41 @@ T.lexikon.regeln.push(
     'Ein **Handelsabkommen** bringt auf Routen zwischen euch 25 % mehr Gold und jeder Seite eine Handelsroute mehr. Ein **Embargo** beendet allen Handel mit einem Volk (mindestens 6 Stunden).',
     'Ein [[einheit:gesandter|Gesandter]] reist auch ohne offene Grenzen zu einer fremden Stadt und richtet dort eine **Botschaft** ein: bessere Beziehung und dauerhafte Sicht auf die Stadt.',
     'KI-Völker richten sich nach der Beziehung: Sie nehmen Angebote erst ab einer bestimmten Stufe an, schlagen bei guter Beziehung selbst Verträge vor und verhängen bei schlechter ein Embargo oder erklären irgendwann Krieg.',
+  ] },
+);
+
+// ---------- Spionage, Korps und Armeen ----------
+T.korps = {
+  knopf: (name) => `${name} bilden`, mit: (name, feld) => `mit ${name} daneben`,
+  tip: (stufe) => stufe === 1 ? 'Die Einheit daneben geht in dieser auf: ein Verband mit +10 Kampfstärke (wie in Civ 6). Unterhalt und Aufrüsten zählen beide Einheiten.' : 'Die dritte gleiche Einheit macht aus dem Verband die stärkste Stufe: +17 Kampfstärke.',
+  keinNachbar: (art) => `Stelle eine zweite gleiche Einheit direkt daneben, um ${art === 2 ? 'eine Armee' : 'ein Korps'} zu bilden.`,
+  fertig: (n) => `${n} aufgestellt.`, frage: (a, b) => `${a} und ${b} verschmelzen zu einem Verband. Das lässt sich nicht rückgängig machen.`,
+  zeile: (name, n, bonus) => `${name} (${n} Einheiten, +${bonus} Stärke)`,
+};
+T.spionage = {
+  titel: 'Spionage', menue: 'Spionage (F9)',
+  kapazitaet: (n, k) => `Spione: ${n} von ${k}`, keine: 'Spione bildest du mit der Forschung "Bürokratie" in einer Stadt aus. Wie viele du gleichzeitig haben darfst, bestimmt der Kulturbaum (Völkerrecht, Notstandsgesetze, Cyberabwehr, Orbitaler Wachdienst).',
+  phase: { reise: 'reist verdeckt nach', vor_ort_fremd: 'Horchposten in', vor_ort_eigen: 'Gegenspionage in', mission: 'Mission in', heim: 'auf dem Heimweg nach', karte: 'wartet auf der Karte' },
+  rang: (r) => `Rang: ${r}`, ankunft: (t) => `Ankunft in ${t}`, fertig: (t) => `fertig in ${t}`,
+  reisen: 'In eine Stadt reisen', reisenTip: 'Der Spion reist verdeckt (ohne Weg, unsichtbar) in eine Stadt. In eigenen Städten betreibt er Gegenspionage, in fremden ist er Horchposten.',
+  ziel: 'Wohin soll der Spion reisen?', eigeneStaedte: 'Eigene Städte (Gegenspionage)', fremdeStaedte: 'Fremde Städte (Horchposten und Missionen)',
+  reise: (t) => `Reisezeit ${t}`, mission: 'Mission wählen', missionTip: 'Missionen dauern einige Stunden. Gelingen sie, wirkt die Mission; misslingen sie, flieht der Spion oder wird gefangen.',
+  chance: (c) => `Erfolgschance ${c} %`, dauer: (t) => `Dauer ${t}`, abbrechen: 'Mission abbrechen', zurueck: 'Zurückrufen', zurueckTip: 'Der Spion verlässt die Stadt und taucht neben deiner nächsten Stadt wieder auf.',
+  gestartet: (n) => `Mission "${n}" gestartet.`, unterwegs: 'Der Spion ist unterwegs.',
+  einblick: 'Horchposten', baut: 'Baut gerade', nichts: 'nichts', staerke: 'Stadtstärke', verteidiger: 'Verteidiger', unruhe: 'In der Stadt herrscht Unruhe.',
+  liste: 'Deine Spione', leer: 'Du hast noch keinen Spion.', zeigen: 'Zeigen',
+  kurz: 'Schicke einen Spion in eine fremde Stadt: Dort lauscht er als Horchposten und startet auf deinen Befehl Missionen (Gold abzweigen, Forschungspläne stehlen, Industrie sabotieren, Unruhe stiften). In einer eigenen Stadt jagt er fremde Spione. Klicke einen Spion an, um ihn auszuwählen.',
+};
+T.lexikon.regeln.push(
+  { id: 'korps', titel: 'Korps und Armeen', sym: 'staerke', absaetze: () => [
+    'Mit dem Civic **Nationalgefühl** können sich zwei gleiche Kampfeinheiten, die nebeneinander stehen, zu einem **Korps** zusammenschließen (Schiffe: **Flotte**). Der Verband hat **+10 Kampfstärke**.',
+    'Mit dem Civic **Kriegswirtschaft** wird aus einem Korps und einer dritten gleichen Einheit eine **Armee** (Schiffe: **Armada**) mit **+17 Kampfstärke**. Mehr als drei Einheiten gehen nicht in einen Verband.',
+    'Ein Verband ist eine einzige Einheit auf einem Feld: Er kämpft stärker, verliert aber alles, wenn er fällt. Unterhalt, Aufrüsten und Auflösen zählen jede Einheit darin. Lebenspunkte werden gemittelt, die erfahrenere Einheit bringt ihre Beförderungen mit. Nach dem Zusammenlegen ordnet sich die Truppe 10 Minuten lang.',
+  ] },
+  { id: 'spionage', titel: 'Spionage', sym: 'sicht', absaetze: () => [
+    'Mit der Forschung **Bürokratie** bildest du [[einheit:spion|Spione]] aus. Wie viele du gleichzeitig haben darfst, bestimmt der Kulturbaum: einer zu Beginn, je einer mehr mit Völkerrecht, Notstandsgesetzen, Cyberabwehr und Orbitalem Wachdienst.',
+    'Ein Spion **reist verdeckt** in eine Stadt: Er ist unterwegs und vor Ort für niemanden zu sehen. In einer **eigenen Stadt** betreibt er Gegenspionage: Fremde Spione haben dort (und schwächer in Städten im Umkreis) deutlich schlechtere Chancen. In einer **fremden Stadt** ist er Horchposten: Du siehst die Stadt, ihren Bauauftrag, ihre Stärke und ihre Verteidiger.',
+    'Von dort aus startest du **Missionen**: Gold abzweigen, Forschungspläne stehlen (braucht einen Campus, gibt ein Heureka), Industrie sabotieren (legt die Industriezone still) oder Unruhe stiften (-3 Zufriedenheit für 12 Stunden). Missionen dauern einige Stunden; die Chance hängt vom Rang des Spions und von der Gegenspionage ab.',
+    'Misslingt eine Mission, flieht der Spion nach Hause oder wird gefangen. Wer erkannt wird, verschlechtert die Beziehung zum Opfer. Spione wirken auch gegen Spieler, die gerade offline sind: Schutz bieten nur eigene Gegenspione. Gegen Spieler im Neulingsschutz und gegen Verbündete gibt es keine Missionen.',
   ] },
 );

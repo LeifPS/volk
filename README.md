@@ -34,11 +34,12 @@ Alles ist im Code gezeichnet bzw. als Daten beschrieben; IDs sind überall die S
 | `einheiten.js`, `gebaeude.js`, `wunder.js`, `verbesserungen.js`, `rohstoffe.js`, `gelaende.js`, `befoerderungen.js` | Einheiten, Gebäude, Weltwunder (mit Bauplatz-Regeln), Geländeverbesserungen, Rohstoffe, Gelände, Beförderungen |
 | `distrikte.js` | Distrikte, Nachbarschaft, Gebäude je Distrikt, Traditionen mit einzigartigen Distrikten |
 | `naturwunder.js`, `religion.js`, `diplomatie.js`, `akteure.js` | Naturwunder; Pantheons, Religionen, Glaubenssätze; Beziehungswerte, Handelsabkommen, Embargo, Gesandter; KI-Völker, Stadtstaaten, Barbaren |
+| `spionage.js` | Spionage (Kapazität, Reise, Ränge, Abwehr, Missionen) sowie Korps und Armeen (Stufen, Boni) |
 | `index.js` | sammelt alles und baut Nachschlage-Tabellen (`EINHEIT`, `FORSCHUNG`, `FREIGESCHALTET_DURCH` …) |
 
 Karte: `public/shared/karte.js` (Erde, deterministisch, Hash festgeschrieben) und `public/shared/weltraumkarte.js` (Weltraum-Ebene); Ebenen-Geometrie in `public/shared/hex.js`.
 
-**Engine** in `public/shared/engine/` (ein Mixin je Bereich): `spiel.js` (Ereignisschleife, Befehle), `wirtschaft.js`, `bau.js`, `forschung.js`, `civics.js`, `eurekas.js`, `einheiten.js`, `kampf.js`, `diplomatie.js`, `beziehungen.js`, `religion.js`, `distrikte.js`, `naturwunder.js`, `wunderplatz.js`, `weltraum.js`, `akteure.js` (KI, Barbaren, Tiere), `ansicht.js` (was ein Spieler sieht), `migration.js` (Versionsschritte für die Live-Welt), `pruefung.js` (Konsistenzprüfung).
+**Engine** in `public/shared/engine/` (ein Mixin je Bereich): `spiel.js` (Ereignisschleife, Befehle), `wirtschaft.js`, `bau.js`, `forschung.js`, `civics.js`, `eurekas.js`, `einheiten.js`, `kampf.js`, `diplomatie.js`, `beziehungen.js`, `spionage.js` (Spione, Missionen, Gegenspionage), `korps.js` (Korps und Armeen), `religion.js`, `distrikte.js`, `naturwunder.js`, `wunderplatz.js`, `weltraum.js`, `akteure.js` (KI, Barbaren, Tiere), `ansicht.js` (was ein Spieler sieht), `migration.js` (Versionsschritte für die Live-Welt), `pruefung.js` (Konsistenzprüfung).
 
 **Grafik** in `public/js/grafik/`:
 
@@ -55,7 +56,7 @@ Karte: `public/shared/karte.js` (Erde, deterministisch, Hash festgeschrieben) un
 
 **Zeitalter-Stile:** Städte über den Stil-Schlüssel aus `zeitalter.js` in `sprites/staedte.js`; Farbwelten je Zeitalter in `karte/nachbearbeitung.js` (`FARBWELTEN`); Musik je Zeitalter in `public/js/audio.js`.
 
-**Oberfläche** in `public/js/ui/`: `hud.js` (Leiste, Einheiten-Aktionen, Minikarte), `stadt.js`, `forschungsbaum.js` (Forschungs- und Kulturbaum), `regierung.js`, `religion.js`, `diplomatie.js`, `reich.js`, `lexikon.js`, `hilfe.js`, `einstellungen.js`; alle Texte in `public/js/texte.js`.
+**Oberfläche** in `public/js/ui/`: `hud.js` (Leiste, Einheiten-Aktionen, Minikarte), `stadt.js`, `forschungsbaum.js` (Forschungs- und Kulturbaum), `regierung.js`, `religion.js`, `spionage.js` (Spionagefenster F9, Spion- und Korps-Knöpfe), `diplomatie.js`, `reich.js`, `lexikon.js`, `hilfe.js`, `einstellungen.js`; alle Texte in `public/js/texte.js`.
 
 Wichtige Dokumente: `ENTSCHEIDUNGEN.md` (alle Entscheidungen und die Lastabschätzung), `ABNAHME.md` (was wie getestet ist), `FORTSCHRITT.md`.
 

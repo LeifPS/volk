@@ -6,6 +6,7 @@ import { ROHSTOFFE, LAGERGUETER, LAGER_NAMEN } from '../daten/rohstoffe.js';
 import { GEB, WUNDER_NACH_ID, FORSCHUNG, ROHSTOFF, VERBESSERUNG, STADTSTAATEN } from '../daten/index.js';
 import { NATURWUNDER_NACH_ID } from '../daten/naturwunder.js';
 import { RELIGION_REGELN as RR } from '../daten/religion.js';
+import { SPION_WIRKUNG } from '../daten/spionage.js';
 import {
   STD, MIN, ERTRAG_RATE as F, WIRTSCHAFT_TEMPO, GOLD_FAKTOR, WISSEN_JE_EINWOHNER, NAHRUNG_PRO_EINWOHNER, BAUSTOFFE, STRATEGISCH, LAGER_BASIS_BAU, LAGER_BASIS_STRATEGISCH,
   STADT_RADIUS_ARBEIT, STADT_RADIUS_GRENZE_MAX, wachstumsBedarf, grenzKosten, zufriedenheitsFaktor, stadtUnzufriedenheit,
@@ -19,7 +20,9 @@ const BONUS_SCHLUESSEL = ['wissenschaft_prozent', 'gold_prozent', 'produktion_pr
   // seit Civics und Politikkarten (Stufe 7)
   'glaube_prozent', 'einheiten_unterhalt_rabatt', 'gebaeude_bauzeit_prozent', 'einheit_bauzeit_prozent', 'distrikt_bauzeit_prozent', 'wunder_bauzeit_prozent',
   'sieg_gold', 'pluendern_prozent', 'einfluss_prozent', 'kultur_je_distrikt', 'nachbar_prozent', 'nachbar_campus_prozent', 'nachbar_heiligtum_prozent', 'nachbar_handelsplatz_prozent',
-  'nachbar_industriezone_prozent', 'nachbar_theaterplatz_prozent', 'nachbar_hafen_prozent', 'nachbar_militaerlager_prozent', 'nachbar_stadtviertel_prozent'];
+  'nachbar_industriezone_prozent', 'nachbar_theaterplatz_prozent', 'nachbar_hafen_prozent', 'nachbar_militaerlager_prozent', 'nachbar_stadtviertel_prozent',
+  // seit Spionage
+  'spione'];
 
 export const wirtschaft = {
   /** Reichsweite Boni eines Volkes aus Forschung, Wundern, Stadtstaaten und Abkommen. */
@@ -163,7 +166,8 @@ export const wirtschaft = {
       if (tr.von === vid) erg.handel -= tr.gold;
     }
     // Einheiten-Unterhalt mit großzügigem Freikontingent (die teuersten sind frei)
-    const kosten = this.einheitenVon(vid).map((e) => (this.einheitDaten(e)?.unterhalt || 0) * WIRTSCHAFT_TEMPO).filter((x) => x > 0).sort((a, c) => c - a);
+    // Verbände (Korps, Armeen) zählen jede Einheit darin einzeln
+    const kosten = this.einheitenVon(vid).flatMap((e) => Array(this.formationGroesse(e)).fill((this.einheitDaten(e)?.unterhalt || 0) * WIRTSCHAFT_TEMPO)).filter((x) => x > 0).sort((a, c) => c - a);
     const frei = freieEinheiten(staedte.length);
     erg.unterhalt.einheiten = kosten.slice(frei).reduce((a, x) => a + x, 0) * (1 - Math.min(75, Math.max(0, b.einheiten_unterhalt_rabatt || 0)) / 100);
     const rabatt = Math.min(75, Math.max(0, b.unterhalt_rabatt)) / 100;
@@ -208,6 +212,7 @@ export const wirtschaft = {
     r.w += s.bev * WISSEN_JE_EINWOHNER; r.k += 1;
     const pz = { n: b.nahrung_prozent, p: b.produktion_prozent, g: b.gold_prozent, w: b.wissenschaft_prozent, k: b.kultur_prozent };
     let zuf = 3 + luxAnzahl + b.zufriedenheit - stadtUnzufriedenheit(s.bev, anzahlStaedte);
+    if (s.unruhe_bis > this.t) zuf -= SPION_WIRKUNG.unruheMalus; // Spionage: Unruhe gestiftet
     const aus = new Set(Object.keys(s.distrikte || {}).filter((id) => this.distriktGepluendert(s, id)));
     const wirkungen = [];
     for (const gid of Object.keys(s.gebaeude || {})) {

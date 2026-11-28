@@ -22,11 +22,13 @@ import { civics } from './civics.js';
 import { religion } from './religion.js';
 import { eurekas } from './eurekas.js';
 import { beziehungen } from './beziehungen.js';
+import { korps } from './korps.js';
+import { spionage } from './spionage.js';
 import { ZUSTAND_VERSION, migriere } from './migration.js';
 
 const LEER = Object.freeze([]);
 /** Befehlsfelder, die nur Text oder Zahl sein dürfen. */
-const SKALAR_FELDER = ['id', 'typ', 'religion', 'distrikt', 'spez', 'gruender', 'anhaenger', 'verehrung', 'reformer', 'verbesserung', 'modus', 'kategorie', 'stadt', 'einheit', 'an', 'volk', 'ziel', 'feld', 'traeger', 'nr', 'tradition'];
+const SKALAR_FELDER = ['id', 'typ', 'religion', 'distrikt', 'spez', 'mission', 'gruender', 'anhaenger', 'verehrung', 'reformer', 'verbesserung', 'modus', 'kategorie', 'stadt', 'einheit', 'an', 'volk', 'ziel', 'feld', 'traeger', 'nr', 'tradition'];
 
 export class SpielFehler extends Error {}
 /** Wirft einen verständlichen Fehler für den Spieler, wenn die Bedingung nicht erfüllt ist. */
@@ -195,6 +197,7 @@ export class Spiel {
       if (e.arbeit) k(e.arbeit.fertig_um, 'arbeit', e);
       if (e.umruestung) k(e.umruestung.fertig_um, 'umruest', e);
       if (e.einsatz) k(e.einsatz.zurueck_um, 'einsatz', e);
+      if (e.spion?.um) k(e.spion.um, 'spion', e);
     }
     for (const s of this.alleStaedte()) {
       for (const b of s.bau || []) k(b.fertig_um, 'bau', s);
@@ -233,6 +236,7 @@ export class Spiel {
       case 'arbeit': return E('arbeit' + id, () => this.arbeitFertig(id), () => { x.arbeit = null; });
       case 'umruest': return E('umruest' + id, () => this.umruestungFertig(id), () => { delete x.umruestung; });
       case 'einsatz': return E('einsatz' + id, () => this.einsatzZurueck(id), () => { x.einsatz = null; });
+      case 'spion': return E('spion' + id, () => this.spionSchritt(id), () => { x.spion.um = null; });
       case 'bau': return E('bau' + id, () => this.bauFertig(id), () => { x.bau = []; });
       case 'warte': return E('warte' + id, () => { x.warte_um = null; this.bauSchlangeWeiter(id); });
       case 'wachs': return E('wachs' + id, () => this.wachstum(id), () => { x.nahrung = 0; });
@@ -276,11 +280,14 @@ export class Spiel {
       if (v.art === 'spieler') { v.letzte_aktivitaet = this.t; this.markiere('v' + vid); }
       const h = this['befehl_' + b.art];
       pruefe(typeof h === 'function' && BEFEHLE.has(b.art), 'Unbekannter Befehl: ' + b.art);
+      this._befehlArt = b.art;
       const erg = h.call(this, v, b) || {};
+      this._befehlArt = null;
       this.verarbeite(this.t);
       this.eurekasSicherPruefen(); // nach Befehlen sofort (der Befehl wird gleich gesichert, das bleibt deterministisch)
       return { ok: true, ...erg };
     } catch (e) {
+      this._befehlArt = null;
       if (e instanceof SpielFehler) return { ok: false, fehler: e.message };
       this.fehlerProtokoll('Befehl ' + (b && b.art) + ': ' + (e && e.stack || e));
       return { ok: false, fehler: 'Interner Fehler. Bitte später erneut versuchen.' };
@@ -295,6 +302,7 @@ export const BEFEHLE = new Set([
   'krieg_erklaeren', 'diplomatie_angebot', 'angebot_antwort', 'angebot_zurueckziehen', 'tausch_angebot', 'handelsroute',
   'stadtstaat_geschenk', 'pluendern', 'luftangriff', 'verlegen', 'atomschlag', 'stadt_angriff', 'stadt_umbenennen',
   'meldungen_gelesen', 'tutorial', 'neuanfang', 'ping', 'einstellungen', 'tribut_fordern', 'ebene_wechseln', 'distrikt_spez', 'distrikt_reparieren', 'tradition_waehlen', 'civic', 'civic_schlange', 'regierung', 'karten', 'pantheon', 'religion_gruenden', 'religion_verstaerken', 'missionieren', 'glaubenskampf', 'inquisition', 'embargo', 'gesandtschaft',
+  'formation', 'spion_reise', 'spion_mission', 'spion_abbrechen', 'spion_zurueck',
 ]);
 
-Object.assign(Spiel.prototype, wirtschaft, bau, forschung, einheiten, kampf, diplomatie, akteure, ansicht, start, weltraum, naturwunder, wunderplatz, distrikte, civics, religion, eurekas, beziehungen);
+Object.assign(Spiel.prototype, wirtschaft, bau, forschung, einheiten, kampf, diplomatie, akteure, ansicht, start, weltraum, naturwunder, wunderplatz, distrikte, civics, religion, eurekas, beziehungen, korps, spionage);

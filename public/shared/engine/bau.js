@@ -3,7 +3,7 @@ import { karte } from '../karte.js';
 import { abstand, nachbar, nachbarn, umkreis, ebeneVon } from '../hex.js';
 import { GELAENDE } from '../daten/gelaende.js';
 import { ROHSTOFFE } from '../daten/rohstoffe.js';
-import { GEB, WUNDER_NACH_ID, EINHEIT, VERBESSERUNG, FREIGESCHALTET_DURCH, FORSCHUNG } from '../daten/index.js';
+import { GEB, WUNDER_NACH_ID, EINHEIT, VERBESSERUNG, FREIGESCHALTET_DURCH, CIVIC_FREIGESCHALTET_DURCH, FORSCHUNG } from '../daten/index.js';
 import { DISTRIKT } from '../daten/distrikte.js';
 import { bauDauer, produktionTempo, ABBRUCH_ERSTATTUNG, STD, MIN } from '../regeln.js';
 import { pruefe } from './spiel.js';
@@ -14,7 +14,9 @@ export const bau = {
   freigeschaltet(v, art, id) {
     if (art === 'gebaeude' && id === 'palast') return true;
     const f = FREIGESCHALTET_DURCH[art + ':' + id];
-    return !f || !!v.forschung.erforscht[f];
+    if (f) return !!v.forschung.erforscht[f];
+    const c = CIVIC_FREIGESCHALTET_DURCH[art + ':' + id];   // Optionen aus dem Kulturbaum (Korps, Armeen)
+    return !c || !!v.civics?.erforscht?.[c];
   },
   hatOption(v, id) { return this.freigeschaltet(v, 'option', id); },
 
@@ -71,6 +73,7 @@ export const bau = {
       if (!this.wunderPlaetze(s, id).length) return `Im Gebiet der Stadt gibt es kein passendes Feld: ${d.name} steht ${d.platz?.text || 'auf einem Landfeld'}.`;
     }
     if (d.braucht_kueste && !this.istKuestenstadt(s)) return 'Das geht nur in einer Stadt an der Küste.';
+    if (art === 'einheit' && d.faehigkeiten?.includes('spionage')) { const h = this.spionBauHindernis(v); if (h) return h; }
     if (d.braucht_fluss && !this.istFlussstadt(s)) return 'Das geht nur in einer Stadt an einem Fluss oder See.';
     if (art === 'einheit') {
       const bereich = this.bereich(d);

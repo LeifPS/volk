@@ -63,6 +63,16 @@ export function tippsSammeln() {
   // Gute Beziehung ohne Handelsabkommen (Hinweis, eher niedrig)
   const freund = Object.entries(Z.ansicht?.diplomatie || {}).find(([, x]) => (x.beziehung || 0) >= 20 && !x.handelsabkommen && !x.krieg);
   if (freund) add(30, ['ui', 'handel'], H.t.abkommen(volk(+freund[0])?.name || '?'), () => { alleFensterZu(); F.diplomatie(+freund[0]); });
+  // Spionage: Platz für einen Spion, untätiger Horchposten
+  if (d.spione && d.spione.kapazitaet > d.spione.anzahl && d.spione.anzahl === 0 && staedte.length) add(28, ['einheit', 'spion', { farbe }], H.t.spion, () => { alleFensterZu(); F.spionage(); });
+  const horcher = einheiten.find((e) => e.spion?.phase === 'vor_ort' && e.missionen?.some((m) => !m.grund));
+  if (horcher) add(26, ['ui', 'sicht'], H.t.spionUntaetig(Z.ansicht.staedte[horcher.spion.stadt]?.name || '?'), () => zuEinheit({ ...horcher, feld: Z.ansicht.staedte[horcher.spion.stadt]?.feld ?? horcher.feld, pfad: [] }));
+  // Korps: zwei gleiche Kampfeinheiten nebeneinander
+  if (d.formation_max) {
+    const kampf = einheiten.filter((e) => !e.in && !e.pfad?.length && (e.formation || 0) < d.formation_max && !['zivil', 'spaeher', 'haendler', 'see_zivil', 'sanitaeter', 'jaeger', 'bomber', 'rakete', 'atom'].includes(EINHEIT[e.typ]?.klasse));
+    const paar = kampf.find((a) => kampf.some((b) => b !== a && b.typ === a.typ && abstand(a.feld, b.feld) === 1));
+    if (paar) add(24, ['einheit', paar.typ, { farbe }], H.t.korps(EINHEIT[paar.typ].name), () => zuEinheit(paar));
+  }
   // Städte ohne Bauauftrag
   const ohneBau = staedte.filter((s) => !(s.bau || []).length && !(s.schlange || []).length);
   if (ohneBau.length) add(90, ['stadt', 'stadt', { farbe, zeitalter: d.zeitalter || 0, groesse: 1 }], H.t.bau(ohneBau.length, ohneBau[0].name), () => zuStadt(ohneBau[0], 'bauen'), true);

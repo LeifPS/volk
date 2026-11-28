@@ -141,6 +141,7 @@ function staedte(k) {
 
 // ---------- Einheiten ----------
 function ortVon(e) {
+  if (e.spion) { const st = Z.ansicht.staedte[e.spion.stadt]; return (st?.volk === Z.volk ? 'Gegenspionage in ' : e.spion.phase === 'vor_ort' || e.spion.phase === 'mission' ? 'Horchposten in ' : 'verdeckt unterwegs nach ') + (st?.name || '?'); }
   if (e.in) { const tr = Z.ansicht.einheiten[e.in]; return R().anBord(tr ? EINHEIT[tr.typ]?.name || '?' : '?'); }
   const f = aktuellesFeld(e);
   let best = null, bd = Infinity;

@@ -178,8 +178,8 @@ export const distrikte = {
     this.markiere('s' + s.id);
   },
 
-  /** Eine feindliche Einheit plündert den Distrikt, auf dem sie steht. Liefert true, wenn etwas geplündert wurde. */
-  distriktPluendern(feld, taeter) {
+  /** Eine feindliche Einheit plündert den Distrikt, auf dem sie steht (oder Saboteure legen ihn lahm, dann mit eigenem Text). Liefert true, wenn etwas geplündert wurde. */
+  distriktPluendern(feld, taeter, text = null) {
     const f = this.z.felder[feld]; if (!f?.d || !f.s) return false;
     const s = this.z.staedte[f.s]; if (!s?.distrikte?.[f.d]) return false;
     const x = s.distrikte[f.d];
@@ -189,7 +189,7 @@ export const distrikte = {
     this.setzeFeld(feld, { pl: x.pl_bis });
     this.ablaufPlanen?.(s.volk, x.pl_bis);
     this.markiere('s' + s.id);
-    this.meldung(s.volk, `${s.name}: Der Distrikt ${DISTRIKT[f.d].name} wurde geplündert und bringt ${DR.pluenderDauerStd} Stunden lang nichts (oder sofort gegen Gold reparieren).`, { art: 'kampf', feld, wichtig: true });
+    this.meldung(s.volk, `${text || `${s.name}: Der Distrikt ${DISTRIKT[f.d].name} wurde geplündert.`} Er bringt ${DR.pluenderDauerStd} Stunden lang nichts (oder sofort gegen Gold reparieren).`, { art: text ? 'spionage' : 'kampf', feld, wichtig: true });
     if (taeter) this.meldung(taeter, `Distrikt ${DISTRIKT[f.d].name} von ${s.name} geplündert.`, { art: 'kampf', feld });
     return true;
   },

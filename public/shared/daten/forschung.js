@@ -189,7 +189,7 @@ const ROH = [
   ['architektur', 'Architektur', 'industrie', 21, ['gartenkunst', 'bastionen'], ['w:taj_mahal', 'b:bauzeit_prozent=-5'], 'Kuppeln und Säulen nach den Regeln der Harmonie.'],
   ['werftindustrie', 'Werftindustrie', 'see', 21, ['galeonen', 'manufakturwesen'], ['g:trockendock'], 'Große Trockendocks bauen Schiffe wie am Fließband.'],
   ['wissenschaftliche_methode', 'Wissenschaftliche Methode', 'wissen', 21, ['physik', 'gelehrtenaustausch'], ['b:wissenschaft_prozent=3'], 'Beobachten, vermuten, prüfen: Wissen wird überprüfbar.'],
-  ['buerokratie', 'Bürokratie', 'staat', 21, ['merkantilismus', 'manufakturwesen'], ['o:bauplatz_2'], 'Beamte und Formulare: Mehrere Bauvorhaben laufen gleichzeitig.'],
+  ['buerokratie', 'Bürokratie', 'staat', 21, ['merkantilismus', 'manufakturwesen'], ['o:bauplatz_2', 'e:spion'], 'Beamte und Formulare: Mehrere Bauvorhaben laufen gleichzeitig, und ein geheimer Dienst wacht über das Reich.'],
   ['linientaktik', 'Linientaktik', 'militaer', 21, ['musketen', 'ballistik', 'soeldnerwesen'], ['b:erfahrung_prozent=5', 'b:stadt_staerke=2'], 'Salve um Salve in geschlossener Reihe.'],
   // Spalte 22
   ['aufklaerung', 'Aufklärung', 'wissen', 22, ['wissenschaftliche_methode', 'architektur'], ['b:kultur_prozent=3', 'b:zufriedenheit=1'], 'Habe Mut, dich deines eigenen Verstandes zu bedienen!'],

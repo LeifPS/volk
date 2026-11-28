@@ -16,6 +16,8 @@ import { kamera, zentriereAuf, neuZeichnen, overlay, volkFarbe } from '../karte/
 import { R, WELT_B, WELT_H } from '../karte/gelaende.js';
 import { ton } from '../audio.js';
 import * as fenster_ from './fenster.js';
+import { istSpion, einheitTitel, formationName, formationKnoepfe, spionZeilen, spionAktionen, horchpostenZeilen } from './spionage.js';
+import { FORMATION } from '../../shared/daten/spionage.js';
 
 const ZIVIL = new Set(['zivil', 'spaeher', 'haendler', 'see_zivil', 'sanitaeter']);
 const LUFT = new Set(['jaeger', 'bomber', 'rakete', 'atom']);
@@ -32,6 +34,7 @@ export function aufbauen() {
     knopf('kultur', T.menue.kultur, () => fenster_.kultur()),
     knopf('krone', T.menue.regierung, () => fenster_.regierung()),
     knopf('religion', T.menue.religion, () => fenster_.religion()),
+    knopf('sicht', T.spionage.menue, () => fenster_.spionage()),
     knopf('stadt', T.menue.staedte, () => fenster_.reich()),
     knopf('diplomatie', T.menue.diplomatie, () => fenster_.diplomatie()),
     knopf('rangliste', T.menue.rangliste, () => fenster_.rangliste()),
@@ -195,16 +198,17 @@ function einheitPanel(e) {
   const eigen = e.volk === Z.volk;
   const hp = aktuelleHp(e);
   const kinder = [
-    el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, symbol(e.tier ? 'tier' : 'einheit', e.tier || e.typ, { farbe: v?.farbe, px: 48 }), el('div', el('h2', { text: e.tier ? { wolf: 'Wolfsrudel', baer: 'Bär', tiger: 'Tiger', jaguar: 'Jaguar', krokodil: 'Krokodil', schneeleopard: 'Schneeleopard' }[e.tier] || 'Raubtier' : d.name, style: { margin: 0 } }), el('div.klein', { text: (v?.name || '') + (eigen ? '' : v?.art === 'spieler' ? ' (Spieler)' : '') }))),
+    el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, symbol(e.tier ? 'tier' : 'einheit', e.tier || e.typ, { farbe: v?.farbe, px: 48 }), el('div', el('h2', { text: e.tier ? { wolf: 'Wolfsrudel', baer: 'Bär', tiger: 'Tiger', jaguar: 'Jaguar', krokodil: 'Krokodil', schneeleopard: 'Schneeleopard' }[e.tier] || 'Raubtier' : einheitTitel(e), style: { margin: 0 } }), el('div.klein', { text: (v?.name || '') + (eigen ? '' : v?.art === 'spieler' ? ' (Spieler)' : '') }))),
     el('div', { style: { margin: '6px 0' } }, balken(hp / 100, hp > 60 ? '' : hp > 30 ? 'gold' : 'rot'), el('div.klein', { text: `Lebenspunkte ${Math.round(hp)}/100` + (eigen && e.heilrate && hp < 100 ? ` · heilt ${Math.round(e.heilrate)}/h` : '') })),
     el('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 8px' } },
-      zeile('staerke', 'Stärke ' + d.staerke, 'Kampfstärke: gilt im Nahkampf und bei der Verteidigung.'),
+      zeile('staerke', 'Stärke ' + (d.staerke + (FORMATION.stufen[e.formation || 0]?.bonus || 0)) + (e.formation ? ` (${formationName(e)} +${FORMATION.stufen[e.formation].bonus})` : ''), 'Kampfstärke: gilt im Nahkampf und bei der Verteidigung.' + (e.formation ? ` Als ${formationName(e)} aus ${1 + e.formation} Einheiten +${FORMATION.stufen[e.formation].bonus}.` : '')),
       d.fern ? zeile('fernkampf', 'Fern ' + d.fern, 'Fernkampfstärke: nur beim Fernangriff.') : null,
       d.reichweite ? zeile('reichweite', 'Reichweite ' + d.reichweite, 'So viele Felder weit kann die Einheit angreifen.') : null,
       d.tempo ? zeile('tempo', 'Tempo ' + d.tempo, 'Bewegungspunkte: je höher, desto schneller marschiert sie.') : null,
       zeile('sicht', 'Sicht ' + (e.sicht || d.sicht || 2), 'So viele Felder deckt die Einheit auf.'),
     ),
   ];
+  if (eigen && istSpion(e)) kinder.push(...spionZeilen(e, zeile));
   if (eigen) {
     if (e.pfad?.length) kinder.push(zeile('zeit', 'Ankunft: ' + uhrzeit(e.pfad[e.pfad.length - 1].t) + ' (in ' + dauerText(e.pfad[e.pfad.length - 1].t - serverJetzt()) + ')'));
     if (e.arbeit) kinder.push(el('div', zeile('arbeiten', 'Baut ' + VERBESSERUNG[e.arbeit.id]?.name), balken((serverJetzt() - e.arbeit.start) / (e.arbeit.fertig_um - e.arbeit.start), 'gold'), el('div.klein', { text: 'fertig in ' + dauerText(e.arbeit.fertig_um - serverJetzt()) })));
@@ -216,7 +220,7 @@ function einheitPanel(e) {
       if (e.bef?.length) kinder.push(el('div.klein', { text: e.bef.map((b) => BEFOERDERUNG[b]?.name).join(' · ') }));
     }
     if (e.unterversorgt) kinder.push(el('div.rot-t', { text: 'Unterversorgt (Goldmangel): schwächer, heilt nicht.' }));
-    if (d.unterhalt) kinder.push(el('div.klein', { text: `Unterhalt ${zahl(d.unterhalt * WIRTSCHAFT_TEMPO, 1)} Gold/h (ein Grundkontingent an Einheiten ist gratis)` }));
+    if (d.unterhalt) kinder.push(el('div.klein', { text: `Unterhalt ${zahl(d.unterhalt * WIRTSCHAFT_TEMPO * (1 + (e.formation || 0)), 1)} Gold/h (ein Grundkontingent an Einheiten ist gratis)` }));
   }
   kinder.push(el('div.klein', { style: { marginTop: '4px' } }, d.beschreibung || ''));
   auswahlEl.replaceChildren(...kinder);
@@ -244,6 +248,13 @@ function einheitAktionen(e) {
     k.push(aktKnopf('aufloesen', B.aufloesen, async () => { if (await frageJaNein('Einheit auflösen?', `${d.name} wird aufgelöst. Die Aufrüstung geht verloren.`, 'Auflösen')) ausfuehren({ art: 'aufloesen', einheit: e.id }); }, { tip: BT.aufloesen }));
     aktionenEl.replaceChildren(...k); return;
   }
+  // Verdeckter Spion: nur Spionage-Befehle (und Auflösen)
+  if (istSpion(e) && e.spion) {
+    k.push(...spionAktionen(e, aktKnopf, ausfuehren, ton));
+    k.push(aktKnopf('aufloesen', B.aufloesen, async () => { if (await frageJaNein('Spion auflösen?', `${d.name} wird aufgelöst.`, 'Auflösen')) ausfuehren({ art: 'aufloesen', einheit: e.id }); }, { tip: BT.aufloesen }));
+    aktionenEl.replaceChildren(...k); return;
+  }
+  if (istSpion(e)) k.push(...spionAktionen(e, aktKnopf, ausfuehren, ton));
   if (e.flug_bis && e.flug_bis > serverJetzt()) {
     k.push(el('div.klein', { text: (ebeneVon(e.feld) === 1 ? T.ebene.imAnflugAll : T.ebene.imAnflugErde) + ' ' + dauerText(Math.max(0, e.flug_bis - serverJetzt())) + '.' }));
     aktionenEl.replaceChildren(...k); return;
@@ -281,6 +292,7 @@ function einheitAktionen(e) {
     k.push(aktKnopf('erkunden', B.erkunden, () => ausfuehren({ art: 'modus', einheit: e.id, modus: 'erkunden' }, 'Die Einheit erkundet jetzt selbstständig.'), { tip: BT.erkunden }));
     if (!ZIVIL.has(d.klasse)) {
       k.push(aktKnopf('befestigen', B.befestigen, () => ausfuehren({ art: 'modus', einheit: e.id, modus: 'befestigt' }), { tip: BT.befestigen }));
+      k.push(...formationKnoepfe(e, aktKnopf, ausfuehren, frageJaNein, ton));
       const f = feldInfo(aktuellesFeld(e));
       if ((f?.v || f?.d) && besitzerVon(aktuellesFeld(e)) && besitzerVon(aktuellesFeld(e)) !== Z.volk) k.push(aktKnopf('pluendern', B.pluendern, () => ausfuehren({ art: 'pluendern', einheit: e.id }), { tip: BT.pluendern }));
     }
@@ -344,9 +356,14 @@ function stadtPanel(s) {
     for (const b of s.bau || []) k.push(el('div', el('div.klein', { text: 'Baut: ' + bauName(b) + ' · noch ' + dauerText(b.fertig_um - serverJetzt()) }), balken((serverJetzt() - b.start) / (b.fertig_um - b.start), 'gold')));
     if (!(s.bau || []).length) k.push(el('div.gold-t', { text: 'Kein Bauauftrag! Öffne die Stadt und wähle etwas.' }));
     if (s.zerstoert_bis > serverJetzt()) k.push(el('div.rot-t', { text: 'Zerstört: noch ' + dauerText(s.zerstoert_bis - serverJetzt()) + ' unproduktiv.' }));
+  } else if (s.horchposten) {
+    k.push(...horchpostenZeilen(s, zeile, bauName));
   } else if (v?.art === 'stadtstaat') {
     k.push(el('div.klein', { text: `Stadtstaat. Dein Einfluss: ${Math.round(v.einfluss || 0)} (ab 30 befreundet, ab 60 verbündet).` }));
   }
+  // Eigener Spion in dieser Stadt: direkt auswählbar
+  const sp = Object.values(Z.ansicht.einheiten).find((e) => e.volk === Z.volk && e.spion?.stadt === s.id && (e.spion.phase === 'vor_ort' || e.spion.phase === 'mission'));
+  if (sp) k.push(el('button.knopf.klein', { style: { marginTop: '6px' }, onclick: () => waehle({ art: 'einheit', id: sp.id }) }, symbol('ui', eigen ? 'schild' : 'sicht'), el('span', { text: (eigen ? 'Gegenspion' : 'Dein Spion') + ' (' + (sp.spion.phase === 'mission' ? 'Mission läuft' : 'bereit') + ')' })));
   auswahlEl.replaceChildren(...k);
 }
 export function bauName(b) { const d = b.art === 'gebaeude' ? GEB[b.id] : b.art === 'einheit' ? EINHEIT[b.id] : fenster_.wunderDaten(b.id); return d?.name || b.id; }

@@ -171,3 +171,24 @@ test('Review Ausbau: Wird das Durable Object zwischen Alarmen neu geladen (Socke
   }
   assert.ok(gesichert() - start >= 50 * 60e3, `gesicherter Stand ist ${(gesichert() - start) / 60e3} min vorangekommen`);
 });
+
+test('Spionage und Korps mit dem echten Altstand: Kapazität und Verbände ergeben sich aus Forschung und Kulturbaum, ohne Migrationsschritt', () => {
+  uhr.setze(ALT.spielzeit);
+  const srv = new WeltServer(speicherAttrappe(new Map(Object.entries(ALT.zeilen))), { __eigeneUhr: true }, socketAttrappe());
+  const s = srv.spiel;
+  for (const v of s.alleVoelker().filter((x) => x.art === 'spieler' || x.art === 'ki')) {
+    const k = s.spionKapazitaet(v);
+    assert.ok(Number.isInteger(k) && k >= 0, `${v.name}: Kapazität ${k}`);
+    if (v.forschung.erforscht.buerokratie) assert.ok(k >= 1, `${v.name} kennt Bürokratie und darf Spione haben`);
+    assert.ok([0, 1, 2].includes(s.formationMax(v)));
+    // Wer die Civics schon hat (Migration 4->5 schenkt vergangene Zeitalter), darf sofort Verbände bilden
+    if (v.civics?.erforscht?.nationalgefuehl) assert.ok(s.formationMax(v) >= 1);
+  }
+  for (const e of s.alleEinheiten()) { assert.equal(s.formationGroesse(e), 1); assert.ok(!e.spion); }
+  const vorher = JSON.stringify(s.alleVoelker().map((v) => s.raten(v.id).unterhalt));
+  assert.ok(vorher.length > 2);
+  // ein Tag weiter: KI-Völker dürfen jetzt Spione ausbilden und Verbände bilden, ohne Fehler
+  uhr.vorspulen(24 * STD); s.verarbeite(uhr.jetzt());
+  assert.deepEqual(s.z.global.fehler || [], []);
+  assert.deepEqual(zustandPruefen(s), []);
+});

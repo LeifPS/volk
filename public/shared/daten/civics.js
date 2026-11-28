@@ -103,7 +103,7 @@ const ROH = [
   // Spalte 15
   ['merkantilismus', 'Merkantilismus', 15, ['kaufmannsrat', 'entdeckerfahrten'], ['b:gold_prozent=4'], 'Mehr verkaufen als einkaufen: Der Staatsschatz soll stetig wachsen.'],
   ['stehendes_heer', 'Stehendes Heer', 15, ['absolutismus', 'soeldnerwesen'], ['k:exerzierplatz'], 'Ein Heer, das auch im Frieden bereitsteht, übt Tag für Tag.'],
-  ['voelkerrecht', 'Völkerrecht', 15, ['absolutismus', 'gelehrtengesellschaften'], ['k:staendige_vertretung'], 'Auch zwischen Völkern gelten Regeln, selbst im Krieg.'],
+  ['voelkerrecht', 'Völkerrecht', 15, ['absolutismus', 'gelehrtengesellschaften'], ['k:staendige_vertretung', 'b:spione=1'], 'Auch zwischen Völkern gelten Regeln, selbst im Krieg.'],
 
   // ======================= INDUSTRIE (Spalten 16-19) =======================
   // Spalte 16
@@ -119,7 +119,7 @@ const ROH = [
   ['armenfuersorge', 'Armenfürsorge', 18, ['buergerliche_freiheiten', 'arbeitsteilung'], ['b:nahrung_prozent=3', 'b:zufriedenheit=1'], 'Die Stadt sorgt dafür, dass niemand auf der Straße hungern muss.'],
   ['generalstab', 'Generalstab', 18, ['volksbewaffnung'], ['b:erfahrung_prozent=5'], 'Offiziere planen Feldzüge am Kartentisch, lange bevor der erste Schuss fällt.'],
   // Spalte 19
-  ['nationalgefuehl', 'Nationalgefühl', 19, ['verfassungsstaat', 'generalstab'], ['k:vaterlandsliebe'], 'Eine Sprache, eine Fahne, eine Geschichte: Das Volk fühlt sich als Ganzes.'],
+  ['nationalgefuehl', 'Nationalgefühl', 19, ['verfassungsstaat', 'generalstab'], ['k:vaterlandsliebe', 'o:korps'], 'Eine Sprache, eine Fahne, eine Geschichte: Das Volk fühlt sich als Ganzes.'],
   ['eisenbahngesellschaften', 'Eisenbahngesellschaften', 19, ['ueberseehandel', 'arbeitsteilung'], ['k:schienennetz'], 'Kühne Unternehmer verbinden das Land mit Schienen.'],
   ['romantik', 'Romantik', 19, ['armenfuersorge', 'buergerliche_freiheiten'], ['b:kultur_prozent=4'], 'Dichter und Maler suchen das Gefühl in Natur, Sage und Heimat.'],
 
@@ -129,11 +129,11 @@ const ROH = [
   ['massenpresse', 'Massenpresse', 20, ['nationalgefuehl', 'romantik'], ['k:staatspropaganda'], 'Billige Zeitungen erreichen jeden Haushalt, und mit ihnen jede Botschaft.'],
   ['grossindustrie', 'Großindustrie', 20, ['eisenbahngesellschaften', 'arbeitsteilung'], ['k:akkordarbeit'], 'Riesige Werke beschäftigen Tausende und bauen in Tagen, was früher Monate dauerte.'],
   // Spalte 21
-  ['notstandsgesetze', 'Notstandsgesetze', 21, ['nationalgefuehl', 'generalstab'], ['r:diktatur'], 'In der Krise übernimmt eine Hand die ganze Macht, angeblich nur für kurze Zeit.'],
+  ['notstandsgesetze', 'Notstandsgesetze', 21, ['nationalgefuehl', 'generalstab'], ['r:diktatur', 'b:spione=1'], 'In der Krise übernimmt eine Hand die ganze Macht, angeblich nur für kurze Zeit.'],
   ['sozialversicherung', 'Sozialversicherung', 21, ['arbeiterbewegung'], ['b:zufriedenheit=1', 'b:nahrung_prozent=3'], 'Krankheit und Alter werden gemeinsam abgesichert.'],
   ['staedtebau', 'Städtebau', 21, ['grossindustrie', 'massenpresse'], ['k:wohnviertel'], 'Planer entwerfen helle, gesunde Wohnviertel für die wachsenden Städte.'],
   // Spalte 22
-  ['kriegswirtschaft', 'Kriegswirtschaft', 22, ['notstandsgesetze', 'grossindustrie'], ['k:ruestungsproduktion'], 'Alle Fabriken arbeiten für die Front, und Waffen rollen am Fließband.'],
+  ['kriegswirtschaft', 'Kriegswirtschaft', 22, ['notstandsgesetze', 'grossindustrie'], ['k:ruestungsproduktion', 'o:armee'], 'Alle Fabriken arbeiten für die Front, und Waffen rollen am Fließband.'],
   ['staatengemeinschaft', 'Staatengemeinschaft', 22, ['massenpresse', 'voelkerrecht'], ['k:schiedsgericht'], 'Die Völker gründen einen gemeinsamen Rat, um Kriege zu verhindern.'],
   ['avantgarde', 'Avantgarde', 22, ['staedtebau', 'massenpresse'], ['b:kultur_prozent=4', 'b:kultur_je_distrikt=1'], 'Kühne Künstler brechen mit allen Regeln und erfinden die Kunst neu.'],
   // Spalte 23
@@ -165,7 +165,7 @@ const ROH = [
   // Spalte 29
   ['algorithmische_verwaltung', 'Algorithmische Verwaltung', 29, ['datenoekonomie', 'digitale_buergerrechte'], ['r:technokratie'], 'Lernende Systeme planen Haushalt und Verkehr, Fachleute geben die Richtung vor.'],
   ['offenes_wissen', 'Offenes Wissen', 29, ['digitale_buergerrechte'], ['b:wissenschaft_prozent=4'], 'Alles Wissen der Menschheit ist frei zugänglich, für jeden und überall.'],
-  ['cyberabwehr', 'Cyberabwehr', 29, ['drohnendoktrin', 'digitale_buergerrechte'], ['b:stadt_staerke=3', 'b:stadt_hp=5'], 'Wachsame Programme schützen Städte vor unsichtbaren Angriffen.'],
+  ['cyberabwehr', 'Cyberabwehr', 29, ['drohnendoktrin', 'digitale_buergerrechte'], ['b:stadt_staerke=3', 'b:stadt_hp=5', 'b:spione=1'], 'Wachsame Programme schützen Städte vor unsichtbaren Angriffen.'],
   // Spalte 30
   ['grundeinkommen', 'Grundeinkommen', 30, ['algorithmische_verwaltung'], ['b:zufriedenheit=1', 'b:produktion_prozent=2'], 'Jeder Mensch erhält genug zum Leben, und Arbeit wird zur freien Wahl.'],
   ['vernetzte_staedte', 'Vernetzte Städte', 30, ['algorithmische_verwaltung', 'offenes_wissen'], ['k:intelligente_netze'], 'Straßen, Leitungen und Häuser sprechen miteinander und sparen Energie.'],
@@ -196,7 +196,7 @@ const ROH = [
   ['megastrukturen', 'Megastrukturen', 35, ['orbitalwirtschaft', 'raumflottendoktrin'], ['b:wunder_bauzeit_prozent=-5', 'b:distrikt_bauzeit_prozent=-5'], 'Bauwerke von der Größe ganzer Gebirge werden plötzlich denkbar.'],
   // Spalte 36
   ['raumbuergerschaft', 'Raumbürgerschaft', 36, ['mondvertraege', 'schwerelose_kunst'], ['b:zufriedenheit=1', 'b:einfluss_prozent=5'], 'Wer im All geboren wird, ist trotzdem Bürger mit allen Rechten.'],
-  ['orbitaler_wachdienst', 'Orbitaler Wachdienst', 36, ['raumflottendoktrin', 'megastrukturen'], ['b:sicht=1', 'b:stadt_staerke=4'], 'Wachstationen im Orbit behalten jeden Winkel der Welt im Blick.'],
+  ['orbitaler_wachdienst', 'Orbitaler Wachdienst', 36, ['raumflottendoktrin', 'megastrukturen'], ['b:sicht=1', 'b:stadt_staerke=4', 'b:spione=1'], 'Wachstationen im Orbit behalten jeden Winkel der Welt im Blick.'],
 
   // ======================= INTERSTELLARES ZEITALTER (Spalten 37-39) =======================
   // Spalte 37
@@ -375,6 +375,10 @@ export const CIVICS = ROH.map(([id, name, spalte, voraussetzungen, frei, beschre
 const nachId = (liste) => Object.assign(Object.create(null), Object.fromEntries(liste.map((x) => [x.id, x])));
 
 export const CIVIC = nachId(CIVICS);
+
+/** 'art:id' → ID des Civics, das es freischaltet (Optionen wie Korps und Armeen kommen aus dem Kulturbaum). Boni nicht enthalten. */
+export const CIVIC_FREIGESCHALTET_DURCH = Object.create(null);
+for (const c of CIVICS) for (const x of c.freischaltet) if (x.art !== 'bonus' && x.art !== 'politikkarte' && x.art !== 'regierung') CIVIC_FREIGESCHALTET_DURCH[`${x.art}:${x.id}`] ??= c.id;
 export const REGIERUNG = nachId(REGIERUNGEN);
 export const POLITIKKARTE = nachId(POLITIKKARTEN);
 

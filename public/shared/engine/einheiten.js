@@ -34,6 +34,9 @@ export const einheiten = {
   eigeneEinheit(v, id, waehrendUmruestung = false) {
     const e = this.z.einheiten[id];
     pruefe(e && e.volk === v.id, 'Das ist nicht deine Einheit.');
+    // Ein verdeckter Spion nimmt nur Spionage-Befehle an (oder wird aufgelöst)
+    // (gilt für Spielerbefehle; die KI ruft die Spionage-Befehle direkt auf)
+    if (e.spion && this._befehlArt) pruefe(/^spion_/.test(this._befehlArt) || this._befehlArt === 'aufloesen', 'Der Spion ist verdeckt im Einsatz. Rufe ihn zuerst zurück.');
     pruefe(!e.umruestung || waehrendUmruestung, `Die Einheit wird gerade aufgerüstet (fertig in ${Math.ceil((e.umruestung?.fertig_um - this.t) / MIN)} min).`);
     this.pruefeBereit(e);
     return e;
@@ -111,7 +114,7 @@ export const einheiten = {
 
   // ---------- Bewegung ----------
   /** Händler (Karawanen, Handelsschiffe) ziehen überall durch: Grenzen gelten für sie nicht. */
-  ignoriertGrenzen(d) { return !!(d?.faehigkeiten?.includes('handel') || d?.faehigkeiten?.includes('gesandtschaft')); },
+  ignoriertGrenzen(d) { return !!(d?.faehigkeiten?.includes('handel') || d?.faehigkeiten?.includes('gesandtschaft') || d?.faehigkeiten?.includes('spionage')); },
 
   /** Darf Volk a das Gebiet von Volk b betreten? */
   darfBetreten(a, b) {
@@ -427,6 +430,7 @@ export const einheiten = {
       }
     }
     this.botschaftsSicht(vid, sicht);
+    this.spionSicht(vid, sicht);
     return sicht;
   },
 
@@ -532,7 +536,7 @@ export const einheiten = {
   befehl_aufloesen(v, b) {
     const e = this.eigeneEinheit(v, b.einheit, true);
     const d = EINHEIT[e.typ];
-    const gold = Math.floor((d.kosten.gold || 0) * AUFLOESEN_ERSTATTUNG);
+    const gold = Math.floor((d.kosten.gold || 0) * AUFLOESEN_ERSTATTUNG) * this.formationGroesse(e);
     this.aendern(v.id);
     v.gold += gold;
     if (e.route) this.routeBeenden(e);
@@ -544,8 +548,9 @@ export const einheiten = {
   aufruestenKosten(e) {
     const d = EINHEIT[e.typ], n = EINHEIT[d.upgrade];
     if (!n) return null;
-    const k = { gold: Math.max(10, Math.round(((n.kosten.gold || 0) - (d.kosten.gold || 0) * 0.5) * AUFRUESTEN_FAKTOR)) };
-    for (const [gut, x] of Object.entries(n.kosten)) if (!['zeit', 'gold', 'holz', 'stein'].includes(gut)) k[gut] = x;
+    const m = this.formationGroesse(e);   // ein Korps rüstet zwei, eine Armee drei Einheiten auf
+    const k = { gold: Math.max(10, Math.round(((n.kosten.gold || 0) - (d.kosten.gold || 0) * 0.5) * AUFRUESTEN_FAKTOR)) * m };
+    for (const [gut, x] of Object.entries(n.kosten)) if (!['zeit', 'gold', 'holz', 'stein'].includes(gut)) k[gut] = x * m;
     return k;
   },
 

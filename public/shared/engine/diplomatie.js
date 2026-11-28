@@ -148,6 +148,7 @@ export const diplomatie = {
     g.diplo_um = this.t + STD;
     this.markiere('g');
     this.beziehungTakt();
+    this.spionageTakt();
     for (const [k, d] of Object.entries(this.z.diplomatie)) {
       if (!d.krieg) continue;
       const [a, b] = k.split('|').map(Number);
@@ -369,7 +370,7 @@ export const diplomatie = {
 
   militaerStaerke(vid) {
     let s = 0;
-    for (const e of this.einheitenVon(vid)) { const d = EINHEIT[e.typ]; if (d && istMilitaer(d)) s += Math.max(d.staerke, d.fern || 0); }
+    for (const e of this.einheitenVon(vid)) { const d = EINHEIT[e.typ]; if (d && istMilitaer(d)) s += (Math.max(d.staerke, d.fern || 0) + this.formationBonus(e)) * this.formationGroesse(e); }
     return s;
   },
 

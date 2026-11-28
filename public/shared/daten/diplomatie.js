@@ -33,6 +33,7 @@ export const BEZIEHUNG = {
     embargo_aufgehoben: 6,
     gesandtschaft: 15,
     stadt_erobert: -25,
+    spion_ertappt: -15,      // beim Opfer, wenn ein Spion erkannt oder gefangen wird
   },
   /** Stufen für Anzeige und KI-Entscheidungen (ab Wert). */
   stufen: [

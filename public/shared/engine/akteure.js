@@ -38,6 +38,7 @@ export const akteure = {
       this.kiForschung(v);
       for (const s of this.staedteVon(vid)) this.kiStadt(v, s);
       this.kiEinheiten(v);
+      if (v.art === 'ki' || v.ki.bot) { this.kiFormationen(v); this.kiSpionage(v); }
       if (v.art === 'ki') this.kiDiplomatie(v);
       if (v.ki.bot) this.botExtras?.(v);
     } catch (e) {
@@ -72,6 +73,7 @@ export const akteure = {
       const siedler = eigene.filter((e) => EINHEIT[e.typ].faehigkeiten?.includes('gruenden')).length;
       if (!siedler && s.bev >= 3 && this.staedteVon(v.id).length < (v.ki.maxStaedte || KI_MAX_STAEDTE[pers] || 5) && this.t - (v.ki.letzter_siedler || 0) > (v.ki.siedlerAbstand || 20 * STD)) wunsch.push(['einheit', 'siedler']);
     }
+    if ((v.art === 'ki' || v.ki.bot) && s.hauptstadt && this.kiWillSpion(v)) wunsch.push(['einheit', 'spion']);
     // Gebäude nach Persönlichkeit
     const kat = PERSOENLICHKEIT_KATEGORIEN[v.art === 'stadtstaat' ? 'stadtstaat' : pers] || PERSOENLICHKEIT_KATEGORIEN.bauer;
     const geb = GEBAEUDE.filter((g) => !this.bauHindernis(s, 'gebaeude', g.id))
@@ -90,6 +92,7 @@ export const akteure = {
       if (art === 'distrikt') { eintrag.feld = this.distriktPlatzAutomatisch(s, id); if (eintrag.feld == null) continue; }
       s.schlange.push(eintrag);
       if (id === 'siedler') v.ki.letzter_siedler = this.t;
+      if (id === 'spion') v.ki.letzter_spion = this.t;
       this.bauSchlangeWeiter(s.id);
       return;
     }

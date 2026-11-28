@@ -79,6 +79,7 @@ export function init(cv) {
     else if (k === 'F6') { e.preventDefault(); F.kultur(); }
     else if (k === 'F7') { e.preventDefault(); F.regierung(); }
     else if (k === 'F8') { e.preventDefault(); F.religion(); }
+    else if (k === 'F9') { e.preventDefault(); F.spionage(); }
     else if (k === 'h' || k === 'H') F.hilfe();
     else if (k === 'n' || k === 'N') meldungsListe();
     else if (k === 'e' || k === 'E') ebeneUmschalten();

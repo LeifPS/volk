@@ -1,7 +1,8 @@
 // Konsistenzprüfung des Spielzustands (für Tests, Migration und das Admin-Werkzeug).
 // Liefert eine Liste verständlicher Probleme; eine leere Liste heißt: alles in Ordnung.
 import './spiel.js'; // zuerst die Engine laden (sonst Kreis-Import einheiten.js <-> spiel.js)
-import { EINHEIT, GEB, WUNDER_NACH_ID, FORSCHUNG, VERBESSERUNG, BEFOERDERUNG } from '../daten/index.js';
+import { EINHEIT, GEB, WUNDER_NACH_ID, FORSCHUNG, VERBESSERUNG, BEFOERDERUNG, DISTRIKT } from '../daten/index.js';
+import { VERDECKT } from './spionage.js';
 import { schichtVon } from './einheiten.js';
 
 export function zustandPruefen(spiel) {
@@ -12,6 +13,7 @@ export function zustandPruefen(spiel) {
     if (!z.voelker[e.volk]) p.push(`Einheit ${e.id}: Volk ${e.volk} fehlt`);
     if (!(e.hp > 0 && e.hp <= 100)) p.push(`Einheit ${e.id}: Lebenspunkte ${e.hp}`);
     for (const b of e.befoerderungen || []) if (!BEFOERDERUNG[b]) p.push(`Einheit ${e.id}: unbekannte Beförderung ${b}`);
+    if (e.in === VERDECKT) { if (!e.spion || !z.staedte[e.spion.stadt]) p.push(`Einheit ${e.id}: verdeckt ohne gültigen Einsatz`); continue; }
     if (e.in) { if (!z.einheiten[e.in]) p.push(`Einheit ${e.id}: verladen in fehlende Einheit ${e.in}`); continue; }
     const sch = schichtVon(EINHEIT[e.typ]);
     if (sch === 'luft' || sch === 'handel' || z.voelker[e.volk]?.art === 'tiere') continue;
@@ -25,7 +27,7 @@ export function zustandPruefen(spiel) {
     if (!z.voelker[st.volk]) p.push(`Stadt ${st.id}: Volk ${st.volk} fehlt`);
     for (const g of Object.keys(st.gebaeude || {})) if (!GEB[g]) p.push(`Stadt ${st.id}: unbekanntes Gebäude ${g}`);
     for (const b of [...(st.bau || []), ...(st.schlange || [])]) {
-      const t = b.art === 'gebaeude' ? GEB : b.art === 'wunder' ? WUNDER_NACH_ID : b.art === 'einheit' ? EINHEIT : null;
+      const t = b.art === 'gebaeude' ? GEB : b.art === 'wunder' ? WUNDER_NACH_ID : b.art === 'einheit' ? EINHEIT : b.art === 'distrikt' ? DISTRIKT : null;
       if (!t || !t[b.id]) p.push(`Stadt ${st.id}: unbekannter Bauauftrag ${b.art}:${b.id}`);
     }
     for (const i of st.gebiet || []) if (z.felder[i]?.s !== st.id) p.push(`Stadt ${st.id}: Gebietsfeld ${i} gehört laut Feld nicht ihr`);
