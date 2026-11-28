@@ -149,9 +149,25 @@ test('Last sparen: Alarme sichern gebündelt; ein Neustart aus dem letzten gesic
     einheiten: Object.values(s.z.einheiten).map((e) => [e.id, e.typ, e.feld]).sort((a, b) => a[0] - b[0]),
     staedte: Object.values(s.z.staedte).map((x) => [x.id, x.bev, Object.keys(x.gebaeude || {}).length, (x.bau || []).map((b) => b.id).join()]).sort((a, b) => a[0] - b[0]),
     forschung: Object.values(s.z.voelker).map((v) => [v.id, v.forschung?.aktiv, Object.keys(v.forschung?.erforscht || {}).length]),
+    eurekas: Object.values(s.z.voelker).map((v) => [v.id, v.eurekas || {}]),
   });
   assert.deepEqual(kern(srv2.spiel), kern(srv.spiel));
   // Ohne Verbindung kommt der Alarm frühestens nach 30 Minuten
   so.weg(ws); srv.getrennt(ws);
   assert.ok(srv.naechsterAlarmSpielzeit() >= uhr.jetzt() + 30 * 60e3 - 1);
+});
+
+test('Review Ausbau: Wird das Durable Object zwischen Alarmen neu geladen (Socket bleibt offen), kommt der gesicherte Stand trotzdem voran', async () => {
+  const { sp, so, srv } = altServer();
+  const r = await srv.http('/api/anmelden', 'POST', { name: 'anna', passwort: 'passwort1' }, 'ip-test');
+  const ws = so.neu(srv.verbindungPruefen(r.token)); srv.verbunden(ws);
+  const gesichert = () => JSON.parse(sp.m.get('kern')).zeit;
+  const start = gesichert();
+  let s = srv;
+  for (let k = 0; k < 30; k++) {
+    uhr.vorspulen(2 * 60e3);
+    s = new WeltServer(sp, { __eigeneUhr: true }, so); // Neustart aus demselben Speicher, die Verbindung bleibt (Hibernation)
+    s.alarm();
+  }
+  assert.ok(gesichert() - start >= 50 * 60e3, `gesicherter Stand ist ${(gesichert() - start) / 60e3} min vorangekommen`);
 });

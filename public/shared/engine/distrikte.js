@@ -151,7 +151,7 @@ export const distrikte = {
   befehl_distrikt_spez(v, b) {
     const s = this.z.staedte[b.stadt];
     pruefe(s && s.volk === v.id, 'Das ist nicht deine Stadt.');
-    const x = s.distrikte?.[b.distrikt];
+    const x = DISTRIKT[b.distrikt] && Object.hasOwn(s.distrikte || {}, b.distrikt) ? s.distrikte[b.distrikt] : null;
     pruefe(x, 'Diesen Distrikt hat die Stadt nicht.');
     const sp = DISTRIKT[b.distrikt].spez.find((p) => p.id === b.spez);
     pruefe(sp, 'Unbekannte Ausrichtung.');

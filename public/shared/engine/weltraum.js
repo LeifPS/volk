@@ -83,10 +83,11 @@ export const weltraum = {
     const kosten = { gold: RAUMFLUG.gold * gruppe.length };
     const kb = this.kannBezahlen(v, kosten);
     pruefe(kb.ok, this.fehltText(kosten, kb.fehlt));
-    this.aendern(v.id);
-    this.bezahle(v, kosten);
     // Zielfeld: im Erdorbit auf Höhe der Startstadt, auf der Erde in der Zielstadt
     const ziel = nachOben ? idxE(1, 1, ankunftsZeile(yVon(zielStadt.feld), HOEHE)) : zielStadt.feld;
+    // Erst prüfen, ob überhaupt jemand ankommt (sonst nichts ändern und nichts bezahlen)
+    pruefe(gruppe.some((u) => this.freiesFeld(v.id, EINHEIT[u.typ], ziel, 6) >= 0), 'Am Ziel ist kein Platz frei.');
+    this.aendern(v.id);
     const angekommen = [];
     for (const u of gruppe) {
       const du = EINHEIT[u.typ];
@@ -94,11 +95,14 @@ export const weltraum = {
       if (f < 0) continue;
       if (u.route) this.routeBeenden(u, 'Die Handelsroute endet, weil das Schiff die Ebene wechselt.');
       this.hpAbrechnen(u);
+      const alt = u.feld;
       u.feld = f; u.pfad = []; u.modus = 'wach'; u.angriff = null; u.flug_bis = this.t + RAUMFLUG.dauer;
+      this.positionVerschieben(u, alt);
       this.markiere('e' + u.id);
       angekommen.push(u);
     }
-    pruefe(angekommen.length, 'Am Ziel ist kein Platz frei.');
+    // Bezahlt wird nur für die, die wirklich fliegen
+    this.bezahle(v, { gold: RAUMFLUG.gold * angekommen.length });
     this.positionenNeu();
     for (const u of angekommen) this.erkunde(v.id, u.feld, this.sichtweite(u));
     const namen = angekommen.map((u) => EINHEIT[u.typ].name).join(', ');

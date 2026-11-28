@@ -10,7 +10,9 @@ const EIMER_STAEDTE = 32, EIMER_EINHEITEN = 32, EIMER_FELDER = 64;
 /**
  * Last sparen (Free-Plan): Reine Alarm-Läufe (ohne Spielerbefehl) sichern höchstens alle SICHERUNG_MS Spielzeit.
  * Geht ein ungesicherter Stand verloren (Neustart des Durable Objects), rechnet die Engine ihn aus dem letzten Stand
- * deterministisch nach: Zwischen zwei Sicherungen gab es nur Ereignisse, keine Eingaben. Befehle sichern immer sofort.
+ * deterministisch nach: Zwischen zwei Sicherungen gab es nur Ereignisse, keine Eingaben (auch Eurekas laufen dafür auf einem
+ * festen Spielzeit-Raster). Befehle sichern immer sofort. Die Sicherungszeit ist die Spielzeit des gesicherten Stands, damit
+ * ein Neustart des Durable Objects (Hibernation bei offenem Socket) das Sichern nicht aufschiebt.
  * Ist niemand verbunden, braucht es keinen Alarm je Ereignis (der nächste Zugriff holt alles nach): Dann kommt er
  * frühestens nach RUHE_ALARM_MS, damit die Welt trotzdem regelmäßig gesichert wird.
  */
@@ -91,7 +93,9 @@ export class WeltServer {
   echtzeitVon(t) { const u = this.uhr; return u.echt ? t : Math.round(u.anker_real + (t - u.anker_spiel) / u.faktor); }
 
   speichern() {
-    this.letzteSicherung = jetzt();
+    // Zeit des gesicherten Stands (nicht "jetzt"): Nach einem Neustart ist das die Zeit des geladenen Stands,
+    // damit der nächste Alarm sichert, wenn seither genug Spielzeit vergangen ist.
+    this.letzteSicherung = this.spiel.t;
     const z = zeilenFuer(this.spiel, this.spiel.schmutzig);
     this.spiel.schmutzig.clear();
     for (const [k, v] of this.konten.aenderungen()) z.set(k, v);
@@ -116,7 +120,7 @@ export class WeltServer {
   alarm() {
     this.spiel.verarbeite(jetzt());
     // Sichern gebündelt (siehe SICHERUNG_MS); ohne Verbindungen kommt ohnehin nur alle 30 Minuten ein Alarm
-    if (jetzt() - (this.letzteSicherung || 0) >= SICHERUNG_MS || !this.sockets.alle().length) this.speichern();
+    if (this.spiel.t - (this.letzteSicherung || 0) >= SICHERUNG_MS || !this.sockets.alle().length) this.speichern();
     this.senden();
   }
 

@@ -275,3 +275,33 @@ test('Barbarenlager respawnen nicht: zerstörte Lager bleiben weg, die übrigen 
   s.barbarenZug();
   assert.ok(s.einheitenVon(b.id).filter((e) => e.lager === l.id).length >= vorher, 'Einheiten kommen weiter');
 });
+
+test('Review Ausbau: Befehle mit Listen statt Texten werden abgelehnt, ohne Zustand zu ändern', async () => {
+  const { neueWelt, spielerMitStadt } = await import('./hilfen.mjs');
+  const s = neueWelt();
+  const { v, stadt } = spielerMitStadt(s);
+  const vorher = JSON.stringify({ t: v.tradition, c: v.civics });
+  for (const b of [{ art: 'tradition_waehlen', id: ['handelsherren'] }, { art: 'civic', id: ['stammesrat'] }, { art: 'civic_schlange', ids: [['a']] },
+    { art: 'distrikt_spez', stadt: stadt.id, distrikt: 'constructor', spez: 'x' }, { art: 'karten', karten: { wirtschaft: [['tauschmarkt']] } }]) {
+    const r = s.befehl(v.id, b);
+    assert.equal(r.ok, false, JSON.stringify(b));
+    assert.notEqual(r.fehler, 'Interner Fehler. Bitte später erneut versuchen.', 'kein interner Fehler: ' + JSON.stringify(b));
+  }
+  assert.equal(JSON.stringify({ t: v.tradition, c: v.civics }), vorher);
+  assert.deepEqual(s.z.global.fehler || [], []);
+});
+
+test('Review Ausbau: Eurekas hängen nicht davon ab, wie oft der Server rechnet', async () => {
+  const { neueWelt, spielerMitStadt, uhr, STD, MIN } = await import('./hilfen.mjs');
+  const { Spiel } = await import('../public/shared/engine/spiel.js');
+  const s = neueWelt();
+  spielerMitStadt(s);
+  const start = JSON.parse(JSON.stringify(s.z)), t0 = s.t;
+  const a = new Spiel(JSON.parse(JSON.stringify(start))); a.t = t0;
+  const b = new Spiel(JSON.parse(JSON.stringify(start))); b.t = t0;
+  for (let m = 2; m <= 6 * 60; m += 2) a.verarbeite(t0 + m * MIN);
+  b.verarbeite(t0 + 6 * STD);
+  const eu = (x) => Object.values(x.z.voelker).map((v) => [v.id, v.eurekas || {}]);
+  assert.deepEqual(eu(a), eu(b));
+  void uhr;
+});

@@ -99,7 +99,7 @@ try {
   pruefe('Hub-iframe: Spiel lädt im Rahmen (Token aus localStorage)', imFrame);
   pruefe('Hub-iframe: keine Fehler', hubFehler.length === 0, hubFehler.join(' | '));
   // oben links frei?
-  const obenLinks = await s.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); const st = getComputedStyle(e); return r.width && r.height && st.visibility !== 'hidden' && st.display !== 'none' && e.id !== 'karte' && r.left < 64 && r.top < 56 && !e.closest('#fenster-ebene'); }).map((e) => e.tagName + '#' + e.id + '.' + e.className));
+  const obenLinks = await s.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); const st = getComputedStyle(e); return r.width && r.height && st.visibility !== 'hidden' && st.display !== 'none' && e.id !== 'karte' && e.id !== 'karte-gl' && r.left < 64 && r.top < 56 && !e.closest('#fenster-ebene'); }).map((e) => e.tagName + '#' + e.id + '.' + e.className));
   pruefe('Oben links (64×56) ist frei für das Hub-Symbol', obenLinks.length === 0, obenLinks.join(','));
 
   // Touch (Tablet)

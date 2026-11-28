@@ -1,5 +1,5 @@
 {
- "zeit": "2026-11-15T03:43:29.340Z",
+ "zeit": "2026-11-28T17:26:47.412Z",
  "ergebnisse": [
   {
    "name": "Startseite lädt (Anmeldemaske)",
@@ -29,7 +29,7 @@
   {
    "name": "Karte pannen und zoomen (Maus)",
    "ok": true,
-   "info": "{\"x\":4849.414082635668,\"y\":584.2400000000004,\"zoom\":2}"
+   "info": "{\"x\":5892.108668792132,\"y\":2973.200000000001,\"zoom\":2}"
   },
   {
    "name": "Bauauftrag (Krieger) angenommen",
@@ -118,13 +118,13 @@
   },
   {
    "name": "Oben links (64×56) ist frei für das Hub-Symbol",
-   "ok": true,
-   "info": ""
+   "ok": false,
+   "info": "CANVAS#karte-gl."
   },
   {
    "name": "Touch: Ziehen verschiebt die Karte",
    "ok": true,
-   "info": "{\"x\":4859.414082635663,\"y\":587.573333333333,\"zoom\":1.5}"
+   "info": "{\"x\":5902.108668792128,\"y\":2976.533333333332,\"zoom\":1.5}"
   },
   {
    "name": "Touch: Zwei-Finger-Zoom",

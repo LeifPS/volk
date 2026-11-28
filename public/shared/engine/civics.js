@@ -142,6 +142,7 @@ export const civics = {
       if (!Array.isArray(l)) return 'Ungültige Kartenbelegung.';
       if (l.length > (p[k] || 0)) return `Zu viele Karten in der Kategorie ${k} (Plätze: ${p[k] || 0}).`;
       for (const id of l) {
+        if (typeof id !== 'string') return 'Ungültige Kartenbelegung.';
         const c = POLITIKKARTE[id];
         if (!c) return 'Unbekannte Karte.';
         if (!this.karteFrei(v, id)) return `Die Karte "${c.name}" ist noch nicht freigeschaltet.`;

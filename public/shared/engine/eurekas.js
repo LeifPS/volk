@@ -10,6 +10,8 @@ import { ebeneVon } from '../hex.js';
 
 /** Anteil der Kosten, den eine Eureka erlässt. */
 export const EUREKA_ANTEIL = 0.4;
+/** Raster der regelmäßigen Prüfung (Spielzeit). */
+export const EUREKA_RASTER = 15 * 60e3;
 
 export const eurekas = {
   zaehler(v) { return (v.zaehler ||= { einheiten: {}, siege: 0, raumflug: 0, krieg: 0 }); },
@@ -90,8 +92,23 @@ export const eurekas = {
   },
   bedingungErfuellt(v, b, kx) { const st = this.bedingungStand(v, b, kx); return st.wert >= st.ziel; },
 
+  /**
+   * Festes Raster (alle 15 Spielminuten, als eigenes Ereignis): Dann werden alle Spieler und KI-Völker geprüft. So hängt das
+   * Auslösen nur vom Spielstand ab und nicht davon, wie oft der Server rechnet (Nachrechnen nach Neustart ergibt dasselbe).
+   * Nach Spielerbefehlen wird zusätzlich sofort geprüft (eurekasSicherPruefen in befehl()).
+   */
+  eurekaRasterZeit() {
+    const g = this.z.global;
+    if (g.eureka_um == null) return Math.ceil(this.t / EUREKA_RASTER) * EUREKA_RASTER; // der aktuelle Rasterpunkt zählt mit
+    return Math.floor(g.eureka_um / EUREKA_RASTER) * EUREKA_RASTER + EUREKA_RASTER;
+  },
+  eurekaRaster() {
+    const g = this.z.global;
+    g.eureka_um = this.t; this.markiere('g');
+    for (const v of this.alleVoelker()) if (v.art === 'spieler' || v.art === 'ki') this.eurekaVormerken(v.id);
+    this.eurekasSicherPruefen();
+  },
   eurekasSicherPruefen() {
-    this._eurekaUm = this.t;
     try { this.eurekasPruefen(); } catch (err) { this._eurekaOffen = new Set(); this.fehlerProtokoll('Eurekas: ' + (err && err.stack || err)); }
   },
 

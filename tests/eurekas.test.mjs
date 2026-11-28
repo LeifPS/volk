@@ -92,13 +92,13 @@ test('Ein Gebäude erfüllt eine Eureka: 40 % Teilfortschritt, Meldung, nur einm
   v.zeitalter = Math.max(v.zeitalter || 0, FORSCHUNG[fid].zeitalter - 1);
   stadt.gebaeude[eu.bed.id] = 1;
   s.aendern(v.id);
-  vorspulen(s, MIN);
+  vorspulen(s, 16 * MIN);
   assert.ok(v.eurekas['f:' + fid], `Eureka ${fid} ausgelöst`);
   const anteil = v.forschung.aktiv === fid ? v.forschung.fortschritt : v.forschung.teil[fid];
   assert.ok(Math.abs(anteil - 0.4) < 0.05, 'etwa 40 % geschenkt: ' + anteil);
   assert.ok(v.meldungen.some((m) => m.art === 'eureka'), 'Meldung');
   const vorher = v.forschung.teil?.[fid];
-  s.aendern(v.id); vorspulen(s, MIN);
+  s.aendern(v.id); vorspulen(s, 16 * MIN);
   assert.equal(v.forschung.teil?.[fid], vorher, 'nicht doppelt');
   assert.deepEqual(zustandPruefen(s), []);
 });
@@ -112,7 +112,7 @@ test('Aktive Forschung springt durch eine Eureka sofort um 40 % weiter', () => {
   delete v.eurekas?.['f:' + fid];
   v.forschung.aktiv = fid; v.forschung.fortschritt = 0.1;
   if (eu.bed.art === 'gebaeude') stadt.gebaeude[eu.bed.id] = 1;
-  s.aendern(v.id); vorspulen(s, MIN);
+  s.aendern(v.id); s.eurekasSicherPruefen(); // wie nach einem Spielerbefehl
   assert.ok(v.eurekas['f:' + fid]);
   assert.ok(v.forschung.erforscht[fid] || v.forschung.fortschritt >= 0.5, 'Fortschritt gestiegen');
 });
@@ -130,7 +130,7 @@ test('Zähler: ausgebildete Einheiten, Siege und Kriegserklärungen zählen; Ins
   const ein = Object.entries(EUREKAS_CIVIC).find(([, eu]) => (eu.bed.art === 'staedte' && (eu.bed.anzahl || 1) <= 1) || (eu.bed.art === 'einheiten_ausgebildet' && eu.bed.klasse === 'nahkampf' && (eu.bed.anzahl || 1) <= 1));
   if (ein) {
     const [cid] = ein;
-    s.aendern(v.id); delete v.eurekas['c:' + cid]; s.eurekaVormerken(v.id); vorspulen(s, MIN);
+    s.aendern(v.id); delete v.eurekas['c:' + cid]; s.eurekaVormerken(v.id); vorspulen(s, 16 * MIN);
     if (CIVIC[cid].zeitalter <= 1) assert.ok(v.eurekas['c:' + cid], 'Inspiration ' + cid);
   }
 });

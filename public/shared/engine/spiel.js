@@ -25,6 +25,8 @@ import { beziehungen } from './beziehungen.js';
 import { ZUSTAND_VERSION, migriere } from './migration.js';
 
 const LEER = Object.freeze([]);
+/** Befehlsfelder, die nur Text oder Zahl sein dürfen. */
+const SKALAR_FELDER = ['id', 'typ', 'religion', 'distrikt', 'spez', 'gruender', 'anhaenger', 'verehrung', 'reformer', 'verbesserung', 'modus', 'kategorie', 'stadt', 'einheit', 'an', 'volk', 'ziel', 'feld', 'traeger', 'nr', 'tradition'];
 
 export class SpielFehler extends Error {}
 /** Wirft einen verständlichen Fehler für den Spieler, wenn die Bedingung nicht erfüllt ist. */
@@ -169,11 +171,8 @@ export class Spiel {
         try { e.notbremse?.(); } catch (e2) { /* egal */ }
       }
       if (++n > 500000) { this.fehlerProtokoll('Zu viele Ereignisse'); break; }
-      // Eurekas gebündelt prüfen, spätestens alle 15 Spielminuten (lange Nachholläufe bleiben so zeitlich genau genug)
-      if (this._eurekaOffen?.size && this.t - (this._eurekaUm || 0) >= 15 * 60000) this.eurekasSicherPruefen();
     }
     if (bis > this.t) this.t = bis;
-    this.eurekasSicherPruefen();
     if (this.z.zeit !== this.t) { this.z.zeit = this.t; this.schmutzig.add('g'); }
     return n;
   }
@@ -218,6 +217,7 @@ export class Spiel {
     if (g.jahreszeit_um) k(g.jahreszeit_um, 'jahreszeit', null);
     if (g.religion_um) k(g.religion_um, 'religion', null);
     if (g.diplo_um) k(g.diplo_um, 'diplo', null);
+    k(this.eurekaRasterZeit(), 'eureka', null);
     if (g.ablaeufe && g.ablaeufe.length) { let m = Infinity; for (const a of g.ablaeufe) if (a.t < m) m = a.t; k(m, 'ablauf', null); }
     for (const ev of g.ereignisse || []) k(ev.aktiv ? ev.ende : ev.start, 'naturev', ev);
     if (ba == null) return null;
@@ -249,6 +249,7 @@ export class Spiel {
       case 'jahreszeit': return E('jahreszeit', () => this.jahreszeitWechsel(), () => { g.jahreszeit_um = this.t + STD; });
       case 'religion': return E('religion', () => this.religionTakt(), () => { g.religion_um = this.t + STD; });
       case 'diplo': return E('diplo', () => this.diplomatiePruefung(), () => { g.diplo_um = this.t + STD; });
+      case 'eureka': return E('eureka', () => this.eurekaRaster(), () => { g.eureka_um = this.t; });
       case 'ablauf': return E('ablauf', () => this.ablaufFaellig(), () => { g.ablaeufe = []; });
       case 'naturev': return E('natur' + id, () => this.naturSchritt(id), () => { g.ereignisse = g.ereignisse.filter((y) => y !== x); });
     }
@@ -267,6 +268,9 @@ export class Spiel {
     try {
       this.verarbeite(jetzt());
       pruefe(b && typeof b === 'object' && typeof b.art === 'string', 'Ungültiger Befehl.');
+      // Einfache Felder dürfen nur Text oder Zahl sein (keine Listen/Objekte, die über toString durch Prüfungen rutschen)
+      for (const k of SKALAR_FELDER) if (b[k] != null) pruefe((typeof b[k] === 'string' && b[k].length <= 80) || (typeof b[k] === 'number' && Number.isFinite(b[k])), 'Ungültige Eingabe.');
+      if (b.ids != null) pruefe(Array.isArray(b.ids) && b.ids.every((x) => typeof x === 'string' || typeof x === 'number'), 'Ungültige Eingabe.');
       const v = this.z.voelker[vid];
       pruefe(v, 'Unbekanntes Volk.');
       if (v.art === 'spieler') { v.letzte_aktivitaet = this.t; this.markiere('v' + vid); }
@@ -274,6 +278,7 @@ export class Spiel {
       pruefe(typeof h === 'function' && BEFEHLE.has(b.art), 'Unbekannter Befehl: ' + b.art);
       const erg = h.call(this, v, b) || {};
       this.verarbeite(this.t);
+      this.eurekasSicherPruefen(); // nach Befehlen sofort (der Befehl wird gleich gesichert, das bleibt deterministisch)
       return { ok: true, ...erg };
     } catch (e) {
       if (e instanceof SpielFehler) return { ok: false, fehler: e.message };
