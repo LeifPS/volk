@@ -7,7 +7,7 @@
 // zeitalter und kosten ergeben sich aus der Spalte (siehe CIVIC_SPALTEN_ZEITALTER und CIVIC_KOSTEN_JE_SPALTE).
 
 /** Erste Spalte jedes Zeitalters (Antike 0-3, Klassik 4-7, Mittelalter 8-11, Renaissance 12-15, Industrie 16-19, Moderne 20-23,
- *  Atomzeit 24-27, KI-Zeitalter 28-30, Fusionszeitalter 31-33, Weltraumzeitalter 34-36, Sternenzeitalter 37-39). */
+ *  Atomzeit 24-27, KI-Zeitalter 28-30, Plasmazeitalter 31-33, Weltraumzeitalter 34-36, Interstellares Zeitalter 37-39). */
 export const CIVIC_SPALTEN_ZEITALTER = [0, 4, 8, 12, 16, 20, 24, 28, 31, 34, 37];
 
 /** Kosten in Kulturpunkten je Spalte (Länge 40). */
@@ -23,9 +23,9 @@ export const CIVIC_KOSTEN_JE_SPALTE = [
   1650, 1850, 2060, 2280, // Moderne
   2900, 3050, 3200, 3400, // Atomzeit
   3650, 3950, 4300, // KI-Zeitalter
-  4700, 5100, 5550, // Fusionszeitalter
+  4700, 5100, 5550, // Plasmazeitalter
   6000, 6500, 7000, // Weltraumzeitalter
-  8400, 9000, 9800, // Sternenzeitalter
+  8400, 9000, 9800, // Interstellares Zeitalter
 ];
 
 const ROH = [
@@ -171,7 +171,7 @@ const ROH = [
   ['vernetzte_staedte', 'Vernetzte Städte', 30, ['algorithmische_verwaltung', 'offenes_wissen'], ['k:intelligente_netze'], 'Straßen, Leitungen und Häuser sprechen miteinander und sparen Energie.'],
   ['maschinenethik', 'Maschinenethik', 30, ['offenes_wissen', 'cyberabwehr'], ['k:ki_vermittler'], 'Klare Regeln legen fest, was denkende Maschinen tun dürfen.'],
 
-  // ======================= FUSIONSZEITALTER (Spalten 31-33) =======================
+  // ======================= PLASMAZEITALTER (Spalten 31-33) =======================
   // Spalte 31
   ['energieteilung', 'Energieteilung', 31, ['vernetzte_staedte', 'grundeinkommen'], ['k:energieallmende'], 'Grenzenlose Energie aus der Fusion gehört allen Bürgern gemeinsam.'],
   ['planetare_verantwortung', 'Planetare Verantwortung', 31, ['maschinenethik', 'grundeinkommen'], ['b:nahrung_prozent=4', 'b:zufriedenheit=1'], 'Das Volk sieht sich als Hüter des ganzen Planeten.'],
@@ -198,7 +198,7 @@ const ROH = [
   ['raumbuergerschaft', 'Raumbürgerschaft', 36, ['mondvertraege', 'schwerelose_kunst'], ['b:zufriedenheit=1', 'b:einfluss_prozent=5'], 'Wer im All geboren wird, ist trotzdem Bürger mit allen Rechten.'],
   ['orbitaler_wachdienst', 'Orbitaler Wachdienst', 36, ['raumflottendoktrin', 'megastrukturen'], ['b:sicht=1', 'b:stadt_staerke=4'], 'Wachstationen im Orbit behalten jeden Winkel der Welt im Blick.'],
 
-  // ======================= STERNENZEITALTER (Spalten 37-39) =======================
+  // ======================= INTERSTELLARES ZEITALTER (Spalten 37-39) =======================
   // Spalte 37
   ['sternenbund', 'Sternenbund', 37, ['raumbuergerschaft', 'kolonialrecht'], ['k:sternenbundvertrag'], 'Welten unter vielen Sonnen schließen einen Bund für immer.'],
   ['generationenethik', 'Generationenethik', 37, ['raumbuergerschaft', 'megastrukturen'], ['b:zufriedenheit=1', 'b:nahrung_prozent=5'], 'Wer Schiffe für Jahrhunderte baut, denkt an die Enkel der Enkel.'],

@@ -20,7 +20,7 @@ const KI = {
   metall: '#c4ccd6', metallD: '#8a96a4', dunkel: '#28304a', solar: '#22346a', solarH: '#4a6ac8',
   gruen: '#4fb84a', gruenH: '#7ad86a', gruenD: '#2f7f34', led: '#e05ae0', ledH: '#ff9af0',
 };
-/** Fusionszeitalter: weiße Kuppeln, orange Lichtbänder, Plasmaglühen. */
+/** Plasmazeitalter: weiße Kuppeln, orange Lichtbänder, Plasmaglühen. */
 const FU = {
   akzent: '#f2a33a', akzentH: '#ffd27a', akzentD: '#c07418', kern: '#fff4c8',
   weiss: '#f4f2ee', weissD: '#ccd0d8', weissDD: '#9aa0ac', dunkel: '#3c404c', glas: '#9ad0e8', glasD: '#5a8ab0',
@@ -30,7 +30,7 @@ const WR = {
   akzent: '#8e7cc3', akzentH: '#c2b4f0', akzentD: '#5e4e94', glow: '#d8ccff',
   rumpf: '#e2e0ea', rumpfD: '#a8a4b8', dunkel: '#3a3450', dunkelH: '#5a5274', glas: '#9ab0e8', glasD: '#5a68a8',
 };
-/** Sternenzeitalter: Kristall in Weiß- und Eisblau, Leuchtcyan, Schwebeglühen. */
+/** Interstellares Zeitalter: Kristall in Weiß- und Eisblau, Leuchtcyan, Schwebeglühen. */
 const ST = {
   kristall: '#e6eef7', kristallM: '#b8d0ea', kristallD: '#7e9cc4', kristallDD: '#4e6890',
   glow: '#8ff0ff', glowH: '#e0fcff', glowD: '#3ab8d8', fuss: '#5a6a8a', fussD: '#3a4664', violett: '#b08aff',
@@ -364,7 +364,7 @@ g('drohnenhafen', (p) => {
   p.rect(29, 21, 2, 5, KI.rahmen); p.px(29, 21, KI.akzentH);
 });
 
-// ===================== Fusionszeitalter =====================
+// ===================== Plasmazeitalter =====================
 g('fusionsreaktor', (p) => {
   boden(p, 1, 28, 30, FU.weissDD);
   // Nebengebäude mit Lichtband
@@ -633,7 +633,7 @@ g('biokuppel', (p) => {
   p.rect(13, 23, 5, 5, WR.rumpf); p.rect(14, 24, 3, 4, WR.dunkel); p.px(15, 24, WR.glow);
 });
 
-// ===================== Sternenzeitalter =====================
+// ===================== Interstellares Zeitalter =====================
 /** Kristallsockel (Plattform mit Leuchtkante) als Bodenlinie der Sternengebäude. */
 function kristallsockel(p, x, w, y = 27) {
   p.rect(x, y, w, 3, ST.fuss); p.rect(x, y, w, 1, ST.kristallM); p.rect(x, y + 2, w, 1, ST.fussD);

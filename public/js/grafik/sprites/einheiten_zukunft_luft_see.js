@@ -200,7 +200,7 @@ einheit('unterwasserdrohne', (p) => {
   p.px(17, 28, KI_SENSOR).px(23, 28, KI_SENSOR);
 });
 
-// ================================================================ FUSIONSZEITALTER
+// ================================================================ PLASMAZEITALTER
 
 /** Leuchtendes Heckbecken: glühende Düse am Heck (x = Heckkante) und orange Kielwasser-Spur im Wasser. */
 function heckglut(p, x, y = 25) {
@@ -447,7 +447,7 @@ einheit('raumsonde', (p) => {
   schatten(p, 16, 6);
 });
 
-// ================================================================ STERNENZEITALTER
+// ================================================================ INTERSTELLARES ZEITALTER
 
 /** Kristallkörper: obere Facette hell, untere Hellblau, entlang der Mittellinie ym von hinten nach vorn. */
 function kristall(p, hinten, vorn, ym, hoch, tief, f = ST) {

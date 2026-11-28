@@ -19,7 +19,7 @@ const KI = {
   weiss: '#e3e8ee', grau: '#aab4c0', grauD: '#717c8a', carbon: '#2d333b', carbonH: '#4a535e',
   glas: '#6cc8f4', glasD: '#3a86bf', glasH: '#d6f3ff', blau: '#5b8cff', licht: '#9fdcff',
 };
-/** Fusionszeitalter: Weiß, warmes Creme, orange Leuchtbänder, Plasma. */
+/** Plasmazeitalter: Weiß, warmes Creme, orange Leuchtbänder, Plasma. */
 const FU = {
   weiss: '#f6f2ea', creme: '#d8d0c0', grauD: '#8c8374', dunkel: '#3a342e',
   orange: '#f2a33a', glut: '#ffd27a', kern: '#fff5d6', rot: '#e2682a',
@@ -29,7 +29,7 @@ const WR = {
   anzug: '#efecf5', anzugD: '#bdb6cc', anzugDD: '#857c98', violett: '#8e7cc3', violettD: '#5f5091', violettH: '#bfb0ee',
   visier: '#e6b545', visierD: '#a67a22', visierH: '#fff1b8', metall: '#8f90a0', metallD: '#5c5d6c', gitter: '#3e3d4a',
 };
-/** Sternenzeitalter: kristallines Weiß, Eisblau, Violett, Antimaterie-Leuchten. */
+/** Interstellares Zeitalter: kristallines Weiß, Eisblau, Violett, Antimaterie-Leuchten. */
 const ST = {
   kristall: '#eef4fb', eis: '#bcd6f2', eisD: '#7f9ccc', tief: '#463c78', tiefD: '#2c2552',
   violett: '#a374e6', violettH: '#d6bcff', kern: '#ffffff', cyan: '#a6f2ff', cyanD: '#5cc4e0',
@@ -367,7 +367,7 @@ einheit('lieferdrohnen', (p) => {
   p.px(12, 7, KI.licht).px(14, 9, KI.licht).px(19, 12, KI.licht); // Flugbahn
 });
 
-// ================================================================ Fusionszeitalter
+// ================================================================ Plasmazeitalter
 
 // Plasmagrenadier: schwere weiße Rüstung, orange Leuchtbänder, Plasmawerfer mit glühender Kammer.
 einheit('plasmagrenadier', (p) => {
@@ -621,7 +621,7 @@ einheit('kolonist', (p) => {
   p.px(4, 1, WR.violettH);
 });
 
-// ================================================================ Sternenzeitalter
+// ================================================================ Interstellares Zeitalter
 
 // Nanoschwarm: schimmernde, formwandelnde Gestalt aus Teilchen mit Kristallklinge.
 einheit('nanoschwarm', (p) => {

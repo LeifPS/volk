@@ -497,7 +497,7 @@ def('oelplattform', (p) => {
   });
   obj(p, (q) => { q.px(45, 6, '#ffde7a').rect(44, 7, 3, 2, '#f39c12').px(45, 8, '#ffde7a').px(46, 5, '#f39c12'); });
 });
-// Fusionszeitalter: Anlage, die Deuterium aus dem Meerwasser gewinnt
+// Plasmazeitalter: Anlage, die Deuterium aus dem Meerwasser gewinnt
 def('deuteriumfabrik', (p) => {
   wellen(p, [[2, 28, 9], [36, 29, 10], [18, 30, 8]]);
   obj(p, (q) => {
