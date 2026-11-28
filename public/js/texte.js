@@ -281,6 +281,10 @@ T.lexikon = {
     tarnung: 'Getarnt: nur von Nachbarfeldern aus sichtbar.', abfangen: 'Fängt feindliche Bomber ab.', heilen: 'Benachbarte Einheiten heilen schneller.',
     einmalig: 'Wird beim Angriff verbraucht.', flaechenschaden: 'Schaden im Umkreis von 2 Feldern.', belagerung: 'Stark gegen Städte, schwach im offenen Feld.',
     kein_gegenschaden: 'Greift aus der Ferne an und nimmt dabei keinen Schaden.', tiefsee: 'Darf auf die Tiefsee.', gelaende_ignorieren: 'Jedes Feld kostet nur 1 Bewegung.',
+    raumschiff: 'Fliegt im All (zweite Karte).', raumtauglich: 'Kann über einen Raumhafen ins All starten und auf der Erde landen.',
+    missionieren: 'Verbreitet die eigene Religion in einer Stadt (mehrere Ladungen).', glaubenskampf: 'Kann fremde Glaubenseinheiten im Glaubenskampf besiegen.', inquisition: 'Vertreibt fremde Religionen aus einer eigenen Stadt.',
+    gesandtschaft: 'Richtet in einer fremden Stadt eine Botschaft ein und reist auch ohne offene Grenzen.',
+    spionage: 'Reist verdeckt in Städte: Horchposten, Missionen und Gegenspionage. Für andere unsichtbar.',
   },
   wirkungText: {
     nahrung: (v) => `+${v} Nahrung`, produktion: (v) => `+${v} Produktion`, gold: (v) => `+${v} Gold`, wissenschaft: (v) => `+${v} Wissenschaft`,

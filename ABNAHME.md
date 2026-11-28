@@ -1,6 +1,6 @@
 # Abnahme: Ausbau "Volk 3" (ehrlich)
 
-Stand: Branch `volk3-ausbau` (17 Commits über `main`), direkt im Repo LeifPS/volk statt in einem neuen Repo `volk3` (auf Wunsch). Alle Zahlen unten sind tatsächlich gelaufen (macOS, Node 24, Chromium über Playwright, `wrangler dev` lokal). **Noch nicht auf `main` und damit noch nicht live.**
+Stand: `main` (live seit 2026-11-28), zuletzt ergänzt um Spionage, Korps und Armeen, ein neues Religionssymbol und umbenannte Zeitalter (siehe Stufe 15). Direkt im Repo LeifPS/volk statt in einem neuen Repo `volk3` (auf Wunsch). Alle Zahlen unten sind tatsächlich gelaufen (macOS, Node 24, Chromium über Playwright, `wrangler dev` lokal).
 
 ## Was fertig ist
 | Stufe | Inhalt |
@@ -19,6 +19,7 @@ Stand: Branch `volk3-ausbau` (17 Commits über `main`), direkt im Repo LeifPS/vo
 | 12 | Grafik-Politur: Handy-Leiste, Farbwelten je Zeitalter, optionaler WebGL-Shader mit Selbstabschaltung |
 | 13 | Engine ~40 % schneller, Schreiblast -70 %, Balance (Kulturbaum, Endzeitalter) |
 | 14 | Lexikon, Hilfe, README ("Wo liegt was"), diese Abnahme |
+| 15 | Nachtrag: Spionage (Spion, verdeckte Reise, Horchposten, Gegenspionage, Gold abzweigen, Forschungspläne stehlen, Industrie sabotieren, Unruhe stiften, Ränge, KI, Fenster F9), Korps und Armeen (Flotte, Armada, Banner mit mehreren Figuren und Winkeln, KI), neues Religionssymbol, Plasmazeitalter und Interstellares Zeitalter |
 
 Einzelheiten und alle Abweichungen: `ENTSCHEIDUNGEN.md`; Stufen: `FORTSCHRITT.md`.
 
@@ -29,6 +30,13 @@ Einzelheiten und alle Abweichungen: `ENTSCHEIDUNGEN.md`; Stufen: `FORTSCHRITT.md
 - **Browser** (`npm run browsertest` gegen `wrangler dev`): 27 von 27 (Registrierung bis Stadt, alle Fenster, Zeitsprung mit Deltas, Bewegung, Kampfvorschau, keine Konsolenfehler, Hub-iframe, Touch). Ein Lauf unter voller Rechnerlast brach am Zeitlimit der Registrierung ab, ohne Last lief alles durch.
 - **Sichtprüfung per Screenshot** (Demo, 1600×900, 1300×800 und 390×844): Banner, Animationen, Kampfeffekte, Shader an/aus, Handy-Leiste, Forschungs- und Kulturbaum mit Eurekas, Diplomatie mit Beziehung, Lexikon, Hilfe.
 - **Unabhängiges Review** des ganzen Branches durch einen separaten Prüf-Agenten: 4 Befunde (einer schwer: Sichern bei Hibernation), alle behoben und mit Regressionstests abgesichert (siehe ENTSCHEIDUNGEN, letzter Abschnitt).
+
+## Stufe 15 (Spionage, Korps und Armeen): getestet am 2026-11-29
+- **Schnelle Tests** (`npm test` ohne Mehrspieler und Balance): 161 von 161, darunter neu `tests/spionage.test.mjs` (10) und `tests/korps.test.mjs` (7) sowie ein Altstand-Test in `tests/migration.test.mjs` (Kapazität und Verbände ergeben sich ohne Migrationsschritt).
+- **Balance-Simulation:** bestanden. **Mehrspieler-Simulation** (4 Bots, 14 Tage, KI mit Spionen und Verbänden): bestanden, 10 549 Alarme/Tag, 16 914 geschriebene Zeilen/Tag, 177 Zeilen gesamt (vorher 10 820 / 17 013 / 179).
+- **Browser:** 27 von 27; dazu `tools/sichtpruefung-spionage.mjs` (Korps-Banner, Spion auf der Karte, Zielwahl, Horchposten, Stadtmarken, Spionagefenster, Kulturbaum) ohne Konsolenfehler. Diese Prüfung fand einen echten Fehler im Zielwahl-Fenster, der behoben ist.
+- **KI-Simulation** (5 KI-Völker, 4 Tage): rund 3 Missionen je KI und Tag, rund 9 Verbände je KI, keine Fehler.
+- **Nicht getestet:** Spionage zwischen zwei echten Spielern von Hand; das Gleichgewicht der Missionen (Goldmenge, Chancen) ist geschätzt und sollte im Spiel beobachtet werden.
 
 ## Gemessene Zahlen
 - **Dauer je Zeitalter** (Balance-Bot, `node tools/balance-sim.mjs 70`): Antike 0,3 · Klassik 0,5 · Mittelalter 1,2 · Renaissance 1,3 · Industrie 1,5 · Moderne 3,5 · Atomzeit 3,0 · KI 3,3 · Fusion 7,0 · Weltraum 5,5 · Sterne 8,0 Tage. Ganzer Baum nach 35 Tagen, die vier neuen Zeitalter zusammen knapp 24 Tage (Ziel 3 bis 5 Wochen). Ein normaler Spieler braucht länger als der Bot.
