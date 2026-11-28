@@ -1,5 +1,5 @@
 {
- "zeit": "2026-11-28T17:26:47.412Z",
+ "zeit": "2026-11-28T18:25:43.443Z",
  "ergebnisse": [
   {
    "name": "Startseite lädt (Anmeldemaske)",
@@ -118,8 +118,8 @@
   },
   {
    "name": "Oben links (64×56) ist frei für das Hub-Symbol",
-   "ok": false,
-   "info": "CANVAS#karte-gl."
+   "ok": true,
+   "info": ""
   },
   {
    "name": "Touch: Ziehen verschiebt die Karte",
