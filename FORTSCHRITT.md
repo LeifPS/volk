@@ -22,7 +22,7 @@ Kernregel: Die Live-Welt muss nach jedem Schritt weiterlaufen (Migration, Karte 
 | 11b | Handel und Diplomatie (Beziehungswert, Handelsabkommen, Embargo, Gesandter und Botschaften, KI-Reaktionen, Migration 5→6). Die übrigen Tiefensysteme aus 5b entfallen auf Wunsch von Leif | fertig |
 | 12 | Grafik-Politur (Handy-Leiste, Farbwelten je Zeitalter, WebGL-Nachbearbeitung mit Rückfall, Sprite-Cache begrenzt, Leistungsmessung) | fertig |
 | 13 | Balancing und Last (Engine ~40 % schneller, Schreiblast -70 %, Kulturbaum früh billiger, neue Zeitalter etwas langsamer) | fertig |
-| 14 | Doku (README \"Wo liegt was\", Lexikon, Hilfe, ABNAHME mit Bericht, unabhängiges Review mit Korrekturen) | fertig |
+| 14 | Doku (README "Wo liegt was", Lexikon, Hilfe, ABNAHME mit Bericht, unabhängiges Review mit Korrekturen) | fertig |
 
 ## Hinweise für die nächsten Stufen
 - Jede Änderung am Spielzustand braucht einen Schritt in `migration.js` (ZUSTAND_VERSION erhöhen) und einen Test in `tests/migration.test.mjs`.
