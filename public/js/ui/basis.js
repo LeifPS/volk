@@ -73,12 +73,26 @@ export function frageJaNein(titel, text, jaText = T.ja, neinText = T.abbrechen) 
 }
 
 // ---------- Toasts ----------
+/**
+ * Rechte Spalte stapeln: Kulturanzeige unter der Forschungsanzeige, Meldungen darunter. Die Höhen hängen vom Inhalt ab
+ * (z. B. Eureka-Zeile) und vom Bildschirm; feste Abstände im CSS haben sich überlappt.
+ */
+export function rechtsStapeln() {
+  const sichtbar = (e) => e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0;
+  const fo = document.getElementById('forschungsanzeige'), ku = document.getElementById('kulturanzeige'), le = document.getElementById('meldungsleiste');
+  let unten = 0;
+  if (sichtbar(fo)) unten = fo.getBoundingClientRect().bottom;
+  if (ku) { ku.style.top = unten ? Math.round(unten + 6) + 'px' : ''; if (sichtbar(ku)) unten = ku.getBoundingClientRect().bottom; }
+  if (le && unten) { le.style.top = Math.round(unten + 6) + 'px'; le.style.maxHeight = Math.max(80, window.innerHeight - unten - (window.innerHeight > 600 ? 220 : 10)) + 'px'; }
+}
+
 export function toast(text, art = 'info', o = {}) {
   const leiste = document.getElementById('meldungsleiste');
   if (!leiste) return;
   const t = el('div.toast.pix.' + art, o.symbol ? symbol('ui', o.symbol) : null, el('span', { text }));
   if (o.onclick) t.addEventListener('click', o.onclick);
   else t.addEventListener('click', () => t.remove());
+  rechtsStapeln();
   leiste.prepend(t);
   while (leiste.children.length > 6) leiste.lastChild.remove();
   setTimeout(() => t.remove(), o.dauer || (art === 'fehler' || art === 'warnung' ? 9000 : 6000));

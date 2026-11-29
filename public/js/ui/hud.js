@@ -1,5 +1,5 @@
 // Spielansicht: Ressourcenleiste, Forschungsanzeige, Auswahlpanel, Aktionsleiste, Minikarte, Meldungen, "Nächste Aktion".
-import { el, symbol, toast, fehler, zahl, vorzeichen, dauerText, uhrzeit, balken, fenster, frageJaNein, tip, alleFensterZu } from './basis.js';
+import { el, symbol, toast, fehler, zahl, vorzeichen, dauerText, uhrzeit, balken, fenster, frageJaNein, tip, alleFensterZu, rechtsStapeln } from './basis.js';
 import { T } from '../texte.js';
 import { Z, an, du, volk, einheit, stadt, feldInfo, eigeneEinheiten, eigeneStaedte, aktuellesFeld, aktuelleHp, aktuellesGold, aktuellesLager, forschungsFortschritt, serverJetzt, stadtAuf, einheitenAuf, besitzerVon, erkundet } from '../kern/zustand.js';
 import { befehl, frage } from '../kern/netz.js';
@@ -55,6 +55,8 @@ export function aufbauen() {
   beiEbenenwechsel(() => { minikarteZeichnen(); ebenenKnopfZeichnen(); });
   naechsteEl = el('button#naechste.knopf.gold', { onclick: naechsteAktion, tip: T.naechsteTip }, symbol('ui', 'pfeil_rechts'), T.naechste);
   document.body.append(leiste, forschungsEl, kulturEl, auswahlEl, aktionenEl, miniEl, naechsteEl, el('div#meldungsleiste'));
+  if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => rechtsStapeln()); ro.observe(forschungsEl); ro.observe(kulturEl); }
+  window.addEventListener('resize', () => rechtsStapeln());
   minikarteEingabe();
   an('aenderung', (x) => { aktualisieren(); if (!x.gruppen || x.gruppen.has('nebel') || x.gruppen.has('felder') || x.gruppen.has('staedte') || x.voll) minikarteZeichnen(); });
   an('meldungen', (l) => { for (const m of l) { toast(m.text, m.art === 'warnung' || m.art === 'krieg' ? 'warnung' : m.art === 'eureka' ? 'erfolg' : 'info', { onclick: m.feld != null ? () => springe(m.feld) : null }); if (m.art !== 'zeitalter') ton(m.art === 'forschung' || m.art === 'eureka' ? 'forschung' : m.art === 'bau' ? 'bau' : m.art === 'kampf' || m.art === 'krieg' ? 'warnung' : m.art === 'stadt' ? 'gruendung' : 'meldung'); } });

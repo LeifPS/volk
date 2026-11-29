@@ -74,7 +74,7 @@ export function baueDemo(zeitalter = 3, start = Date.now()) {
   if (zeitalter >= 1) {
     if (!haupt.distrikte?.heiligtum) { const f = s.distriktPlatzAutomatisch(haupt, 'heiligtum', false); if (f != null) s.distriktSetzen(haupt, 'heiligtum', f); }
     v.glaube = 2000; v.pantheon = 'erntegoettin';
-    s.befehl_religion_gruenden(v, { stadt: haupt.id, religion: 'sonnenweg', gruender: 'pilgerfahrt', anhaenger: 'chorgesang' });
+    if (haupt.distrikte?.heiligtum?.feld != null) s.befehl_religion_gruenden(v, { stadt: haupt.id, religion: 'sonnenweg', gruender: 'pilgerfahrt', anhaenger: 'chorgesang' }); // kein Platz für ein Heiligtum: Demo ohne Religion
     staedte.forEach((st, k) => { if (st !== haupt && k % 2 === 1) st.glauben = { sonnenweg: 0.6, quellenlehre: 0.2 }; });
     v.glaube = 340;
   }

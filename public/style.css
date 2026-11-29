@@ -69,7 +69,7 @@ h1 { font-size: 24px; } h2 { font-size: 18px; color: var(--akzent); } h3 { font-
 #ebenenknopf.versteckt { display: none; }
 #linsenknopf { position: absolute; right: calc(100% + 6px); bottom: 46px; min-width: 38px; min-height: 38px; }
 #naechste { position: fixed; right: calc(6px + var(--sicher-rechts)); bottom: calc(160px + var(--sicher-unten)); z-index: 18; }
-#meldungsleiste { position: fixed; right: calc(6px + var(--sicher-rechts)); top: calc(120px + var(--sicher-oben)); width: 300px; z-index: 17; display: flex; flex-direction: column; gap: 4px; pointer-events: none; max-height: calc(100vh - 340px); overflow: hidden; }
+#meldungsleiste { position: fixed; right: calc(6px + var(--sicher-rechts)); top: calc(120px + var(--sicher-oben)); width: 300px; z-index: 19; display: flex; flex-direction: column; gap: 4px; pointer-events: none; max-height: calc(100vh - 340px); overflow: hidden; }
 .toast { pointer-events: auto; padding: 6px 8px; font-size: 14px; cursor: pointer; animation: rein .25s ease-out; display: flex; gap: 6px; align-items: flex-start; }
 .toast.warnung { border-color: #6a1f12; background: #3b2420; } .toast.fehler { background: #4a1f1a; }
 .toast.erfolg { background: #233b26; }
