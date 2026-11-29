@@ -7,6 +7,7 @@ import { EINHEIT, EINHEITEN, GEB, GEBAEUDE, FORSCHUNGEN, FORSCHUNG, BARBARENLAGE
 import { STD, MIN, TAG, KAMPF, WIRTSCHAFT_TEMPO, BARBAREN, EP } from '../regeln.js';
 import { bereichVon, istMilitaer, schichtVon } from './einheiten.js';
 import { SpielFehler } from './spiel.js';
+import { stadtstaatGrenze } from './migration.js';
 
 const KI_MAX_ZEITALTER = 5;
 const KI_MAX_STAEDTE = { haendler: 4, forscher: 3, bauer: 5, krieger: 4, seefahrer: 4 };
@@ -48,7 +49,8 @@ export const akteure = {
 
   kiForschung(v) {
     if (v.forschung.aktiv) return;
-    const max = v.ki.maxZeitalter ?? (v.art === 'stadtstaat' ? 4 : KI_MAX_ZEITALTER);
+    // Stadtstaaten sind nie weiter als der stärkste Spieler (höchstens Zeitalter 4)
+    const max = v.ki.maxZeitalter ?? (v.art === 'stadtstaat' ? stadtstaatGrenze(this.z) : KI_MAX_ZEITALTER);
     const kand = FORSCHUNGEN.filter((f) => !f.wiederholbar && f.zeitalter <= max && this.forschungMoeglich(v, f.id));
     if (!kand.length) return;
     kand.sort((a, b) => a.dauer - b.dauer || a.spalte - b.spalte || (a.id < b.id ? -1 : 1));

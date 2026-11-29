@@ -5,11 +5,11 @@ export const uhr = simulierteUhr(Date.UTC(2026, 0, 5, 12));
 const { Spiel, leererZustand } = await import('../public/shared/engine/spiel.js');
 export { Spiel, leererZustand };
 
-/** Neue Welt mit initialisierten Akteuren. */
-export function neueWelt() {
+/** Neue Welt mit initialisierten Akteuren (mit KI-Völkern, damit die KI-Logik weiter getestet wird; o.kiVoelker: false wie live). */
+export function neueWelt(o = {}) {
   const s = new Spiel(leererZustand(uhr.jetzt()));
   s.t = uhr.jetzt();
-  s.weltInitialisieren();
+  s.weltInitialisieren({ kiVoelker: o.kiVoelker !== false });
   return s;
 }
 let farbNr = 0;

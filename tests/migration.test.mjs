@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { uhr, STD, speicherAttrappe, socketAttrappe } from './hilfen.mjs';
+import { uhr, STD, speicherAttrappe, socketAttrappe, neueWelt } from './hilfen.mjs';
 import { WeltServer } from '../src/server.js';
 import { ZUSTAND_VERSION, migriere } from '../public/shared/engine/migration.js';
 import { zustandPruefen } from '../public/shared/engine/pruefung.js';
@@ -36,6 +36,7 @@ test('Altstand: wird geladen und auf die aktuelle Version migriert, ohne Inhalte
   assert.deepEqual(zustandPruefen(s), []);
   // Völker, Städte, Einheiten bleiben vollständig erhalten
   for (const v of altVoelker) {
+    if (v.art === 'ki') { assert.ok(!s.z.voelker[v.id], 'KI-Volk ist weg: ' + v.name); continue; }
     const n = s.z.voelker[v.id];
     assert.ok(n, 'Volk fehlt: ' + v.name);
     assert.equal(n.name, v.name);
@@ -46,10 +47,13 @@ test('Altstand: wird geladen und auf die aktuelle Version migriert, ohne Inhalte
   for (const st of altStaedte) {
     const n = s.z.staedte[st.id];
     assert.ok(n, 'Stadt fehlt: ' + st.name);
-    assert.equal(n.feld, st.feld); assert.equal(n.volk, st.volk); assert.equal(n.bev, st.bev);
+    assert.equal(n.feld, st.feld); assert.equal(n.bev, st.bev);
+    if (altVoelker.find((v) => v.id === st.volk)?.art === 'ki') assert.equal(s.z.voelker[n.volk]?.art, 'stadtstaat', st.name + ': KI-Stadt wird Stadtstaat');
+    else assert.equal(n.volk, st.volk);
     assert.deepEqual([...n.gebiet].sort(), [...st.gebiet].sort(), st.name + ': Gebiet verändert');
   }
-  assert.equal(Object.keys(s.z.einheiten).length, altEinheiten.length);
+  const kiIds = new Set(altVoelker.filter((v) => v.art === 'ki').map((v) => v.id));
+  assert.equal(Object.keys(s.z.einheiten).length, altEinheiten.filter((e) => !kiIds.has(e.volk)).length);
   // Konten bleiben
   assert.equal(Object.keys(srv.konten.konten).length, 4);
 });
@@ -191,4 +195,29 @@ test('Spionage und Korps mit dem echten Altstand: Kapazität und Verbände ergeb
   uhr.vorspulen(24 * STD); s.verarbeite(uhr.jetzt());
   assert.deepEqual(s.z.global.fehler || [], []);
   assert.deepEqual(zustandPruefen(s), []);
+});
+
+test('Altstand 6 -> 7: keine KI-Völker mehr, ihre Städte sind Stadtstaaten, nie weiter als der stärkste Spieler', () => {
+  const { srv } = altServer();
+  const s = srv.spiel;
+  assert.equal(s.alleVoelker().filter((v) => v.art === 'ki').length, 0);
+  const kiStaedte = altStaedte.filter((st) => altVoelker.find((v) => v.id === st.volk)?.art === 'ki');
+  assert.ok(kiStaedte.length > 0);
+  const maxSpieler = Math.max(...s.alleVoelker().filter((v) => v.art === 'spieler').map((v) => v.zeitalter || 0));
+  for (const st of kiStaedte) {
+    const ss = s.z.voelker[s.z.staedte[st.id].volk];
+    assert.equal(ss.art, 'stadtstaat');
+    assert.ok(ss.vorlage, 'Stadtstaat hat einen Bonus');
+    assert.ok(ss.zeitalter <= Math.min(4, maxSpieler));
+    assert.ok(!s.z.staedte[st.id].gebaeude.palast, 'kein Palast im Stadtstaat');
+  }
+  for (const e of s.alleEinheiten()) assert.ok(s.z.voelker[e.volk], 'Einheit ohne Volk');
+  for (const k of Object.keys(s.z.diplomatie)) for (const id of k.split('|')) assert.ok(s.z.voelker[id], 'Diplomatie mit gelöschtem Volk');
+  assert.deepEqual(zustandPruefen(s), []);
+});
+
+test('Neue Welt hat keine KI-Völker, nur Stadtstaaten', () => {
+  const s = neueWelt({ kiVoelker: false });
+  assert.equal(s.alleVoelker().filter((v) => v.art === 'ki').length, 0);
+  assert.ok(s.alleVoelker().filter((v) => v.art === 'stadtstaat').length > 0);
 });

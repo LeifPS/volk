@@ -4,6 +4,9 @@
 import { FORSCHUNG } from '../daten/index.js';
 import { DISTRIKT_VON_GEBAEUDE } from '../daten/distrikte.js';
 import { CIVICS } from '../daten/civics.js';
+import { GEBAEUDE } from '../daten/gebaeude.js';
+import { STADTSTAATEN } from '../daten/akteure.js';
+import { farbAbstand } from '../namen.js';
 
 // Regeln:
 //  - Ein Schritt darf nur Daten umformen oder ergänzen, nie die Erdkarte ändern (die Karte wird nicht gespeichert).
@@ -12,7 +15,7 @@ import { CIVICS } from '../daten/civics.js';
 //  - Jeder Schritt hat einen Test mit dem echten Altstand (tests/daten/altstand-v1.json) in tests/migration.test.mjs.
 
 /** Aktuelle Version des Spielzustands. */
-export const ZUSTAND_VERSION = 6;
+export const ZUSTAND_VERSION = 7;
 
 /** Schritte: SCHRITTE[n] hebt einen Zustand von Version n auf n + 1. */
 export const SCHRITTE = {
@@ -133,7 +136,90 @@ export const SCHRITTE = {
     }
     for (const [k, n] of Object.entries(routen)) if (!z.diplomatie[k]) { const [a, b] = k.split('|').map(Number); if (gross.has(a) && gross.has(b)) z.diplomatie[k] = { krieg: false, beziehung: Math.min(24, n * 8) }; }
   },
+
+  /**
+   * 6 -> 7 (keine KI-Völker mehr, nur noch Stadtstaaten): Jede Stadt eines KI-Volks wird ein eigener Stadtstaat
+   * (Name der Stadt, Bonus reihum aus STADTSTAATEN). Stadtstaaten dürfen nie weiter sein als der stärkste Spieler:
+   * Forschung, Zeitalter und Gebäude über dessen Zeitalter fallen weg (höchstens Zeitalter 4 wie alle Stadtstaaten).
+   * Einheiten, Verträge, Angebote und Feindschaften der KI-Völker verschwinden; Kontakte gehen auf die neuen Stadtstaaten über.
+   */
+  6(z, spiel) {
+    if (!spiel) return;
+    const kis = Object.values(z.voelker).filter((v) => v.art === 'ki');
+    if (!kis.length) return;
+    const grenze = stadtstaatGrenze(z);
+    const neuVon = {}; // KI-ID -> Liste neuer Stadtstaat-IDs
+    let nr = 0;
+    const farbe = (wunsch) => {
+      const kand = [wunsch, ...Array.from({ length: 72 }, (_, i) => hsl((i * 47) % 360, i % 2 ? 0.75 : 0.55, i % 3 ? 0.5 : 0.38))];
+      const frei = kand.find((f) => !spiel.farbeFehler(f));
+      if (frei) return frei;
+      // Bei vielen Völkern reicht der Mindestabstand nicht mehr für alle: dann die Farbe mit dem größten Abstand zu allen anderen
+      const andere = Object.values(z.voelker).filter((v) => v.art !== 'tiere' && v.farbe).map((v) => v.farbe.toLowerCase());
+      let beste = wunsch, bw = -1;
+      for (const f of kand) { const w = Math.min(...andere.map((a) => farbAbstand(f, a))); if (w > bw) { bw = w; beste = f; } }
+      return beste;
+    };
+    for (const k of kis) {
+      neuVon[k.id] = [];
+      const staedte = Object.values(z.staedte).filter((st) => st.volk === k.id);
+      for (const st of staedte) {
+        const def = STADTSTAATEN[nr++ % STADTSTAATEN.length];
+        const id = spiel.neueId();
+        const erforscht = {};
+        for (const [f, n] of Object.entries(k.forschung?.erforscht || {})) if ((FORSCHUNG[f]?.zeitalter || 0) <= grenze) erforscht[f] = n;
+        z.voelker[id] = {
+          id, art: 'stadtstaat', name: k.name.replace(/\s/g, '').startsWith(st.name) ? k.name : st.name, farbe: farbe(staedte.length === 1 ? k.farbe : def.farbe), konto: null, vorlage: def.id,
+          gegruendet: spiel.t, schutz_bis: 0, gold: Math.round((k.gold || 0) / staedte.length) || 300,
+          lager: { holz: 300, stein: 200 }, stand_um: spiel.t,
+          forschung: { aktiv: null, fortschritt: 0, teil: {}, schlange: [], erforscht },
+          zeitalter: Math.min(k.zeitalter || 0, grenze), bekannt: { ...(k.bekannt || {}) }, meldungen: [], verbunden: 0, letzte_aktivitaet: 0,
+          einfluss: {}, ki: { persoenlichkeit: 'stadtstaat', denken_um: spiel.t + Math.floor(spiel.zufall() * 3 * 3600e3), groll: {} },
+        };
+        st.volk = id;
+        for (const g of Object.keys(st.gebaeude || {})) { const d = GEBAEUDE.find((x) => x.id === g); if (g === 'palast' || (d && d.zeitalter > grenze)) delete st.gebaeude[g]; }
+        st.bau = []; st.schlange = [];
+        for (const w of Object.values(z.wunder || {})) if (w.stadt === st.id) w.volk = id;
+        for (const r of Object.values(z.global.religionen || {})) if (r.heilige_stadt === st.id) r.gruender = id;
+        neuVon[k.id].push(id);
+        spiel.markiere('v' + id);
+      }
+    }
+    const weg = new Set(kis.map((k) => k.id));
+    for (const e of Object.values(z.einheiten)) if (weg.has(e.volk)) delete z.einheiten[e.id];
+    for (const r of Object.values(z.global.religionen || {})) if (weg.has(r.gruender)) r.gruender = null;
+    for (const w of Object.values(z.wunder || {})) if (weg.has(w.volk)) w.volk = null;
+    for (const key of Object.keys(z.diplomatie || {})) if (key.split('|').map(Number).some((x) => weg.has(x))) delete z.diplomatie[key];
+    for (const [id, a] of Object.entries(z.angebote || {})) if (weg.has(a.von) || weg.has(a.an) || a.parteien?.some((x) => weg.has(x))) delete z.angebote[id];
+    if (z.global.tribute) z.global.tribute = z.global.tribute.filter((t) => !weg.has(t.von) && !weg.has(t.an));
+    if (z.global.ablaeufe) z.global.ablaeufe = z.global.ablaeufe.filter((a) => !weg.has(a.volk));
+    for (const o of Object.values(z.voelker)) {
+      if (weg.has(o.id)) continue;
+      for (const kid of weg) {
+        if (o.bekannt && kid in o.bekannt) { for (const n of neuVon[kid]) if (n !== o.id) o.bekannt[n] = o.bekannt[kid]; delete o.bekannt[kid]; }
+        if (o.einfluss) delete o.einfluss[kid];
+        if (o.ki?.groll) delete o.ki.groll[kid];
+        if (o.ki?.freundschaft) delete o.ki.freundschaft[kid];
+        if (o.ki?.rache) delete o.ki.rache[kid];
+      }
+      if (weg.has(o.verbuendet)) o.verbuendet = null;
+    }
+    spiel.listenNeu?.(); spiel.positionenNeu?.();
+    for (const k of kis) { delete z.voelker[k.id]; if (z.nebel) delete z.nebel[k.id]; spiel.markiere('v' + k.id); spiel.markiere('n' + k.id); }
+    for (const o of Object.values(z.voelker)) if (o.art === 'spieler') spiel.meldung?.(o.id, 'Die großen KI-Völker gibt es nicht mehr. Ihre Städte sind jetzt eigenständige Stadtstaaten, die nie weiter sind als der stärkste Spieler.', { art: 'diplomatie', wichtig: true });
+  },
 };
+
+/** Höchstes Zeitalter, das ein Stadtstaat erreichen darf: das des stärksten Spielers, höchstens 4. */
+export function stadtstaatGrenze(z) {
+  let max = 0;
+  for (const v of Object.values(z.voelker || {})) if (v.art === 'spieler') max = Math.max(max, v.zeitalter || 0);
+  return Math.min(4, max);
+}
+function hsl(h, s, l) {
+  const f = (n) => { const k = (n + h / 30) % 12; const a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
+  return '#' + f(0) + f(8) + f(4);
+}
 
 /**
  * Bringt den Zustand auf ZUSTAND_VERSION. Liefert die Liste der ausgeführten Schritte (leer, wenn nichts zu tun war).

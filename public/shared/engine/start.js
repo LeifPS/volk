@@ -13,13 +13,14 @@ import { farbAbstand, volksnameFehler, FARB_VORSCHLAEGE } from '../namen.js';
 export { farbAbstand, volksnameFehler, FARB_VORSCHLAEGE };
 
 export const start = {
-  /** Erstellt die Welt beim allerersten Start: Barbaren, Tiere, KI-Völker und Stadtstaaten. */
+  /** Erstellt die Welt beim allerersten Start: Barbaren, Tiere und Stadtstaaten. */
   /** Bestehende Welten: Barbaren waren früher schwarz, jetzt rot. */
   barbarenFarbeAktualisieren() {
     for (const v of this.alleVoelker()) if (v.art === 'barbar' && v.farbe === BARBAREN_FARBE_ALT) { v.farbe = BARBAREN_FARBE; this.markiere('v' + v.id); }
   },
 
-  weltInitialisieren() {
+  /** o.kiVoelker: nur für Tests der KI-Logik (die Live-Welt hat seit 29.11.2026 keine KI-Völker mehr, Bots nutzen dieselbe Logik). */
+  weltInitialisieren(o = {}) {
     const g = this.z.global;
     if (g.initialisiert) return;
     g.initialisiert = true;
@@ -30,7 +31,8 @@ export const start = {
     g.diplo_um = this.t + STD;
     this.volkAnlegen({ art: 'barbar', name: 'Barbaren', farbe: BARBAREN_FARBE });
     this.volkAnlegen({ art: 'tiere', name: 'Wilde Tiere', farbe: '#7a5c3a' });
-    for (const k of KI_VOELKER) {
+    // Keine KI-Völker mehr (seit 29.11.2026), nur Stadtstaaten
+    for (const k of o.kiVoelker ? KI_VOELKER : []) {
       const feld = this.startplatz(START_ABSTAND + 4);
       if (feld < 0) continue;
       const v = this.volkAnlegen({ art: 'ki', name: k.name, farbe: k.farbe, vorlage: k.id });
