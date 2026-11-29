@@ -464,11 +464,12 @@ function stadtBanner(st, x, y, s) {
     ctx.fillStyle = '#2a2e3d'; ctx.fillRect(bx + gr, by + h - 2 * gr, 14 * gr, gr);
     ctx.fillStyle = '#7ed957'; ctx.fillRect(bx + gr, by + h - 2 * gr, Math.round(14 * gr * anteil), gr);
   }
-  // Mehrheitsreligion: Symbol auf der Farbe der Religion
+  // Mehrheitsreligion: eigenes Symbol der Religion auf dunklem Feld, unten ein Streifen in der Religionsfarbe
   if (rel) {
-    const rx = bx + 17 * gr, ry = by + gr;
-    ctx.fillStyle = RELIGION[rel]?.farbe || '#c9c9c9'; ctx.fillRect(rx, ry, 10 * gr, 10 * gr);
-    bannerBild(sprite('ui', 'religion'), rx + gr, ry + gr, 8 * gr);
+    const rx = bx + 16 * gr, ry = by;
+    ctx.fillStyle = '#0b0d14'; ctx.fillRect(rx, ry, 11 * gr, h);
+    bannerBild(sprite('ui', RELIGION[rel]?.symbol || 'religion'), rx + gr, ry + gr, 9 * gr);
+    ctx.fillStyle = RELIGION[rel]?.farbe || '#c9c9c9'; ctx.fillRect(rx, ry + h - 2 * gr, 11 * gr, 2 * gr);
   }
   ctx.fillStyle = hellGenug(farbe) ? '#11131a' : '#ffffff';
   ctx.textAlign = 'left';
@@ -494,23 +495,22 @@ function stadtBanner(st, x, y, s) {
   if (v?.art === 'stadtstaat') {
     ctx.fillStyle = '#f1c40f'; ctx.fillRect(bx + w - 5 * gr, by + gr, 3 * gr, 3 * gr);
   }
-  // Rechts: laufender Bau mit Fortschrittsring (eigene Städte); nichts im Bau = Hammer ausgegraut
+  // Rechts: laufender Bau als Pixel-Kästchen (wie das Spion-Symbol), darunter der Fortschritt als Balken (eigene Städte)
   let rechts = bx + w + 2 * gr;
   if (st.eigen) {
-    const d = 16 * gr, cx = rechts + d / 2, cy = by + h / 2;
-    const jetzt = serverJetzt();
+    const d = 16 * gr, ix = rechts, iy = by - 2 * gr;
     const lauf = (st.bau || []).filter((b) => b.fertig_um).sort((p, q) => p.fertig_um - q.fertig_um)[0];
-    ctx.fillStyle = 'rgba(11,13,20,0.9)'; ctx.beginPath(); ctx.arc(cx, cy, d / 2 + gr, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = lauf ? '#8c3b1f' : '#3a3d4a'; ctx.beginPath(); ctx.arc(cx, cy, d / 2 - gr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(11,13,20,0.9)'; ctx.fillRect(ix - gr, iy - gr, d + 2 * gr, d + 5 * gr);
+    ctx.fillStyle = lauf ? '#3d2a1c' : '#2a2e3d'; ctx.fillRect(ix, iy, d, d);
     if (lauf) {
-      const anteil = Math.max(0, Math.min(1, (jetzt - lauf.start) / Math.max(1, lauf.fertig_um - lauf.start)));
-      ctx.strokeStyle = '#f0a040'; ctx.lineWidth = 2 * gr;
-      ctx.beginPath(); ctx.arc(cx, cy, d / 2 - gr, -Math.PI / 2, -Math.PI / 2 + anteil * Math.PI * 2); ctx.stroke();
       const kat = lauf.art === 'einheit' ? 'einheit' : lauf.art === 'wunder' ? 'wunder' : lauf.art === 'distrikt' ? 'distrikt' : 'gebaeude';
       const bild = (hatSprite(kat, lauf.id) && sprite(kat, lauf.id, { farbe, zeitalter: st.zeitalter || 0 })) || sprite('ui', 'produktion');
-      bannerBild(bild, cx - 6 * gr, cy - 6 * gr, 12 * gr);
+      bannerBild(bild, ix + gr, iy + gr, d - 2 * gr);
+      const anteil = Math.max(0, Math.min(1, (serverJetzt() - lauf.start) / Math.max(1, lauf.fertig_um - lauf.start)));
+      ctx.fillStyle = '#2a2e3d'; ctx.fillRect(ix, iy + d + gr, d, 2 * gr);
+      ctx.fillStyle = '#f0a040'; ctx.fillRect(ix, iy + d + gr, Math.round(d * anteil / gr) * gr, 2 * gr);
     } else {
-      ctx.globalAlpha = 0.45; bannerBild(sprite('ui', 'produktion'), cx - 5 * gr, cy - 5 * gr, 10 * gr); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.4; bannerBild(sprite('ui', 'produktion'), ix + 2 * gr, iy + 2 * gr, d - 4 * gr); ctx.globalAlpha = 1;
     }
     rechts += d + 3 * gr;
   }
