@@ -51,7 +51,14 @@ export class Welt extends DurableObject {
     let daten = null;
     if (request.method === 'POST') { try { daten = await request.json(); } catch { daten = null; } }
     const ip = request.headers.get('CF-Connecting-IP') || '?';
-    const r = await this.server.http(url.pathname, request.method, daten, ip, request.headers.get('Authorization'));
+    let r;
+    try { r = await this.server.http(url.pathname, request.method, daten, ip, request.headers.get('Authorization')); }
+    catch (e) {
+      // Fehlertext sichtbar machen (Client zeigt ihn an, Cloudflare-Logs auch), statt der leeren Cloudflare-Fehlerseite
+      console.error('[Volk] HTTP ' + url.pathname + ': ' + (e && e.stack || e));
+      await this.alarmSetzen();
+      return Response.json({ ok: false, fehler: 'Serverfehler: ' + (e && e.message || e) }, { status: 500, headers: { 'Cache-Control': 'no-store' } });
+    }
     await this.alarmSetzen();
     const status = r.status || 200; delete r.status;
     return Response.json(r, { status, headers: { 'Cache-Control': 'no-store' } });

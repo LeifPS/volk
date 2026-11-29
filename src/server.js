@@ -17,6 +17,14 @@ const EIMER_STAEDTE = 32, EIMER_EINHEITEN = 32, EIMER_FELDER = 64;
  * frühestens nach RUHE_ALARM_MS, damit die Welt trotzdem regelmäßig gesichert wird.
  */
 export const SICHERUNG_MS = 5 * 60e3, RUHE_ALARM_MS = 30 * 60e3;
+/**
+ * Aufholen in Häppchen: War die Welt länger nicht dran (kein Alarm, Pause, Fehler), rechnet ein einzelner Aufruf höchstens
+ * AUFHOL_MS Spielzeit nach, danach folgt sofort der nächste Alarm. Sonst bräuchte der erste Zugriff nach einigen Tagen Pause
+ * viele Sekunden Rechenzeit am Stück und würde vom Durable Object abgebrochen (Fehler 1101), ohne je etwas zu sichern.
+ */
+export const AUFHOL_MS = 2 * 3600e3;
+/** Befehle werden erst ab so viel Rückstand abgewiesen (darunter rechnet der Befehl den Rest wie bisher selbst nach). */
+export const BEFEHL_RUECKSTAND_MS = 12 * 3600e3;
 
 /** Zerlegt den Zustand in Speicherzeilen. */
 function zeilenFuer(spiel, schluessel) {
@@ -112,15 +120,26 @@ export class WeltServer {
   }
   /** Nächster Alarm (Echtzeit in ms) oder null. */
   naechsterAlarm() {
+    if (this.rueckstand() > AUFHOL_MS) return Date.now() + 1000; // noch Rückstand: gleich weiter aufholen
     const t = this.naechsterAlarmSpielzeit();
     if (t == null) return null;
     return Math.max(Date.now() + 1000, this.echtzeitVon(t));
   }
 
+  /** Wie weit die Welt hinter der Uhr liegt (Spielzeit-ms). */
+  rueckstand() { return jetzt() - this.spiel.t; }
+  /** Rechnet bis jetzt nach, höchstens AUFHOL_MS am Stück. Liefert true, wenn noch Rückstand bleibt. */
+  aufholen() {
+    const ziel = jetzt();
+    if (ziel - this.spiel.t <= AUFHOL_MS) { this.spiel.verarbeite(ziel); return false; }
+    this.spiel.verarbeite(this.spiel.t + AUFHOL_MS);
+    return true;
+  }
+
   alarm() {
-    this.spiel.verarbeite(jetzt());
-    // Sichern gebündelt (siehe SICHERUNG_MS); ohne Verbindungen kommt ohnehin nur alle 30 Minuten ein Alarm
-    if (this.spiel.t - (this.letzteSicherung || 0) >= SICHERUNG_MS || !this.sockets.alle().length) this.speichern();
+    const rest = this.aufholen();
+    // Sichern gebündelt (siehe SICHERUNG_MS); ohne Verbindungen kommt ohnehin nur alle 30 Minuten ein Alarm. Beim Aufholen immer sichern.
+    if (rest || this.spiel.t - (this.letzteSicherung || 0) >= SICHERUNG_MS || !this.sockets.alle().length) this.speichern();
     this.senden();
   }
 
@@ -156,8 +175,8 @@ export class WeltServer {
 
   // ---------- HTTP ----------
   async http(pfad, methode, daten, ip, auth) {
-    this.spiel.verarbeite(jetzt());
-    if (pfad === '/api/status') return { ok: true, version: VERSION, spieler: this.spiel.alleVoelker().filter((v) => v.art === 'spieler').length, online: this.spiel.alleVoelker().filter((v) => v.art === 'spieler' && v.verbunden > 0).length, zeit: jetzt(), zeitregler: this.zeitreglerErlaubt() };
+    const rest = this.aufholen();
+    if (pfad === '/api/status') return { ok: true, version: VERSION, rueckstand_min: rest ? Math.round(this.rueckstand() / 60e3) : 0, spieler: this.spiel.alleVoelker().filter((v) => v.art === 'spieler').length, online: this.spiel.alleVoelker().filter((v) => v.art === 'spieler' && v.verbunden > 0).length, zeit: jetzt(), zeitregler: this.zeitreglerErlaubt() };
     if (pfad === '/api/registrieren' && methode === 'POST') { const r = await this.konten.registrieren(daten?.name, daten?.passwort, ip); this.speichern(); return r; }
     if (pfad === '/api/anmelden' && methode === 'POST') { const r = await this.konten.anmelden(daten?.name, daten?.passwort, ip); this.speichern(); if (r.ok) { const k = this.konten.konten[r.name.toLowerCase()]; r.volk = k?.volk || null; } return r; }
     if (pfad === '/api/abmelden' && methode === 'POST') { this.konten.abmelden(daten?.token); this.speichern(); return { ok: true }; }
@@ -234,7 +253,7 @@ export class WeltServer {
 
   verbunden(ws) {
     const info = this.sockets.info(ws);
-    this.spiel.verarbeite(jetzt());
+    this.aufholen();
     if (info?.volk && this.spiel.z.voelker[info.volk] && !info.gezaehlt) { this.spiel.verbindung(info.volk, true); this.sockets.setzeInfo(ws, { ...info, gezaehlt: true }); }
     this.letzte.delete(ws);
     this.sockets.sende(ws, JSON.stringify({ t: 'hallo', konto: info?.konto, volk: info?.volk || null, zeit: jetzt(), version: VERSION, farben: this.spiel.alleVoelker().map((v) => v.farbe) }));
@@ -244,7 +263,7 @@ export class WeltServer {
   getrennt(ws) {
     const info = this.sockets.info(ws);
     this.letzte.delete(ws);
-    this.spiel.verarbeite(jetzt());
+    this.aufholen();
     if (info?.volk && this.spiel.z.voelker[info.volk] && info.gezaehlt) { this.spiel.verbindung(info.volk, false); this.sockets.setzeInfo(ws, { ...info, gezaehlt: false }); }
     this.speichern();
   }
@@ -257,6 +276,7 @@ export class WeltServer {
     if (!info || !info.konto) return;
     const antwort = (x) => this.sockets.sende(ws, JSON.stringify({ t: 'antwort', id: m.id ?? null, ...x }));
     if (m.t === 'uhr') { this.sockets.sende(ws, JSON.stringify({ t: 'uhr', id: m.id, zeit: jetzt() })); return; }
+    if ((m.t === 'volk_gruenden' || m.t === 'befehl') && this.rueckstand() > BEFEHL_RUECKSTAND_MS) return antwort({ ok: false, fehler: 'Die Welt holt gerade verpasste Spielzeit nach. Bitte gleich noch einmal versuchen.' });
     if (m.t === 'volk_gruenden') {
       if (info.volk && this.spiel.z.voelker[info.volk]) return antwort({ ok: false, fehler: 'Du hast schon ein Volk.' });
       this.spiel.verarbeite(jetzt());
@@ -278,7 +298,7 @@ export class WeltServer {
       return;
     }
     if (m.t === 'frage') {
-      this.spiel.verarbeite(jetzt());
+      this.aufholen();
       try { antwort({ ok: true, daten: this.spiel.frage(info.volk, m.q) }); }
       catch (e) { antwort({ ok: false, fehler: e.message || 'Fehler.' }); }
       if (this.spiel.schmutzig.size) this.speichern();
