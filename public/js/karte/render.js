@@ -12,6 +12,7 @@ import { EINHEIT_SYMBOL, SYMBOL_GROESSE } from '../grafik/einheiten_symbole.js';
 import * as AN from './animation.js';
 import { setzeNachbearbeitung, nachbearbeiten } from './nachbearbeitung.js';
 import { WUNDER_NACH_ID } from '../../shared/daten/index.js';
+import { FUNKTIONEN } from '../../shared/regeln.js';
 import { zeichneWege } from './wege.js';
 import { R, FELD_B, ZEILE_H, WELT_B, WELT_H, weltB, weltH, chunkCanvas, CHUNK_GROESSE, feldUnter } from './gelaende.js';
 import { Z, erkundet, aktuellesFeld, aktuelleHp, serverJetzt, volk, stadt, feldInfo, an, melde } from '../kern/zustand.js';
@@ -184,7 +185,7 @@ function zeichne(t) {
   // 2) Wege (unter allem), pixelgenau mit Kurven
   zeichneWege(ctx, b, weltZuSchirm);
   // 3) Grenzen (und Kartenansicht "Religion")
-  if (overlay.linse === 'religion') zeichneReligionsLinse(b, s);
+  if (FUNKTIONEN.religion && overlay.linse === 'religion') zeichneReligionsLinse(b, s);
   zeichneGrenzen(b, s);
   // 4) zeilenweise: Verbesserungen, Deko, Rohstoffe, Städte, Einheiten
   for (let z = b.z0; z <= b.z1; z++) {
@@ -435,6 +436,7 @@ let spionOrte = new Map();
 // rechts der laufende Bau (Symbol mit Fortschrittsring; eigene Städte). Fremde Städte zeigen nur, was man sehen darf.
 function bannerBild(bild, x, y, g) { if (!bild) return; const was = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(bild, Math.round(x), Math.round(y), g, g); ctx.imageSmoothingEnabled = was; }
 function stadtMehrheit(st) {
+  if (!FUNKTIONEN.religion) return null;
   if (st.mehrheit !== undefined) return st.mehrheit;
   let best = null, ba = 0;
   for (const [rid, x] of Object.entries(st.glauben || {})) if (x > ba) { ba = x; best = rid; }

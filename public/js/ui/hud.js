@@ -8,7 +8,7 @@ import { GELAENDE } from '../../shared/daten/gelaende.js';
 import { LAGERGUETER, LAGER_NAMEN } from '../../shared/daten/rohstoffe.js';
 import { ZEITALTER } from '../../shared/daten/zeitalter.js';
 import { karte } from '../../shared/karte.js';
-import { WIRTSCHAFT_TEMPO } from '../../shared/regeln.js';
+import { WIRTSCHAFT_TEMPO, FUNKTIONEN } from '../../shared/regeln.js';
 import { BREITE, HOEHE, idx, idxE, xVon, yVon, ebeneVon, abstand, umkreis, feldMitte } from '../../shared/hex.js';
 import { EB, aktiveEbene, setzeEbene, beiEbenenwechsel } from '../karte/ebene.js';
 import { weltB, weltH } from '../karte/gelaende.js';
@@ -33,7 +33,7 @@ export function aufbauen() {
     knopf('forschung', T.menue.forschung, () => fenster_.forschung()),
     knopf('kultur', T.menue.kultur, () => fenster_.kultur()),
     knopf('krone', T.menue.regierung, () => fenster_.regierung()),
-    knopf('religion', T.menue.religion, () => fenster_.religion()),
+    FUNKTIONEN.religion ? knopf('religion', T.menue.religion, () => fenster_.religion()) : null,
     knopf('sicht', T.spionage.menue, () => fenster_.spionage()),
     knopf('stadt', T.menue.staedte, () => fenster_.reich()),
     knopf('diplomatie', T.menue.diplomatie, () => fenster_.diplomatie()),
@@ -51,7 +51,7 @@ export function aufbauen() {
   miniCv = el('canvas', { width: BREITE, height: HOEHE });
   ebenenKnopf = el('button#ebenenknopf.knopf.klein', { onclick: () => ebeneUmschalten(), tip: T.ebene.tip, 'aria-label': T.ebene.tip });
   linsenKnopf = el('button#linsenknopf.knopf.klein', { onclick: () => { overlay.linse = overlay.linse === 'religion' ? null : 'religion'; linsenKnopf.classList.toggle('gold', overlay.linse === 'religion'); neuZeichnen(); ton('klick'); }, tip: T.linseTip, 'aria-label': T.linseTip }, symbol('ui', 'religion', { px: 16 }));
-  miniEl = el('div#minikarte.pix', miniCv, ebenenKnopf, linsenKnopf);
+  miniEl = el('div#minikarte.pix', miniCv, ebenenKnopf, FUNKTIONEN.religion ? linsenKnopf : null);
   beiEbenenwechsel(() => { minikarteZeichnen(); ebenenKnopfZeichnen(); });
   naechsteEl = el('button#naechste.knopf.gold', { onclick: naechsteAktion, tip: T.naechsteTip }, symbol('ui', 'pfeil_rechts'), T.naechste);
   document.body.append(leiste, forschungsEl, kulturEl, auswahlEl, aktionenEl, miniEl, naechsteEl, el('div#meldungsleiste'));
@@ -81,7 +81,7 @@ function leisteZeichnen() {
   teile.push(res('gold', zahl(aktuellesGold()), r.gold, () => einkommenTip(), 'gold-t', () => einkommenFenster()));
   teile.push(res('wissenschaft', zahl(r.wissenschaft, 0), null, T.wissenschaftTip, 'blau-t', () => fenster_.forschung()));
   teile.push(res('kultur', zahl(r.kultur, 0) + '/h', null, T.kulturTip, 'lila-t'));
-  if (d.glaube || r.glaube) { const g = (d.glaube || 0) + (r.glaube || 0) * Math.max(0, serverJetzt() - (d.stand_um || serverJetzt())) / 3600000; teile.push(res('glaube', zahl(Math.floor(g)), r.glaube || null, T.glaubeTip, 'gold-t', () => fenster_.religion())); }
+  if (FUNKTIONEN.religion && (d.glaube || r.glaube)) { const g = (d.glaube || 0) + (r.glaube || 0) * Math.max(0, serverJetzt() - (d.stand_um || serverJetzt())) / 3600000; teile.push(res('glaube', zahl(Math.floor(g)), r.glaube || null, T.glaubeTip, 'gold-t', () => fenster_.religion())); }
   const staedte = eigeneStaedte();
   if (staedte.length) {
     const z = Math.round(staedte.reduce((a, s) => a + (s.raten?.zufriedenheit || 0), 0) / staedte.length);
@@ -272,7 +272,7 @@ function einheitAktionen(e) {
     const fremd = Object.values(Z.ansicht.staedte).find((st) => st.volk !== Z.volk && abstand(st.feld, aktuellesFeld(e)) <= 1 && ['spieler', 'ki'].includes(volk(st.volk)?.art));
     k.push(aktKnopf('diplomatie', T.gesandter.knopf, () => ausfuehren({ art: 'gesandtschaft', einheit: e.id }).then((r) => { if (r) { ton('gruendung'); toast(T.gesandter.fertig, 'erfolg'); } }), { gold: true, tip: fremd ? T.gesandter.tip(fremd.name) : T.gesandter.hinweis, aus: !fremd }));
   }
-  if (d.faehigkeiten?.includes('missionieren') && e.religion) {
+  if (FUNKTIONEN.religion && d.faehigkeiten?.includes('missionieren') && e.religion) {
     k.push(el('div.klein', { text: (RELIGION[e.religion]?.name || '') + ' · ' + T.religion.ladungen(e.ladungen || 0) }));
     k.push(aktKnopf('religion', T.religion.missionieren, () => ausfuehren({ art: 'missionieren', einheit: e.id }, null), { gold: true, tip: T.religion.missionierenTip }));
     if (d.faehigkeiten.includes('glaubenskampf')) k.push(aktKnopf('angriff', T.religion.glaubenskampf, () => zielmodus('glaubenskampf', e), { tip: T.religion.glaubenskampfTip }));

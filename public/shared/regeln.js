@@ -188,3 +188,6 @@ export function gesamtWertung(k) {
 
 /** Offline-Wirtschaft: Nach dem Trennen läuft die Wirtschaft (Gold, Forschung, Rohstoffe, Wachstum, Kultur) höchstens 2 Stunden weiter, nur mit halber Leistung; danach steht sie still, bis der Spieler zurückkehrt. */
 export const OFFLINE = { maxDauer: 2 * STD, faktor: 0.5 };
+
+/** Schalter für ganze Spielsysteme. Religion ist vorerst aus dem Spiel genommen (Code und Daten bleiben im Repo); true schaltet sie wieder ein. Tests der Religion setzen den Schalter selbst. */
+export const FUNKTIONEN = { religion: false };

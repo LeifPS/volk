@@ -6,6 +6,7 @@ import { ROHSTOFFE } from '../daten/rohstoffe.js';
 import { GEB, WUNDER_NACH_ID, EINHEIT, VERBESSERUNG, FREIGESCHALTET_DURCH, CIVIC_FREIGESCHALTET_DURCH, FORSCHUNG } from '../daten/index.js';
 import { DISTRIKT } from '../daten/distrikte.js';
 import { bauDauer, produktionTempo, ABBRUCH_ERSTATTUNG, STD, MIN } from '../regeln.js';
+import { FUNKTIONEN } from '../regeln.js';
 import { pruefe } from './spiel.js';
 import { sucheWeg } from '../pfad.js';
 
@@ -13,6 +14,7 @@ export const bau = {
   /** Ist etwas für das Volk per Forschung freigeschaltet? */
   freigeschaltet(v, art, id) {
     if (art === 'gebaeude' && id === 'palast') return true;
+    if (!FUNKTIONEN.religion && art === 'einheit' && EINHEIT[id]?.faehigkeiten?.includes('missionieren')) return false; // Religion vorerst aus dem Spiel
     const f = FREIGESCHALTET_DURCH[art + ':' + id];
     if (f) return !!v.forschung.erforscht[f];
     const c = CIVIC_FREIGESCHALTET_DURCH[art + ':' + id];   // Optionen aus dem Kulturbaum (Korps, Armeen)

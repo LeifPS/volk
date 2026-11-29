@@ -6,6 +6,8 @@ import { PANTHEONS, RELIGIONEN, GLAUBENSSAETZE, RELIGION_REGELN as RR } from '..
 import { FORSCHUNGEN } from '../public/shared/daten/index.js';
 import { zustandPruefen } from '../public/shared/engine/pruefung.js';
 import { nachbarn } from '../public/shared/hex.js';
+import { FUNKTIONEN } from '../public/shared/regeln.js';
+FUNKTIONEN.religion = true; // Religion ist live aus, die Logik wird trotzdem getestet
 
 test('Daten: 12 Pantheons, 8 Religionen, ca. 40 Glaubenssätze in vier Kategorien', () => {
   assert.equal(PANTHEONS.length, 12);
@@ -102,4 +104,19 @@ test('KI-Völker wählen Pantheons und gründen Religionen', () => {
   const ki = s.alleVoelker().filter((x) => x.art === 'ki');
   assert.ok(ki.some((x) => x.pantheon), 'mindestens ein Pantheon');
   assert.deepEqual(s.z.global.fehler || [], []);
+});
+
+test('Religion ausgeschaltet: keine Befehle, keine Wirkung, keine religiösen Einheiten', () => {
+  FUNKTIONEN.religion = false;
+  try {
+    const s = neueWelt({ kiVoelker: false });
+    const { v, stadt } = spielerMitStadt(s);
+    v.glaube = 5000;
+    const r = s.befehl(v.id, { art: 'pantheon', id: PANTHEONS[0].id });
+    assert.equal(r.ok, false);
+    assert.equal(s.freigeschaltet(v, 'einheit', 'missionar'), false);
+    stadt.glauben = { [RELIGIONEN[0].id]: 1 };
+    assert.equal(s.mehrheit(stadt), null);
+    assert.deepEqual(s.religionStadtWirkungen(stadt), []);
+  } finally { FUNKTIONEN.religion = true; }
 });

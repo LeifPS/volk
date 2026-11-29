@@ -8,7 +8,7 @@
 import { abstand } from '../hex.js';
 import { EINHEIT } from '../daten/index.js';
 import { PANTHEON, RELIGION, RELIGIONEN, GLAUBENSSATZ, RELIGION_REGELN as RR } from '../daten/religion.js';
-import { STD } from '../regeln.js';
+import { STD, FUNKTIONEN } from '../regeln.js';
 import { pruefe } from './spiel.js';
 
 const hat = (d, f) => !!d?.faehigkeiten?.includes(f);
@@ -17,6 +17,7 @@ export const religion = {
   religionen() { return (this.z.global.religionen ||= {}); },
   /** Mehrheitsreligion einer Stadt (oder null). */
   mehrheit(s) {
+    if (!FUNKTIONEN.religion) return null;
     let best = null, ba = 0;
     for (const [rid, a] of Object.entries(s.glauben || {})) if (a > ba) { ba = a; best = rid; }
     return ba >= RR.mehrheit ? best : null;
@@ -28,6 +29,7 @@ export const religion = {
 
   /** Reichsweite Boni aus Pantheon, Gründer- und Reformer-Sätzen (wird in boni() aufgerufen). */
   religionBoni(v, b) {
+    if (!FUNKTIONEN.religion) return;
     const add = (wk, f = 1) => { for (const [k, x] of Object.entries(wk || {})) b[k] = (b[k] || 0) + x * f; };
     if (v.pantheon) add(PANTHEON[v.pantheon]?.reich);
     const r = this.eigeneReligion(v.id);
@@ -41,6 +43,7 @@ export const religion = {
   },
   /** Stadt-Wirkungen der Mehrheitsreligion (Anhänger- und Verehrungs-Sätze) wie Gebäudewirkungen. */
   religionStadtWirkungen(s) {
+    if (!FUNKTIONEN.religion) return [];
     const rid = this.mehrheit(s); if (!rid) return [];
     const r = this.religionen()[rid]; if (!r) return [];
     return r.saetze.map((id) => GLAUBENSSATZ[id]?.stadt).filter(Boolean);
@@ -48,6 +51,7 @@ export const religion = {
 
   /** Befehl: Pantheon wählen (einmal, jedes Pantheon nur einmal in der Welt). */
   befehl_pantheon(v, b) {
+    pruefe(FUNKTIONEN.religion, 'Religion ist zurzeit nicht im Spiel.');
     const p = PANTHEON[b.id];
     pruefe(p, 'Unbekanntes Pantheon.');
     pruefe(!v.pantheon, 'Dein Volk hat schon ein Pantheon.');
@@ -64,6 +68,7 @@ export const religion = {
 
   /** Befehl: Religion gründen in einer Stadt mit Heiligtum (Gründer- und Anhänger-Satz wählen). */
   befehl_religion_gruenden(v, b) {
+    pruefe(FUNKTIONEN.religion, 'Religion ist zurzeit nicht im Spiel.');
     pruefe(v.art === 'spieler' || v.art === 'ki', 'Nur Völker gründen Religionen.');
     pruefe(v.pantheon, 'Wähle zuerst ein Pantheon.');
     pruefe(!this.eigeneReligion(v.id), 'Dein Volk hat schon eine Religion gegründet.');
@@ -93,6 +98,7 @@ export const religion = {
 
   /** Befehl: Religion verstärken (Verehrungs- und Reformer-Satz). */
   befehl_religion_verstaerken(v, b) {
+    pruefe(FUNKTIONEN.religion, 'Religion ist zurzeit nicht im Spiel.');
     const r = this.eigeneReligion(v.id);
     pruefe(r, 'Dein Volk hat keine eigene Religion.');
     pruefe(!r.verstaerkt, 'Deine Religion ist schon verstärkt.');
@@ -111,6 +117,7 @@ export const religion = {
 
   /** Religiöse Einheit bekommt beim Ausbilden die Mehrheitsreligion ihrer Stadt (sonst die eigene) und ihre Ladungen. */
   religionFuerEinheit(e, s) {
+    if (!FUNKTIONEN.religion) return;
     const d = EINHEIT[e.typ];
     if (!hat(d, 'missionieren')) return;
     e.religion = (s && this.mehrheit(s)) || this.eigeneReligion(e.volk)?.id || null;
@@ -119,6 +126,7 @@ export const religion = {
 
   /** Befehl: in einer Stadt (auf ihr oder daneben) missionieren. */
   befehl_missionieren(v, b) {
+    pruefe(FUNKTIONEN.religion, 'Religion ist zurzeit nicht im Spiel.');
     const e = this.eigeneEinheit(v, b.einheit);
     const d = EINHEIT[e.typ];
     pruefe(hat(d, 'missionieren') && e.religion, 'Diese Einheit trägt keine Religion.');
@@ -151,6 +159,7 @@ export const religion = {
 
   /** Befehl: Glaubenskampf eines Apostels gegen eine benachbarte religiöse Einheit fremder Religion. */
   befehl_glaubenskampf(v, b) {
+    pruefe(FUNKTIONEN.religion, 'Religion ist zurzeit nicht im Spiel.');
     const e = this.eigeneEinheit(v, b.einheit);
     pruefe(hat(EINHEIT[e.typ], 'glaubenskampf'), 'Nur Apostel führen Glaubenskämpfe.');
     const ziel = this.z.einheiten[b.ziel];
@@ -168,6 +177,7 @@ export const religion = {
 
   /** Befehl: Inquisition in einer eigenen Stadt: andere Religionen verschwinden dort. */
   befehl_inquisition(v, b) {
+    pruefe(FUNKTIONEN.religion, 'Religion ist zurzeit nicht im Spiel.');
     const e = this.eigeneEinheit(v, b.einheit);
     pruefe(hat(EINHEIT[e.typ], 'inquisition') && e.religion, 'Nur Apostel können eine Inquisition leiten.');
     const s = this.stadtAuf(e.feld);
@@ -187,6 +197,7 @@ export const religion = {
     const rel = this.religionen();
     const g = this.z.global;
     g.religion_um = this.t + RR.druckTaktStd * STD;
+    if (!FUNKTIONEN.religion) return;
     if (!Object.keys(rel).length) return;
     const staedte = this.alleStaedte();
     const mehrheiten = new Map(staedte.map((s) => [s.id, this.mehrheit(s)]));
@@ -229,6 +240,7 @@ export const religion = {
 
   /** KI: Pantheon und Religion, sobald Glaube reicht (einfacher Plan). */
   kiReligion(v) {
+    if (!FUNKTIONEN.religion) return;
     if (!v.pantheon && (v.glaube || 0) >= RR.pantheonKosten) {
       const frei = Object.keys(PANTHEON).filter((id) => !this.alleVoelker().some((x) => x.pantheon === id));
       if (frei.length) try { this.befehl_pantheon(v, { id: frei[Math.floor(this.zufall() * frei.length)] }); } catch { /* egal */ }

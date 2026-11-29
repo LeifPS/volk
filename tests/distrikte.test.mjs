@@ -10,6 +10,8 @@ import { karte } from '../public/shared/karte.js';
 import { nachbarn } from '../public/shared/hex.js';
 import { zustandPruefen } from '../public/shared/engine/pruefung.js';
 import { WeltServer } from '../src/server.js';
+import { FUNKTIONEN } from '../public/shared/regeln.js';
+FUNKTIONEN.religion = true; // Religion ist live aus, die Logik wird trotzdem getestet
 
 test('Daten: 8 Erd- und 3 Weltraum-Distrikte, jede genau einmal freigeschaltet, Gebäudeketten stimmen', () => {
   assert.equal(DISTRIKTE.filter((d) => !d.ebene).length, 8);

@@ -380,7 +380,7 @@ function uebersicht(s, k) {
 
   // Religion: Anteile der Religionen in der Stadt (Mehrheit ab 50 %)
   const gl = Object.entries(s.glauben || {}).sort((x, y) => y[1] - x[1]);
-  const relBox = box('religion', S().religion,
+  const relBox = !REGELN.FUNKTIONEN.religion ? null : box('religion', S().religion,
     ...(gl.length ? gl.map(([rid, x]) => el('div.st-zeile', el('span', { style: { display: 'inline-block', width: '10px', height: '10px', background: RELIGION[rid]?.farbe || '#888', marginRight: '6px' } }), el('span', { text: RELIGION[rid]?.name || rid }), el('span.r', { text: Math.round(x * 100) + ' %' + (s.mehrheit === rid ? ' ★' : '') })))
       : [el('div.klein', { text: S().keineReligion })]),
     el('div.klein', { text: s.mehrheit ? S().mehrheitText(RELIGION[s.mehrheit]?.name) : S().keineMehrheit }));

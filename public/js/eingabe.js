@@ -7,6 +7,7 @@ import { waehle, befehlAufFeld, zielGewaehlt, naechsteAktion, meldungsListe, ebe
 import * as F from './ui/fenster.js';
 import { fensterOffen, oberstesFenster, versteckeTip } from './ui/basis.js';
 import { ton, tonStarten } from './audio.js';
+import { FUNKTIONEN } from '../shared/regeln.js';
 
 const LANG = 480;
 export function init(cv) {
@@ -78,7 +79,7 @@ export function init(cv) {
     else if (k === 'F5') { e.preventDefault(); F.lexikon(); }
     else if (k === 'F6') { e.preventDefault(); F.kultur(); }
     else if (k === 'F7') { e.preventDefault(); F.regierung(); }
-    else if (k === 'F8') { e.preventDefault(); F.religion(); }
+    else if (k === 'F8' && FUNKTIONEN.religion) { e.preventDefault(); F.religion(); }
     else if (k === 'F9') { e.preventDefault(); F.spionage(); }
     else if (k === 'h' || k === 'H') F.hilfe();
     else if (k === 'n' || k === 'N') meldungsListe();

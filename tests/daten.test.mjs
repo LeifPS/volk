@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as D from '../public/shared/daten/index.js';
+import { FUNKTIONEN } from '../public/shared/regeln.js';
+FUNKTIONEN.religion = true; // Religion ist live aus, die Logik wird trotzdem getestet
 
 const {
   ZEITALTER, GELAENDE, ROHSTOFFE, VERBESSERUNGEN, EINHEITEN, BEFOERDERUNGEN, BAEUME, baumVon, GEBAEUDE, WUNDER, FORSCHUNGEN,
