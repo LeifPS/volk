@@ -431,6 +431,15 @@ function zeichneStadt(st, x, y, s, t) {
   }
 }
 let spionOrte = new Map();
+// Stadt-Banner wie in Civilization: Einwohner (mit Wachstumsbalken), Religion, Name, darüber Lebenspunkte und Stärke,
+// rechts der laufende Bau (Symbol mit Fortschrittsring; eigene Städte). Fremde Städte zeigen nur, was man sehen darf.
+function bannerBild(bild, x, y, g) { if (!bild) return; const was = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(bild, Math.round(x), Math.round(y), g, g); ctx.imageSmoothingEnabled = was; }
+function stadtMehrheit(st) {
+  if (st.mehrheit !== undefined) return st.mehrheit;
+  let best = null, ba = 0;
+  for (const [rid, x] of Object.entries(st.glauben || {})) if (x > ba) { ba = x; best = rid; }
+  return ba >= RELIGION_REGELN.mehrheit ? best : null;
+}
 function stadtBanner(st, x, y, s) {
   const v = volk(st.volk);
   const farbe = volkFarbe(st.volk);
@@ -438,32 +447,77 @@ function stadtBanner(st, x, y, s) {
   const schrift = Math.round(8 * gr);
   ctx.font = `700 ${schrift}px Zahlen, Silkscreen, monospace`;
   const name = st.name + (st.hauptstadt ? ' ★' : '');
-  const w = Math.ceil(ctx.measureText(name).width) + 22 * gr;
+  const rel = stadtMehrheit(st);
+  const relB = rel ? 11 * gr : 0;
+  const w = Math.ceil(ctx.measureText(name).width) + 22 * gr + relB;
   const h = 12 * gr;
   const bx = Math.round(x - w / 2), by = Math.round(y - h);
   ctx.fillStyle = 'rgba(11,13,20,0.85)'; ctx.fillRect(bx - gr, by - gr, w + 2 * gr, h + 2 * gr);
   ctx.fillStyle = farbe; ctx.fillRect(bx, by, w, h);
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(bx, by + h - 2 * gr, w, 2 * gr);
-  // Einwohner-Kästchen
+  // Einwohner-Kästchen, darunter (eigene Städte) der Wachstumsbalken
   ctx.fillStyle = '#0b0d14'; ctx.fillRect(bx, by, 16 * gr, h);
   ctx.fillStyle = '#f0ead6'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-  ctx.fillText(String(st.bev), bx + 8 * gr, by + h / 2 + gr * 0.5);
+  ctx.fillText(String(st.bev), bx + 8 * gr, by + h / 2 - gr * 0.5);
+  if (st.eigen && st.bedarf) {
+    const anteil = Math.max(0, Math.min(1, (st.nahrung || 0) / st.bedarf));
+    ctx.fillStyle = '#2a2e3d'; ctx.fillRect(bx + gr, by + h - 2 * gr, 14 * gr, gr);
+    ctx.fillStyle = '#7ed957'; ctx.fillRect(bx + gr, by + h - 2 * gr, Math.round(14 * gr * anteil), gr);
+  }
+  // Mehrheitsreligion: Symbol auf der Farbe der Religion
+  if (rel) {
+    const rx = bx + 17 * gr, ry = by + gr;
+    ctx.fillStyle = RELIGION[rel]?.farbe || '#c9c9c9'; ctx.fillRect(rx, ry, 10 * gr, 10 * gr);
+    bannerBild(sprite('ui', 'religion'), rx + gr, ry + gr, 8 * gr);
+  }
   ctx.fillStyle = hellGenug(farbe) ? '#11131a' : '#ffffff';
   ctx.textAlign = 'left';
-  ctx.fillText(name, bx + 19 * gr, by + h / 2 + gr * 0.5);
-  // Lebenspunkte bei Schaden
-  if (st.hp != null && st.maxhp && st.hp < st.maxhp) {
-    const bw = w, anteil = Math.max(0, st.hp / st.maxhp);
-    ctx.fillStyle = '#0b0d14'; ctx.fillRect(bx, by + h + gr, bw, 3 * gr);
-    ctx.fillStyle = anteil > 0.5 ? '#5fbf4a' : anteil > 0.25 ? '#f0c040' : '#e0533d'; ctx.fillRect(bx, by + h + gr, Math.round(bw * anteil), 3 * gr);
+  ctx.fillText(name, bx + 19 * gr + relB, by + h / 2 + gr * 0.5);
+  // Darüber: Stärke (Schild) und Lebenspunkte, sobald bekannt
+  if (st.hp != null && st.maxhp) {
+    const anteil = Math.max(0, Math.min(1, st.hp / st.maxhp));
+    const lx = bx + 16 * gr, lw = w - 16 * gr, ly = by - 5 * gr;
+    ctx.fillStyle = 'rgba(11,13,20,0.85)'; ctx.fillRect(lx - gr, ly - gr, lw + gr, 4 * gr + gr);
+    ctx.fillStyle = '#3a1e1e'; ctx.fillRect(lx, ly, lw - gr, 3 * gr);
+    ctx.fillStyle = anteil > 0.5 ? '#5fbf4a' : anteil > 0.25 ? '#f0c040' : '#e0533d'; ctx.fillRect(lx, ly, Math.round((lw - gr) * anteil), 3 * gr);
+    if (st.staerke != null) {
+      ctx.font = `700 ${Math.round(6 * gr)}px Zahlen, Silkscreen, monospace`;
+      const txt = String(Math.round(st.staerke));
+      const tw = Math.ceil(ctx.measureText(txt).width);
+      const sx = bx, sy = by - 9 * gr, sw = Math.max(16 * gr, tw + 10 * gr);
+      ctx.fillStyle = 'rgba(11,13,20,0.9)'; ctx.fillRect(sx, sy, sw, 8 * gr);
+      bannerBild(sprite('ui', 'schild'), sx + gr, sy + gr, 6 * gr);
+      ctx.fillStyle = '#f0ead6'; ctx.textAlign = 'left'; ctx.fillText(txt, sx + 8 * gr, sy + 4 * gr + gr * 0.5);
+      ctx.font = `700 ${schrift}px Zahlen, Silkscreen, monospace`;
+    }
   }
   if (v?.art === 'stadtstaat') {
     ctx.fillStyle = '#f1c40f'; ctx.fillRect(bx + w - 5 * gr, by + gr, 3 * gr, 3 * gr);
   }
+  // Rechts: laufender Bau mit Fortschrittsring (eigene Städte); nichts im Bau = Hammer ausgegraut
+  let rechts = bx + w + 2 * gr;
+  if (st.eigen) {
+    const d = 16 * gr, cx = rechts + d / 2, cy = by + h / 2;
+    const jetzt = serverJetzt();
+    const lauf = (st.bau || []).filter((b) => b.fertig_um).sort((p, q) => p.fertig_um - q.fertig_um)[0];
+    ctx.fillStyle = 'rgba(11,13,20,0.9)'; ctx.beginPath(); ctx.arc(cx, cy, d / 2 + gr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = lauf ? '#8c3b1f' : '#3a3d4a'; ctx.beginPath(); ctx.arc(cx, cy, d / 2 - gr, 0, Math.PI * 2); ctx.fill();
+    if (lauf) {
+      const anteil = Math.max(0, Math.min(1, (jetzt - lauf.start) / Math.max(1, lauf.fertig_um - lauf.start)));
+      ctx.strokeStyle = '#f0a040'; ctx.lineWidth = 2 * gr;
+      ctx.beginPath(); ctx.arc(cx, cy, d / 2 - gr, -Math.PI / 2, -Math.PI / 2 + anteil * Math.PI * 2); ctx.stroke();
+      const kat = lauf.art === 'einheit' ? 'einheit' : lauf.art === 'wunder' ? 'wunder' : lauf.art === 'distrikt' ? 'distrikt' : 'gebaeude';
+      const bild = (hatSprite(kat, lauf.id) && sprite(kat, lauf.id, { farbe, zeitalter: st.zeitalter || 0 })) || sprite('ui', 'produktion');
+      bannerBild(bild, cx - 6 * gr, cy - 6 * gr, 12 * gr);
+    } else {
+      ctx.globalAlpha = 0.45; bannerBild(sprite('ui', 'produktion'), cx - 5 * gr, cy - 5 * gr, 10 * gr); ctx.globalAlpha = 1;
+    }
+    rechts += d + 3 * gr;
+  }
   // Eigener Spion in der Stadt: Auge rechts am Banner (Gegenspionage: Schild); läuft eine Mission, pulsiert ein Punkt
   if (spionOrte.has(st.id)) {
     const ic = sprite('ui', st.volk === Z.volk ? 'schild' : 'sicht');
-    const ix = bx + w + 2 * gr, iy = by - 2 * gr;
+    const ix = rechts, iy = by - 2 * gr;
     ctx.fillStyle = 'rgba(11,13,20,0.85)'; ctx.fillRect(ix - gr, iy - gr, 16 * gr + 2 * gr, 16 * gr + 2 * gr);
     ctx.fillStyle = '#5a3696'; ctx.fillRect(ix, iy, 16 * gr, 16 * gr);
     if (ic) { const was = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, ix, iy, 16 * gr, 16 * gr); ctx.imageSmoothingEnabled = was; }
