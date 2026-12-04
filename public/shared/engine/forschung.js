@@ -132,21 +132,28 @@ export const forschung = {
     return namen.length ? 'Neu: ' + namen.slice(0, 6).join(', ') + (namen.length > 6 ? ' …' : '') + '.' : '';
   },
 
-  /** Zeitalter steigt, wenn mindestens 60 % der Forschungen des aktuellen Zeitalters erforscht sind und die Schlüsselforschung des nächsten. */
+  /**
+   * Zeitalter steigt, wenn mindestens 60 % der Forschungen des aktuellen Zeitalters erforscht sind und die Schlüsselforschung
+   * des nächsten. Außerdem zählt immer das höchste Zeitalter, dessen Schlüsselforschung man schon hat (wer z. B. die
+   * Dampfmaschine erforscht, ist in der Industrie, auch wenn ältere Forschungen noch fehlen).
+   */
   zeitalterPruefen(v) {
+    const start = v.zeitalter || 0;
+    let ziel = start;
     for (;;) {
-      const z = v.zeitalter || 0;
-      if (z >= ZEITALTER.length - 1) return;
-      const imZ = FORSCHUNGEN.filter((f) => f.zeitalter === z);
+      if (ziel >= ZEITALTER.length - 1) break;
+      const imZ = FORSCHUNGEN.filter((f) => f.zeitalter === ziel);
       const erforscht = imZ.filter((f) => v.forschung.erforscht[f.id]).length;
-      const schluessel = FORSCHUNGEN.find((f) => f.zeitalter === z + 1 && f.schluessel);
-      if (erforscht / imZ.length >= 0.6 && schluessel && v.forschung.erforscht[schluessel.id]) {
-        v.zeitalter = z + 1;
-        this.meldung(v.id, `Dein Volk tritt in ein neues Zeitalter ein: ${ZEITALTER[z + 1].name}! Städte, Straßen und Einheiten bekommen ein neues Aussehen.`, { art: 'zeitalter', wichtig: true, zeitalter: z + 1 });
-        this.markiere('v' + v.id);
-        this.positionenNeu();
-      } else return;
+      const schluessel = FORSCHUNGEN.find((f) => f.zeitalter === ziel + 1 && f.schluessel);
+      if (erforscht / imZ.length >= 0.6 && schluessel && v.forschung.erforscht[schluessel.id]) ziel++;
+      else break;
     }
+    for (const f of FORSCHUNGEN) if (f.schluessel && f.zeitalter > ziel && v.forschung.erforscht[f.id]) ziel = f.zeitalter;
+    if (ziel <= start) return;
+    v.zeitalter = ziel;
+    this.meldung(v.id, `Dein Volk tritt in ein neues Zeitalter ein: ${ZEITALTER[ziel].name}! Städte, Straßen und Einheiten bekommen ein neues Aussehen.`, { art: 'zeitalter', wichtig: true, zeitalter: ziel });
+    this.markiere('v' + v.id);
+    this.positionenNeu();
   },
 
   /** Anzahl erforschter Forschungen (Wiederholungen zählen). */

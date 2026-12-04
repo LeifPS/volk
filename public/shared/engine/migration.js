@@ -15,7 +15,7 @@ import { farbAbstand } from '../namen.js';
 //  - Jeder Schritt hat einen Test mit dem echten Altstand (tests/daten/altstand-v1.json) in tests/migration.test.mjs.
 
 /** Aktuelle Version des Spielzustands. */
-export const ZUSTAND_VERSION = 7;
+export const ZUSTAND_VERSION = 8;
 
 /** Schritte: SCHRITTE[n] hebt einen Zustand von Version n auf n + 1. */
 export const SCHRITTE = {
@@ -207,6 +207,12 @@ export const SCHRITTE = {
     spiel.listenNeu?.(); spiel.positionenNeu?.();
     for (const k of kis) { delete z.voelker[k.id]; if (z.nebel) delete z.nebel[k.id]; spiel.markiere('v' + k.id); spiel.markiere('n' + k.id); }
     for (const o of Object.values(z.voelker)) if (o.art === 'spieler') spiel.meldung?.(o.id, 'Die großen KI-Völker gibt es nicht mehr. Ihre Städte sind jetzt eigenständige Stadtstaaten, die nie weiter sind als der stärkste Spieler.', { art: 'diplomatie', wichtig: true });
+  },
+
+  /** 7 -> 8: Zeitalter neu prüfen (zählt jetzt auch die höchste erforschte Schlüsselforschung). */
+  7(z, spiel) {
+    if (!spiel) return;
+    for (const v of Object.values(z.voelker)) if (v.forschung?.erforscht && v.art !== 'stadtstaat') spiel.zeitalterPruefen(v);
   },
 };
 

@@ -105,8 +105,11 @@ function sichtBerechnen() {
     const st = stadt(f.s); if (!st || st.volk !== Z.volk) continue;
     for (const j of umkreis(+i, VERBESSERUNG[f.v].sicht)) s.add(j);
   }
-  // fremde Einheiten, die der Server schickt, sind sichtbar; Verbündete sehen wir mit
+  // Verbündete teilen ihre Sicht (der Server schickt schon alles, was sie sehen): ihre Einheiten und Städte decken mit auf
   for (const e of Object.values(a.einheiten)) if (e.volk !== Z.volk && a.diplomatie[e.volk]?.buendnis) for (const i of umkreis(aktuellesFeld(e), 2)) s.add(i);
+  for (const st of Object.values(a.staedte)) if (st.volk !== Z.volk && a.diplomatie[st.volk]?.buendnis) for (const i of umkreis(st.feld, 2)) s.add(i);
+  // Jede fremde Einheit, die der Server schickt, ist gerade sichtbar (z. B. weil ein Verbündeter, eine Botschaft oder ein Spion sie sieht)
+  for (const e of Object.values(a.einheiten)) if (e.volk !== Z.volk && !e.in) s.add(aktuellesFeld(e));
   return s;
 }
 export function istSichtbar(i) { return sichtbar.has(i); }

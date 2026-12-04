@@ -71,3 +71,14 @@ test('KI-Völker forschen nie über die Moderne hinaus', () => {
   assert.ok(!ki.forschung.aktiv || FORSCHUNG[ki.forschung.aktiv].zeitalter <= 5);
   assert.ok(ZEITALTER.length >= 9);
 });
+
+test('Zeitalter zählt die höchste erforschte Schlüsselforschung, auch wenn ältere Forschungen fehlen', () => {
+  const s = neueWelt({ kiVoelker: false });
+  const { v } = spielerMitStadt(s);
+  const dampf = FORSCHUNGEN.find((f) => f.zeitalter === 4 && f.schluessel);
+  v.forschung.erforscht[dampf.id] = 1;
+  s.zeitalterPruefen(v);
+  assert.equal(v.zeitalter, 4);
+  // nicht zurück, wenn schon weiter
+  v.zeitalter = 5; s.zeitalterPruefen(v); assert.equal(v.zeitalter, 5);
+});
