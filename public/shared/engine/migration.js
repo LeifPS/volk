@@ -1,7 +1,7 @@
 // Versionierte Migration des Spielzustands.
 // Die Live-Welt läuft über alle Updates weiter: Jeder Spielstand mit kleinerer `version` wird beim Laden Schritt für Schritt
 // auf den aktuellen Stand gebracht. Jeder Schritt ist eine eigene Funktion, die genau einmal läuft (danach steigt `version`).
-import { FORSCHUNG } from '../daten/index.js';
+import { FORSCHUNG, FORSCHUNGEN, ZEITALTER } from '../daten/index.js';
 import { DISTRIKT_VON_GEBAEUDE } from '../daten/distrikte.js';
 import { CIVICS } from '../daten/civics.js';
 import { GEBAEUDE } from '../daten/gebaeude.js';
@@ -15,7 +15,7 @@ import { farbAbstand } from '../namen.js';
 //  - Jeder Schritt hat einen Test mit dem echten Altstand (tests/daten/altstand-v1.json) in tests/migration.test.mjs.
 
 /** Aktuelle Version des Spielzustands. */
-export const ZUSTAND_VERSION = 8;
+export const ZUSTAND_VERSION = 9;
 
 /** Schritte: SCHRITTE[n] hebt einen Zustand von Version n auf n + 1. */
 export const SCHRITTE = {
@@ -209,10 +209,36 @@ export const SCHRITTE = {
     for (const o of Object.values(z.voelker)) if (o.art === 'spieler') spiel.meldung?.(o.id, 'Die großen KI-Völker gibt es nicht mehr. Ihre Städte sind jetzt eigenständige Stadtstaaten, die nie weiter sind als der stärkste Spieler.', { art: 'diplomatie', wichtig: true });
   },
 
-  /** 7 -> 8: Zeitalter neu prüfen (zählt jetzt auch die höchste erforschte Schlüsselforschung). */
+  /** 7 -> 8: Zeitalter neu prüfen (war kurz eine geänderte Regel; mit der alten Regel ändert sich hier nichts). */
   7(z, spiel) {
     if (!spiel) return;
     for (const v of Object.values(z.voelker)) if (v.forschung?.erforscht && v.art !== 'stadtstaat') spiel.zeitalterPruefen(v);
+  },
+
+  /**
+   * 8 -> 9: Die Regel "höchste Schlüsselforschung zählt" (4.12.2026) ist zurückgenommen. Wer dadurch ein Zeitalter
+   * übersprungen hat, kommt auf das Zeitalter zurück, das die alte Regel (60 % + Schlüssel, Stufe für Stufe) ergibt.
+   */
+  8(z, spiel) {
+    for (const v of Object.values(z.voelker)) {
+      if (!v.forschung?.erforscht || v.art === 'stadtstaat') continue;
+      // nur wer seit der Regeländerung (4.12.2026, 15:00) einen Zeitalter-Sprung gemeldet bekam
+      if (!(v.meldungen || []).some((m) => m.art === 'zeitalter' && m.t >= Date.UTC(2026, 11, 4, 14, 0))) continue;
+      let alt = 0;
+      for (;;) {
+        if (alt >= ZEITALTER.length - 1) break;
+        const imZ = FORSCHUNGEN.filter((f) => f.zeitalter === alt);
+        const n = imZ.filter((f) => v.forschung.erforscht[f.id]).length;
+        const sch = FORSCHUNGEN.find((f) => f.zeitalter === alt + 1 && f.schluessel);
+        if (n / imZ.length >= 0.6 && sch && v.forschung.erforscht[sch.id]) alt++; else break;
+      }
+      if ((v.zeitalter || 0) > alt) {
+        v.zeitalter = alt;
+        v.meldungen = v.meldungen.filter((m) => !(m.art === 'zeitalter' && m.t >= Date.UTC(2026, 11, 4, 14, 0) && m.zeitalter > alt));
+        spiel?.markiere?.('v' + v.id);
+      }
+    }
+    spiel?.positionenNeu?.();
   },
 };
 

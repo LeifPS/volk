@@ -72,13 +72,19 @@ test('KI-Völker forschen nie über die Moderne hinaus', () => {
   assert.ok(ZEITALTER.length >= 9);
 });
 
-test('Zeitalter zählt die höchste erforschte Schlüsselforschung, auch wenn ältere Forschungen fehlen', () => {
+test('Migration 8 -> 9: übersprungenes Zeitalter (Regel vom 4.12.) wird auf die alte Regel zurückgesetzt', async () => {
+  const { SCHRITTE } = await import('../public/shared/engine/migration.js');
   const s = neueWelt({ kiVoelker: false });
   const { v } = spielerMitStadt(s);
   const dampf = FORSCHUNGEN.find((f) => f.zeitalter === 4 && f.schluessel);
   v.forschung.erforscht[dampf.id] = 1;
-  s.zeitalterPruefen(v);
-  assert.equal(v.zeitalter, 4);
-  // nicht zurück, wenn schon weiter
-  v.zeitalter = 5; s.zeitalterPruefen(v); assert.equal(v.zeitalter, 5);
+  v.zeitalter = 4;
+  v.meldungen.push({ id: 1, t: Date.UTC(2026, 11, 4, 14, 8), text: 'x', art: 'zeitalter', zeitalter: 4 });
+  const b = s.alleVoelker().find((x) => x.art === 'spieler' && x.id !== v.id);
+  SCHRITTE[8](s.z, s);
+  assert.equal(v.zeitalter, 0);
+  assert.ok(!v.meldungen.some((m) => m.art === 'zeitalter' && m.zeitalter === 4));
+  // ohne Sprung-Meldung bleibt alles, wie es ist
+  v.zeitalter = 3; SCHRITTE[8](s.z, s); assert.equal(v.zeitalter, 3);
+  assert.ok(!b || b.zeitalter >= 0);
 });
