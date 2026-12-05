@@ -18,7 +18,7 @@ import { EINHEIT } from '../daten/index.js';
 //  - Jeder Schritt hat einen Test mit dem echten Altstand (tests/daten/altstand-v1.json) in tests/migration.test.mjs.
 
 /** Aktuelle Version des Spielzustands. */
-export const ZUSTAND_VERSION = 14;
+export const ZUSTAND_VERSION = 15;
 
 /** Schritte: SCHRITTE[n] hebt einen Zustand von Version n auf n + 1. */
 export const SCHRITTE = {
@@ -318,7 +318,43 @@ export const SCHRITTE = {
 
   /** 13 -> 14: Leifs Wunsch (2026-12-05): die Städte des Volkes "Leif" bekommen nordische Namen. Nur exakte Treffer werden umbenannt. */
   13(z, spiel) {
-    const neu = new Map([
+    const neu = new Map(LEIF_NAMEN);
+    const v = Object.values(z.voelker).find((x) => x.art === 'spieler' && (x.name || '').trim().toLowerCase() === 'leif');
+    if (!v) return;
+    const vergeben = new Set(Object.values(z.staedte).map((st) => st.name.toLowerCase()));
+    const fehlt = [];
+    for (const st of Object.values(z.staedte)) {
+      if (st.volk !== v.id) continue;
+      const ziel = neu.get(st.name.trim());
+      if (!ziel) continue;
+      if (vergeben.has(ziel.toLowerCase())) { fehlt.push(st.name); continue; }
+      vergeben.delete(st.name.toLowerCase()); vergeben.add(ziel.toLowerCase());
+      st.name = ziel; spiel?.markiere?.('s' + st.id);
+    }
+    if (fehlt.length) try { spiel?.meldung?.(v.id, `Umbenennen nicht möglich (Name schon vergeben): ${fehlt.join(', ')}`, { art: 'warnung' }); } catch { /* Beiwerk */ }
+
+  },
+
+  /** 14 -> 15: Umbenennung ohne Rücksicht auf Groß-/Kleinschreibung und Leerzeichen nachholen; das Volk "Leif" heißt jetzt "Leivar". */
+  14(z, spiel) {
+    const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9äöüß]/g, '');
+    const neu = new Map(LEIF_NAMEN.map(([a, b]) => [norm(a), b]));
+    const v = Object.values(z.voelker).find((x) => x.art === 'spieler' && ['leif', 'leivar'].includes(norm(x.name)));
+    if (!v) return;
+    if (norm(v.name) === 'leif') { v.name = 'Leivar'; spiel?.markiere?.('v' + v.id); }
+    const vergeben = new Set(Object.values(z.staedte).map((st) => st.name.toLowerCase()));
+    for (const st of Object.values(z.staedte)) {
+      if (st.volk !== v.id) continue;
+      const ziel = neu.get(norm(st.name));
+      if (!ziel || st.name === ziel || vergeben.has(ziel.toLowerCase())) continue;
+      vergeben.delete(st.name.toLowerCase()); vergeben.add(ziel.toLowerCase());
+      st.name = ziel; spiel?.markiere?.('s' + st.id);
+    }
+
+  },
+};
+
+const LEIF_NAMEN = [
       ['Leifstadt', 'Leivgard'],
       ['Urselstadt', 'Leivheim'],
       ['Mamastadt', 'Frejaborg'],
@@ -352,23 +388,7 @@ export const SCHRITTE = {
       ['Neuurselstadt', 'Grenvik'],
       ['Tore', 'Ormsund'],
       ['Henry', 'Mjodvik'],
-    ]);
-    const v = Object.values(z.voelker).find((x) => x.art === 'spieler' && (x.name || '').trim().toLowerCase() === 'leif');
-    if (!v) return;
-    const vergeben = new Set(Object.values(z.staedte).map((st) => st.name.toLowerCase()));
-    const fehlt = [];
-    for (const st of Object.values(z.staedte)) {
-      if (st.volk !== v.id) continue;
-      const ziel = neu.get(st.name.trim());
-      if (!ziel) continue;
-      if (vergeben.has(ziel.toLowerCase())) { fehlt.push(st.name); continue; }
-      vergeben.delete(st.name.toLowerCase()); vergeben.add(ziel.toLowerCase());
-      st.name = ziel; spiel?.markiere?.('s' + st.id);
-    }
-    if (fehlt.length) try { spiel?.meldung?.(v.id, `Umbenennen nicht möglich (Name schon vergeben): ${fehlt.join(', ')}`, { art: 'warnung' }); } catch { /* Beiwerk */ }
-
-  },
-};
+    ];
 
 /** Höchstes Zeitalter, das ein Stadtstaat erreichen darf: das des stärksten Spielers, höchstens 4. */
 export function stadtstaatGrenze(z) {

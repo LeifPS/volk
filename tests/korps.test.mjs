@@ -127,7 +127,7 @@ test('Altstand: Einheiten ohne Feld "formation" bleiben einzeln, die Migration b
   const { s, v, stadt } = welt([]);
   const [a] = paar(s, v, stadt, 'musketier', 1);
   assert.equal(s.formationStufe(a), 0); assert.equal(s.formationGroesse(a), 1);
-  assert.equal(Object.keys(SCHRITTE).length, 13); // Schritte ab 6 betreffen keine Formationen
+  assert.equal(Object.keys(SCHRITTE).length, 14); // Schritte ab 6 betreffen keine Formationen
   vorspulen(s, 30 * MIN);
   assert.deepEqual(zustandPruefen(s), []);
 });

@@ -159,3 +159,12 @@ test('Migration 13->14: Städte des Volkes "Leif" bekommen nordische Namen', () 
   assert.equal(andere.name, 'Mamastadt', 'Städte anderer Völker bleiben');
   void v; void w;
 });
+
+test('Migration 14->15: Umbenennung ohne Groß-/Kleinschreibung, Volk heißt Leivar', () => {
+  const s = neueWelt();
+  const { v, stadt } = spielerMitStadt(s, 'Leif');
+  stadt.name = 'pretty carolina ';
+  SCHRITTE[14](s.z, s);
+  assert.equal(stadt.name, 'Gullstrand');
+  assert.equal(v.name, 'Leivar');
+});
