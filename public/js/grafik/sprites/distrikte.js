@@ -1202,14 +1202,14 @@ function baustelle(p, z) {
   // Kran
   teil(p, (q) => {
     if (s <= 1) { // Tretradkran aus Holz
-      q.rect(39, 28, 2, 15, '#6a4420'); q.linie(40, 29, 46, 25, '#8a5a2b'); q.linie(46, 25, 46, 33, '#d8d0bc'); q.rect(45, 33, 3, 2, STEIN[1]);
+      q.rect(39, 28, 2, 15, '#6a4420'); q.linie(40, 29, 46, 25, '#8a5a2b'); // Seil und Last: animiert (render.js, kranAnimation)
       q.kreis(38, 40, 3, '#8a5a2b'); q.kreis(38, 40, 1.8, '#3a2414');
     } else { // Turmdrehkran gelb
       const y = 44, x = 40;
       q.rect(x, y - 22, 2, 22, '#e8c040'); for (let yy = y - 21; yy < y; yy += 2) q.px(x + ((yy >> 1) & 1), yy, '#a88a20');
       q.rect(x - 10, y - 24, 18, 2, '#e8c040'); for (let xx = x - 9; xx < x + 8; xx += 2) q.px(xx, y - 23, '#a88a20');
       q.rect(x + 5, y - 23, 3, 3, '#5a5e60'); q.rect(x - 1, y - 22, 3, 2, '#3a4a5a');
-      q.linie(x - 8, y - 22, x - 8, y - 14, '#3a3e42'); q.rect(x - 9, y - 14, 3, 2, s === 3 ? '#d8dce4' : '#9c4a32');
+      // Laufkatze, Seil und Last: animiert (render.js, kranAnimation)
       q.px(x, y - 25, '#ff5a4a');
     }
   });

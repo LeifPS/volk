@@ -266,8 +266,9 @@ function zeichne(t) {
       }
       if (f && (f.d || f.db) && !st) { // Distrikt bzw. Distrikt-Baustelle
         const besitzer = stadt(f.s)?.volk;
-        const ds = f.d ? sprite('distrikt', f.d, { zeitalter: volk(besitzer)?.zeitalter ?? 0, farbe: volkFarbe(besitzer) }) : sprite('distrikt', 'baustelle', {});
+        const ds = f.d ? sprite('distrikt', f.d, { zeitalter: volk(besitzer)?.zeitalter ?? 0, farbe: volkFarbe(besitzer) }) : sprite('distrikt', 'baustelle', { zeitalter: volk(besitzer)?.zeitalter ?? 0, farbe: volkFarbe(besitzer) });
         if (ds) male(ds, x - 32 * s, y - 44 * s, s, f.pl ? 0.55 : 1);
+        if (ds && !f.d) kranAnimation(volk(besitzer)?.zeitalter ?? 0, x - 32 * s, y - 44 * s, s, t, i);
         if (f.pl && f.d) { const rs = sprite('deko', 'ruine', { variante: 0 }); if (rs) male(rs, x - 24 * s, y - 24 * s, s, 0.8); }
         const es2 = proFeld.get(i); if (es2 && (sichtbar.has(i) || es2.some((e) => e.volk === Z.volk))) zeichneEinheiten(es2, i, s, t);
         continue;
@@ -339,6 +340,31 @@ function zeichneNaturwunder(nw, s, t) {
   AN.zeichneNaturwunderAnim(x - (bild.width / 2) * s, y - bild.height * 0.8 * s, bild.width * s, bild.height * s, s, t, nw.id);
 }
 
+/** Kran der Baustelle (Distrikte, Weltwunder): Seil hebt und senkt die Last, die Last pendelt leicht;
+ *  beim Holzkran dreht sich das Tretrad, beim Turmdrehkran fährt die Laufkatze am Ausleger. Koordinaten in Sprite-Pixeln (64x56). */
+function kranAnimation(z, x0, y0, s, t, saat) {
+  const p = Math.max(1, Math.round(s));
+  const px = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x0 + x * s), Math.round(y0 + y * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))); };
+  const ph = (t / 4200 + hash01(Math.round(saat) & 1023, 7)) % 1;
+  const hub = 0.5 - 0.5 * Math.cos(ph * Math.PI * 2);           // 0 oben ... 1 unten
+  const pendel = Math.round(Math.sin(t / 650 + saat) * 0.8);
+  if (z <= 3) { // Tretradkran aus Holz
+    const len = 3 + Math.round(hub * 7);
+    for (let j = 0; j < len; j++) px(46, 25 + j, '#d8d0bc');
+    px(45 + pendel, 25 + len, '#b4aea2', 3, 2); px(45 + pendel, 25 + len, '#d4cec2', 3, 1);
+    const w = t / 500; // Speichen des Tretrads
+    for (const a of [w, w + Math.PI / 2]) for (let r = -2; r <= 2; r++) px(38 + Math.round(Math.cos(a) * r), 40 + Math.round(Math.sin(a) * r), '#b07a42');
+    return;
+  }
+  const kx = 32 + Math.round(Math.sin(ph * Math.PI * 2 + 1) * 4); // Laufkatze
+  px(kx - 1, 21, '#3a3e42', 3, 1);
+  const len = 2 + Math.round(hub * 9);
+  for (let j = 0; j < len; j++) px(kx, 22 + j, '#3a3e42');
+  const last = z >= 7 ? '#d8dce4' : '#9c4a32';
+  px(kx - 1 + pendel, 22 + len, last, 3, 2); px(kx - 1 + pendel, 22 + len, '#e8e8e8', 3, 1);
+  void p;
+}
+
 /** Weltwunder auf seinem Feld; während des Baus ein Gerüst um ein halb durchsichtiges Modell. */
 function zeichneWunderFeld(f, x, y, s, t) {
   const id = f.wu || f.wb;
@@ -350,7 +376,7 @@ function zeichneWunderFeld(f, x, y, s, t) {
     if (f.wu) { male(bild, x - 32 * s, y - 44 * s, s); AN.zeichneWunderAnim(id, x - 20 * s, y - 30 * s, 40 * s, 24 * s, s, t, WUNDER_NACH_ID[id]?.zeitalter || 0); return; }
     male(bild, x - 32 * s, y - 44 * s, s, 0.45);
     const bs = sprite('distrikt', 'baustelle', { zeitalter: volk(besitzer)?.zeitalter ?? 0, farbe: volkFarbe(besitzer) });
-    if (bs) male(bs, x - 32 * s, y - 44 * s, s, 0.85);
+    if (bs) { male(bs, x - 32 * s, y - 44 * s, s, 0.85); kranAnimation(volk(besitzer)?.zeitalter ?? 0, x - 32 * s, y - 44 * s, s, t, x); }
     return;
   }
   const breite = 56 * s, hoehe = bild.height / bild.width * breite;
