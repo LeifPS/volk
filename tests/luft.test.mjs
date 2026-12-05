@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { uhr, neueWelt, spielerMitStadt, vorspulen, STD } from './hilfen.mjs';
-import { nachbarn, abstand } from '../public/shared/hex.js';
+import { nachbarn, abstand, umkreis } from '../public/shared/hex.js';
 import { karte } from '../public/shared/karte.js';
 import { GELAENDE } from '../public/shared/daten/gelaende.js';
 import { EINHEIT, FREIGESCHALTET_DURCH } from '../public/shared/daten/index.js';
@@ -116,4 +116,17 @@ test('Flugzeuge können automatisch erkunden', () => {
   assert.equal(r.ok, true, r.fehler);
   assert.equal(f.modus, 'erkunden');
   assert.ok(f.pfad.length > 0, 'fliegt los');
+});
+
+test('Erkunden sucht weit: ein Flugzeug in fast ganz erkundeter Umgebung findet noch Ziele in der Ferne', () => {
+  const s = neueWelt({ kiVoelker: false });
+  const { v } = spielerMitStadt(s);
+  const ort = freiesLand(s);
+  const n = s.nebel(v.id);
+  for (const i of umkreis(ort, 18)) s.erkunde(v.id, i, 0);
+  const f = s.einheitErzeugen(v.id, 'doppeldecker', ort);
+  const r = s.befehl(v.id, { art: 'modus', einheit: f.id, modus: 'erkunden' });
+  assert.equal(r.ok, true, r.fehler);
+  assert.equal(f.modus, 'erkunden', 'gibt nicht auf');
+  void n;
 });

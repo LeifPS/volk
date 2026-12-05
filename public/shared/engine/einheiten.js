@@ -381,8 +381,10 @@ export const einheiten = {
   erkundenWeiter(e) {
     const n = this.nebel(e.volk);
     const d = EINHEIT[e.typ];
-    let best = -1, bestW = Infinity;
-    for (let r = 2; r <= 14 && best < 0; r += 3) {
+    // Suchradius wächst mit dem Tempo (Flugzeuge suchen viel weiter); Ring für Ring nach außen, bis Ziele gefunden sind
+    const maxR = Math.min(60, Math.max(20, Math.round((d.tempo || 2) * 4)));
+    const kand = [];
+    for (let r = 2; r <= maxR && kand.length < 12; r += 3) {
       for (const i of umkreis(e.feld, r)) {
         if (abstand(i, e.feld) < r - 2) continue;
         if (this.istErkundet(n, i)) continue;
@@ -391,16 +393,21 @@ export const einheiten = {
           if (!this.istErkundet(n, j) || j === e.feld) continue;
           if (this.bewegungsKostenRoh(e.volk, d, j, j, true) === Infinity) continue;
           if (!this.platzFrei(e.volk, d, j, e.id)) continue;
-          const w = abstand(e.feld, j) + ((i * 7919) % 13) * 0.05;
-          if (w < bestW) { bestW = w; best = j; }
+          kand.push({ j, w: abstand(e.feld, j) + ((i * 7919) % 13) * 0.05 });
         }
       }
     }
-    if (best < 0 || !this.bewegeNach(e, best, { still: true })) {
-      e.modus = 'wach';
-      this.meldung(e.volk, `${d.name}: In der Nähe gibt es nichts mehr zu erkunden.`, { feld: e.feld });
-      this.markiere('e' + e.id);
+    kand.sort((a, b) => a.w - b.w);
+    // nicht beim ersten unerreichbaren Ziel aufgeben (z. B. hinter fremden Grenzen): mehrere versuchen
+    const gesehen = new Set();
+    for (const { j } of kand) {
+      if (gesehen.has(j)) continue; gesehen.add(j);
+      if (gesehen.size > 10) break;
+      if (this.bewegeNach(e, j, { still: true })) return;
     }
+    e.modus = 'wach';
+    this.meldung(e.volk, `${d.name}: In der Nähe gibt es nichts mehr zu erkunden.`, { feld: e.feld });
+    this.markiere('e' + e.id);
   },
 
   // ---------- Sicht und Nebel ----------
