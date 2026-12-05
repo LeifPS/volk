@@ -500,24 +500,29 @@ function stadtBanner(st, x, y, s) {
   if (v?.art === 'stadtstaat') {
     ctx.fillStyle = '#f1c40f'; ctx.fillRect(bx + w - 5 * gr, by + gr, 3 * gr, 3 * gr);
   }
-  // Rechts: laufender Bau als Pixel-Kästchen (wie das Spion-Symbol), darunter der Fortschritt als Balken (eigene Städte)
+  // Rechts: jeder laufende Bau als eigenes Pixel-Kästchen (wie das Spion-Symbol), darunter der Fortschritt als Balken (eigene Städte).
+  // Mehrere Bauplätze = mehrere Kästchen nebeneinander, das zuerst fertige links; nichts im Bau = ein graues Kästchen mit Hammer.
   let rechts = bx + w + 2 * gr;
   if (st.eigen) {
-    const d = 16 * gr, ix = rechts, iy = by - 2 * gr;
-    const lauf = (st.bau || []).filter((b) => b.fertig_um).sort((p, q) => p.fertig_um - q.fertig_um)[0];
-    ctx.fillStyle = 'rgba(11,13,20,0.9)'; ctx.fillRect(ix - gr, iy - gr, d + 2 * gr, d + 5 * gr);
-    ctx.fillStyle = lauf ? '#3d2a1c' : '#2a2e3d'; ctx.fillRect(ix, iy, d, d);
-    if (lauf) {
+    const d = 16 * gr, iy = by - 2 * gr;
+    const laeufe = (st.bau || []).filter((b) => b.fertig_um).sort((p, q) => p.fertig_um - q.fertig_um);
+    const n = Math.max(1, laeufe.length);
+    ctx.fillStyle = 'rgba(11,13,20,0.9)'; ctx.fillRect(rechts - gr, iy - gr, n * (d + 2 * gr) + gr, d + 5 * gr);
+    if (!laeufe.length) {
+      ctx.fillStyle = '#2a2e3d'; ctx.fillRect(rechts, iy, d, d);
+      ctx.globalAlpha = 0.4; bannerBild(sprite('ui', 'produktion'), rechts + 2 * gr, iy + 2 * gr, d - 4 * gr); ctx.globalAlpha = 1;
+    }
+    laeufe.forEach((lauf, k) => {
+      const ix = rechts + k * (d + 2 * gr);
+      ctx.fillStyle = '#3d2a1c'; ctx.fillRect(ix, iy, d, d);
       const kat = lauf.art === 'einheit' ? 'einheit' : lauf.art === 'wunder' ? 'wunder' : lauf.art === 'distrikt' ? 'distrikt' : 'gebaeude';
       const bild = (hatSprite(kat, lauf.id) && sprite(kat, lauf.id, { farbe, zeitalter: st.zeitalter || 0 })) || sprite('ui', 'produktion');
       bannerBild(bild, ix + gr, iy + gr, d - 2 * gr);
       const anteil = Math.max(0, Math.min(1, (serverJetzt() - lauf.start) / Math.max(1, lauf.fertig_um - lauf.start)));
       ctx.fillStyle = '#2a2e3d'; ctx.fillRect(ix, iy + d + gr, d, 2 * gr);
       ctx.fillStyle = '#f0a040'; ctx.fillRect(ix, iy + d + gr, Math.round(d * anteil / gr) * gr, 2 * gr);
-    } else {
-      ctx.globalAlpha = 0.4; bannerBild(sprite('ui', 'produktion'), ix + 2 * gr, iy + 2 * gr, d - 4 * gr); ctx.globalAlpha = 1;
-    }
-    rechts += d + 3 * gr;
+    });
+    rechts += n * (d + 2 * gr) + gr;
   }
   // Eigener Spion in der Stadt: Auge rechts am Banner (Gegenspionage: Schild); läuft eine Mission, pulsiert ein Punkt
   if (spionOrte.has(st.id)) {
