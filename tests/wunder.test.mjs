@@ -147,3 +147,15 @@ test('Spezial: Felder (Angkor Wat, Ozeanstadt), Leuchtfeuer-Einfluss, Satelliten
   assert.ok(s.sichtbareFelder(v.id).size > vorher, 'mehr sichtbare Felder');
   assert.deepEqual(zustandPruefen(s), []);
 });
+
+test('Migration 13->14: Städte des Volkes "Leif" bekommen nordische Namen', () => {
+  const s = neueWelt();
+  const { v, stadt } = spielerMitStadt(s, 'Leif');
+  stadt.name = 'Leifstadt';
+  const { v: w, stadt: andere } = spielerMitStadt(s, 'Anna');
+  andere.name = 'Mamastadt';
+  SCHRITTE[13](s.z, s);
+  assert.equal(stadt.name, 'Leivgard');
+  assert.equal(andere.name, 'Mamastadt', 'Städte anderer Völker bleiben');
+  void v; void w;
+});

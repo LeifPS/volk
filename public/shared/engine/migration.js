@@ -18,7 +18,7 @@ import { EINHEIT } from '../daten/index.js';
 //  - Jeder Schritt hat einen Test mit dem echten Altstand (tests/daten/altstand-v1.json) in tests/migration.test.mjs.
 
 /** Aktuelle Version des Spielzustands. */
-export const ZUSTAND_VERSION = 13;
+export const ZUSTAND_VERSION = 14;
 
 /** Schritte: SCHRITTE[n] hebt einen Zustand von Version n auf n + 1. */
 export const SCHRITTE = {
@@ -314,6 +314,59 @@ export const SCHRITTE = {
         try { spiel?.meldung?.(w.volk, `Neue Regel: nur ein Weltwunder pro Zeitalter. Du behältst ${WUNDER_NACH_ID[liste[0]].name} und gibst ${d.name} ab – das Material kommt mit 50 % Bonus zurück, das Wunder ist wieder frei.`, { art: 'wunder', wichtig: true }); } catch { /* Meldung ist Beiwerk */ }
       }
     }
+  },
+
+  /** 13 -> 14: Leifs Wunsch (2026-12-05): die Städte des Volkes "Leif" bekommen nordische Namen. Nur exakte Treffer werden umbenannt. */
+  13(z, spiel) {
+    const neu = new Map([
+      ['Leifstadt', 'Leivgard'],
+      ['Urselstadt', 'Leivheim'],
+      ['Mamastadt', 'Frejaborg'],
+      ['Felsenau', 'Haldrun'],
+      ['Maxistadt', 'Vargtind'],
+      ['Cookierngstadt', 'Fjellheim'],
+      ['Eistadt', 'Isafold'],
+      ['Erdbeerstadt', 'Vinlund'],
+      ['Noahstadt', 'Runaborg'],
+      ['Andistadt', 'Bjarnheim'],
+      ['Folxistadt', 'Seidrheim'],
+      ['Felixsstadt', 'Askelund'],
+      ['Minecraftstadt', 'Nordhall'],
+      ['Volkkartenspielstadt', 'Leifsrast'],
+      ['Thorestadt', 'Draumvik'],
+      ['Diesternen', 'Stjernholm'],
+      ['Aussenposten', 'Ulvsted'],
+      ['Volkstadt', 'Knarrvik'],
+      ['Felixbstadt', 'Stormvik'],
+      ['Idastadt', 'Solhavn'],
+      ['Papastadt', 'Ravnsfjord'],
+      ['Lillistadt', 'Lysvik'],
+      ['Erikstadt', 'Eirholm'],
+      ['Lexistadt', 'Hvitsand'],
+      ['Pretty Carolina', 'Gullstrand'],
+      ['Eisenstadt', 'Skjaldmark'],
+      ['Buchenau', 'Brannstad'],
+      ['Neueisenstadt', 'Frostvik'],
+      ['Schokoladenstadt', 'Vindhavn'],
+      ['Neumamastadt', 'Havbru'],
+      ['Neuurselstadt', 'Grenvik'],
+      ['Tore', 'Ormsund'],
+      ['Henry', 'Mjodvik'],
+    ]);
+    const v = Object.values(z.voelker).find((x) => x.art === 'spieler' && (x.name || '').trim().toLowerCase() === 'leif');
+    if (!v) return;
+    const vergeben = new Set(Object.values(z.staedte).map((st) => st.name.toLowerCase()));
+    const fehlt = [];
+    for (const st of Object.values(z.staedte)) {
+      if (st.volk !== v.id) continue;
+      const ziel = neu.get(st.name.trim());
+      if (!ziel) continue;
+      if (vergeben.has(ziel.toLowerCase())) { fehlt.push(st.name); continue; }
+      vergeben.delete(st.name.toLowerCase()); vergeben.add(ziel.toLowerCase());
+      st.name = ziel; spiel?.markiere?.('s' + st.id);
+    }
+    if (fehlt.length) try { spiel?.meldung?.(v.id, `Umbenennen nicht möglich (Name schon vergeben): ${fehlt.join(', ')}`, { art: 'warnung' }); } catch { /* Beiwerk */ }
+
   },
 };
 
