@@ -562,14 +562,15 @@ function groesseStufe(bev) { return bev >= 10 ? 3 : bev >= 4 ? 2 : 1; }
 function zeichneStadt(st, x, y, s, t) {
   const v = volk(st.volk);
   const farbe = volkFarbe(st.volk);
-  const za = st.zeitalter || 0;
+  const za = st.zeitalter ?? v?.zeitalter ?? 0;
   const kolonie = ebeneVon(st.feld) === 1 && hatSprite('stadt', 'kolonie'); // Kolonien im All: Kuppelstädte
-  const sp = v?.art === 'stadtstaat' ? sprite('stadt', 'stadtstaat', { farbe }) : kolonie ? sprite('stadt', 'kolonie', { farbe, zeitalter: za, groesse: groesseStufe(st.bev) }) : sprite('stadt', 'stadt', { farbe, zeitalter: za, groesse: groesseStufe(st.bev) });
+  // Stadtstaaten sehen aus wie normale Städte ihres Zeitalters
+  const sp = kolonie ? sprite('stadt', 'kolonie', { farbe, zeitalter: za, groesse: groesseStufe(st.bev) }) : sprite('stadt', 'stadt', { farbe, zeitalter: za, groesse: groesseStufe(st.bev) });
   if (st.zerstoert_bis && st.zerstoert_bis > serverJetzt()) { const r = sprite('deko', 'ruine', { variante: 0 }); if (r) male(r, x - 24 * s, y - 24 * s, s); }
   if (sp) male(sp, x - 32 * s, y - 44 * s, s);
   if (st.mauer) { const m = sprite('stadt', 'mauer', { farbe, zeitalter: st.mauer - 1 }); if (m) male(m, x - 32 * s, y - 44 * s, s); }
   // Leben in der Stadt: Rauch, Lichter bei Nacht, Leute, Fahne, Hafen
-  if (sp && v?.art !== 'stadtstaat' && !kolonie) AN.zeichneStadtAnim(st, x - 32 * s, y - 44 * s, s, t, { farbe, wetter: optionen.wetter && ebeneVon(st.feld) === 0, nacht: optionen.tagnacht && ebeneVon(st.feld) === 0 ? nachtAnteil() : 0, hafen: !!st.distrikte?.hafen });
+  if (sp && !kolonie) AN.zeichneStadtAnim(st, x - 32 * s, y - 44 * s, s, t, { farbe, wetter: optionen.wetter && ebeneVon(st.feld) === 0, nacht: optionen.tagnacht && ebeneVon(st.feld) === 0 ? nachtAnteil() : 0, hafen: !!st.distrikte?.hafen });
   else if (za >= 4 && optionen.wetter && ebeneVon(st.feld) === 0 && AN.bewegung()) {
     const p = (t / 1400) % 1;
     ctx.fillStyle = `rgba(140,140,140,${0.5 * (1 - p)})`;
