@@ -55,34 +55,51 @@ export function randInfo(px, py, i) {
   return { rand: (WURZEL3 / 2) * R - proj, nach };
 }
 
-const cache = new Map(); // "cx,cy" -> canvas
+const cacheVoll = new Map();
+const cacheKlein = new Map();
 
-export function chunkCanvas(cx, cy) {
+/** Gelände-Chunk als Bild. stufe 1: volle Auflösung; stufe 2: halbe Auflösung (jedes zweite Weltpixel) fürs Herauszoomen –
+ *  viermal schneller gebaut und viermal kleiner im Speicher. Liefert null, wenn das Baubudget dieses Bildes aufgebraucht ist
+ *  (dann wird der Chunk im nächsten Bild gebaut; siehe bauBudget). */
+export function chunkCanvas(cx, cy, stufe = 1) {
   const k = EB().nr + ':' + cx + ',' + cy;
+  const cache = stufe === 1 ? cacheVoll : cacheKlein;
   let c = cache.get(k);
   if (c) { cache.delete(k); cache.set(k, c); return c; }
-  c = baueChunk(cx, cy);
+  if (performance.now() > budgetBis) return null;
+  c = baueChunk(cx, cy, stufe);
   cache.set(k, c);
-  if (cache.size > MAX_CHUNKS) cache.delete(cache.keys().next().value);
+  const max = stufe === 1 ? maxVoll : MAX_KLEIN;
+  while (cache.size > max) cache.delete(cache.keys().next().value);
   return c;
 }
+/** Halb aufgelöster Chunk, falls schon vorhanden (Ersatz, solange der volle noch nicht gebaut ist). */
+export function chunkKleinVorhanden(cx, cy) { return cacheKlein.get(EB().nr + ':' + cx + ',' + cy) || null; }
+/** Zu Beginn jedes Bildes: wie viele ms dürfen Chunks gebaut werden, und wie viele volle Chunks sind sichtbar (Cache-Größe). */
+export function bauBudget(ms, sichtbarVoll = 0) {
+  budgetBis = performance.now() + ms;
+  maxVoll = Math.max(MAX_CHUNKS, Math.min(220, Math.ceil(sichtbarVoll * 1.4) + 8));
+}
+let budgetBis = Infinity, maxVoll = MAX_CHUNKS;
+const MAX_KLEIN = 700;
 export const CHUNK_GROESSE = CHUNK;
-export function cacheLeeren() { cache.clear(); }
+export function cacheLeeren() { cacheVoll.clear(); cacheKlein.clear(); }
 
-function baueChunk(cx, cy) {
+function baueChunk(cx, cy, stufe = 1) {
   const k = karte();
   const E = EB();
+  const G = CHUNK / stufe;
   const cv = document.createElement('canvas');
-  cv.width = CHUNK; cv.height = CHUNK;
+  cv.width = G; cv.height = G;
   const ctx = cv.getContext('2d');
-  const img = ctx.createImageData(CHUNK, CHUNK);
+  const img = ctx.createImageData(G, G);
   const d = img.data;
   const x0 = cx * CHUNK, y0 = cy * CHUNK;
-  for (let py = 0; py < CHUNK; py++) {
-    const wy = y0 + py;
-    for (let px = 0; px < CHUNK; px++) {
-      const wx = x0 + px;
-      const o = (py * CHUNK + px) * 4;
+  for (let py = 0; py < G; py++) {
+    const wy = y0 + py * stufe;
+    for (let px = 0; px < G; px++) {
+      const wx = x0 + px * stufe;
+      const o = (py * G + px) * 4;
       let i = feldUnter(wx + 0.5, wy + 0.5);
       if (i < 0) {
         // außerhalb der Karte: im All weiter Sternenhimmel und Erde, auf der Erde dunkler Rand
@@ -138,6 +155,7 @@ function baueChunk(cx, cy) {
   }
   ctx.putImageData(img, 0, 0);
   // Flüsse
+  if (stufe !== 1) ctx.scale(1 / stufe, 1 / stufe);
   zeichneFluesse(ctx, x0, y0);
   return cv;
 }

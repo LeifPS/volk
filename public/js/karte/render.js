@@ -15,7 +15,7 @@ import { WUNDER_NACH_ID } from '../../shared/daten/index.js';
 import { FUNKTIONEN } from '../../shared/regeln.js';
 import { zeichneWege } from './wege.js';
 import { zeichneWasser } from './wasser.js';
-import { R, FELD_B, ZEILE_H, WELT_B, WELT_H, weltB, weltH, chunkCanvas, CHUNK_GROESSE, feldUnter } from './gelaende.js';
+import { R, FELD_B, ZEILE_H, WELT_B, WELT_H, weltB, weltH, chunkCanvas, chunkKleinVorhanden, bauBudget, CHUNK_GROESSE, feldUnter } from './gelaende.js';
 import { Z, erkundet, aktuellesFeld, aktuelleHp, serverJetzt, volk, stadt, feldInfo, an, melde } from '../kern/zustand.js';
 
 export const kamera = { x: WELT_B / 2, y: WELT_H / 2, zoom: 1.5 };
@@ -126,13 +126,15 @@ function schleife(t) {
     schmutzig = true;
   }
   const bewegt = Z.ansicht && Object.values(Z.ansicht.einheiten).some((e) => e.pfad && e.pfad.length);
-  const intervall = schmutzig || effekte.length || tote.length || kameraZiel ? 0 : AN.ruheIntervall(bewegt);
+  // Weit herausgezoomt sind kleine Animationen kaum zu sehen: im Ruhezustand seltener neu zeichnen (Kamerabewegung bleibt flüssig).
+  const intervall = schmutzig || effekte.length || tote.length || kameraZiel ? 0 : AN.ruheIntervall(bewegt) * (kamera.zoom < 0.8 ? 3 : kamera.zoom < 1 ? 1.5 : 1);
   if (t - letzterFrame < intervall) return;
   letzterFrame = t;
   schmutzig = false;
   if (bewegt || sichtVersion < 0 || t - sichtVersion > 1000) { sichtbar = sichtBerechnen(); sichtVersion = t; }
   const t0 = performance.now();
   zeichne(t);
+  if (chunksFehlen) schmutzig = true; // noch nicht gebaute Chunks im nächsten Bild nachholen
   const dauer = performance.now() - t0;
   leistung.ms = leistung.ms ? leistung.ms * 0.95 + dauer * 0.05 : dauer; leistung.bilder++;
   if (Z.ansicht) nachbearbeiten(cv, { zeitalter: Z.ansicht.du?.zeitalter || 0, ebene: aktiveEbene(), nacht: optionen.tagnacht && aktiveEbene() === 0 ? nachtAnteil() : 0, msBild: leistung.ms, beiAbschaltung: () => melde('shader_aus') });
@@ -146,7 +148,9 @@ function sichtbereich() {
   return { wx0, wy0, wx1, wy1, z0, z1, s0, s1 };
 }
 
+let chunksFehlen = false;
 function zeichne(t) {
+  chunksFehlen = false;
   const s = skala();
   AN.kontext(ctx);
   ctx.imageSmoothingEnabled = false;
@@ -157,12 +161,18 @@ function zeichne(t) {
   const rand = aktiveEbene() === 1 ? -3 : 0; // im All auch links und oben vom Kartenrand zeichnen (Erde, Sterne)
   const c0 = Math.max(rand, Math.floor(b.wx0 / CHUNK_GROESSE)), c1 = Math.floor(b.wx1 / CHUNK_GROESSE);
   const r0 = Math.max(rand, Math.floor(b.wy0 / CHUNK_GROESSE)), r1 = Math.floor(b.wy1 / CHUNK_GROESSE);
+  // Weit herausgezoomt (ein Weltpixel kleiner als ein Bildschirmpixel) reichen halb aufgelöste Chunks.
+  // Neue Chunks werden nur bis zu einem Zeitbudget je Bild gebaut, der Rest in den folgenden Bildern (kein Einfrieren).
+  const stufe = s <= 0.75 ? 2 : 1;
+  bauBudget(10, stufe === 1 ? (c1 - c0 + 1) * (r1 - r0 + 1) : 0);
   for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) {
     if (cx * CHUNK_GROESSE > weltB() || cy * CHUNK_GROESSE > weltH()) continue;
     if (aktiveEbene() === 0 && !chunkHatErkundetes(cx, cy)) continue;
+    const bild = chunkCanvas(cx, cy, stufe) || (stufe === 1 ? chunkKleinVorhanden(cx, cy) : null);
+    if (!bild) { chunksFehlen = true; continue; }
     const [x0, y0] = weltZuSchirm(cx * CHUNK_GROESSE, cy * CHUNK_GROESSE);
     const [x1, y1] = weltZuSchirm((cx + 1) * CHUNK_GROESSE, (cy + 1) * CHUNK_GROESSE);
-    ctx.drawImage(chunkCanvas(cx, cy), Math.round(x0), Math.round(y0), Math.round(x1) - Math.round(x0), Math.round(y1) - Math.round(y0));
+    ctx.drawImage(bild, Math.round(x0), Math.round(y0), Math.round(x1) - Math.round(x0), Math.round(y1) - Math.round(y0));
   }
   // 1b) Wasser in Bewegung (Wellen, Brandung)
   zeichneWasser(ctx, b, s, cv.width / 2 - kamera.x * s, cv.height / 2 - kamera.y * s, t, aktiveEbene(), erkundet, kamera.zoom);
@@ -431,24 +441,65 @@ function hexPfad(mx, my, s, f = 1) {
   }
   ctx.closePath();
 }
+/** Gefülltes Sechseck als kleines Bild, je Größe, Faktor und Farbe einmal gebaut. drawImage ist viel billiger als ein
+ *  Pfad-fill() je Feld – wichtig beim Herauszoomen, wo tausende Nebelfelder zu sehen sind. */
+const stempelCache = new Map();
+function hexStempel(s, f, farbe) {
+  const k = s.toFixed(3) + '|' + f + '|' + farbe;
+  let c = stempelCache.get(k);
+  if (c) return c;
+  if (stempelCache.size > 40) stempelCache.clear();
+  const rx = R * f * s, ry = R * STAUCHUNG * f * s;
+  const w = Math.ceil(rx * 2) + 2, h = Math.ceil(ry * 2) + 2;
+  c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = farbe; g.beginPath();
+  for (let r = 0; r < 6; r++) {
+    const a = (30 + r * 60) * Math.PI / 180;
+    const x = w / 2 + Math.cos(a) * rx, y = h / 2 - Math.sin(a) * ry;
+    if (r === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.closePath(); g.fill();
+  stempelCache.set(k, c);
+  return c;
+}
+function stempeln(bild, mx, my) {
+  const [x, y] = weltZuSchirm(mx, my);
+  ctx.drawImage(bild, Math.round(x - bild.width / 2), Math.round(y - bild.height / 2));
+}
+// Nebel ändert sich selten: als Ebene zwischenspeichern und nur neu zeichnen, wenn Kamera, Erkundung oder Sicht sich ändern.
+let nebelEbene = null, nebelSchluessel = '';
+function nebelPruefsumme() {
+  let a = 0; const n = Z.nebel; for (let i = 0; i < n.length; i++) a = (a * 31 + n[i]) | 0;
+  let b = sichtbar.size; for (const i of sichtbar) b = (b + i * 2654435761) | 0;
+  return a + ':' + b;
+}
 function zeichneNebel(b, s) {
+  const schluessel = [cv.width, cv.height, kamera.x, kamera.y, s, aktiveEbene(), nebelPruefsumme()].join('|');
+  if (!nebelEbene || nebelEbene.width !== cv.width || nebelEbene.height !== cv.height) { nebelEbene = document.createElement('canvas'); nebelEbene.width = cv.width; nebelEbene.height = cv.height; nebelSchluessel = ''; }
+  if (schluessel !== nebelSchluessel) {
+    nebelSchluessel = schluessel;
+    const haupt = ctx; ctx = nebelEbene.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    try { zeichneNebelDirekt(b, s); } finally { ctx = haupt; }
+  }
+  ctx.drawImage(nebelEbene, 0, 0);
+}
+function zeichneNebelDirekt(b, s) {
+  // Erst die "erkundet, aber nicht in Sicht"-Felder deckend und überlappend (keine Fugen), dann die ganze Schicht auf 42 % Deckkraft;
+  // danach Unerkundetes deckend und der weiche Rand darüber.
+  const grau = hexStempel(s, 1.06, 'rgb(14,18,32)'), dunkel = hexStempel(s, 1.04, '#0b0d14'), rand = hexStempel(s, 1.25, 'rgba(11,13,20,0.55)');
+  const unerkundet = [];
   for (let z = b.z0; z <= b.z1; z++) for (let sp = b.s0; sp <= b.s1; sp++) {
     const i = idxE(aktiveEbene(), sp, z);
-    const [mx, my] = feldMitte(i, R);
-    if (!erkundet(i)) {
-      // weicher Rand: Felder neben Erkundetem bekommen einen gerasterten Übergang
-      let rand = false;
-      for (let r = 0; r < 6; r++) { const n = nachbar(i, r); if (n >= 0 && erkundet(n)) { rand = true; break; } }
-      ctx.fillStyle = '#0b0d14';
-      hexPfad(mx, my, s, 1.04); ctx.fill();
-      if (rand) {
-        ctx.fillStyle = 'rgba(11,13,20,0.55)';
-        hexPfad(mx, my, s, 1.25); ctx.fill();
-      }
-    } else if (!sichtbar.has(i)) {
-      ctx.fillStyle = 'rgba(14,18,32,0.42)';
-      hexPfad(mx, my, s, 1.01); ctx.fill();
-    }
+    if (!erkundet(i)) unerkundet.push(i);
+    else if (!sichtbar.has(i)) { const [mx, my] = feldMitte(i, R); stempeln(grau, mx, my); }
+  }
+  ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.globalCompositeOperation = 'source-over';
+  for (const i of unerkundet) { const [mx, my] = feldMitte(i, R); stempeln(dunkel, mx, my); }
+  for (const i of unerkundet) {
+    for (let r = 0; r < 6; r++) { const n = nachbar(i, r); if (n >= 0 && erkundet(n)) { const [mx, my] = feldMitte(i, R); stempeln(rand, mx, my); break; } }
   }
 }
 
