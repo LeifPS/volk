@@ -473,15 +473,23 @@ function einheitenNachKette(g, s) {
   const aus = [];
   for (const [k, l] of gruppen) {
     const tiefe = (x) => kettenTiefe[x.id] || 0;
+    // Veraltet ist eine Einheit nur, wenn eine ihrer Nachfolgerinnen (über die Upgrade-Kette) baubar ist.
+    // Geschwister auf gleicher Stufe (z. B. Kreuzer und Schlachtschiff) stehen beide oben.
+    const baubar = new Set(l.filter((x) => !x.grund).map((x) => x.id));
+    const veraltet = (x) => { let u = EINHEIT[x.id]?.upgrade, n = 0; while (u && n++ < 20) { if (baubar.has(u)) return true; u = EINHEIT[u]?.upgrade; } return false; };
     const sortiert = l.slice().sort((a, b) => (!!a.grund - !!b.grund) || tiefe(b) - tiefe(a));
-    const [neueste, ...aeltere] = sortiert;
-    const kopf = eintragEl(neueste, s);
-    if (aeltere.length) {
-      const auf = !!z.ketteOffen[k];
-      kopf.append(el('button.knopf.klein.st-ketten-pfeil', { tip: auf ? S().aeltereZu : S().aeltereAuf(aeltere.length), onclick: (ev) => { ev.stopPropagation(); z.ketteOffen[k] = !auf; listeZeichnen(s); } }, el('span', { text: (auf ? '▾ ' : '▸ ') + aeltere.length })));
-      aus.push(kopf);
-      if (auf) for (const x of aeltere) { const e = eintragEl(x, s); e.classList.add('st-aelter'); aus.push(e); }
-    } else aus.push(kopf);
+    let koepfe = sortiert.filter((x) => !veraltet(x));
+    if (!koepfe.length) koepfe = [sortiert[0]];
+    const aeltere = sortiert.filter((x) => !koepfe.includes(x));
+    koepfe.forEach((x, n) => {
+      const kopf = eintragEl(x, s);
+      if (n === koepfe.length - 1 && aeltere.length) {
+        const auf = !!z.ketteOffen[k];
+        kopf.append(el('button.knopf.klein.st-ketten-pfeil', { tip: auf ? S().aeltereZu : S().aeltereAuf(aeltere.length), onclick: (ev) => { ev.stopPropagation(); z.ketteOffen[k] = !auf; listeZeichnen(s); } }, el('span', { text: (auf ? '▾ ' : '▸ ') + aeltere.length })));
+        aus.push(kopf);
+        if (auf) for (const a of aeltere) { const e = eintragEl(a, s); e.classList.add('st-aelter'); aus.push(e); }
+      } else aus.push(kopf);
+    });
   }
   return aus;
 }
