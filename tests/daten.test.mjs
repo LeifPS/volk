@@ -296,7 +296,7 @@ test('Wunder: je Zeitalter 2-3, Marmor, reich-Boni', () => {
     pruefeKosten(w.kosten, wo);
     assert.ok(w.kosten.marmor >= 10, `${wo}: zu wenig Marmor`);
     assert.ok(w.kosten.zeit >= 5 * STD && w.kosten.zeit <= (w.zeitalter > ATOM ? 8 : 4) * TAG, `${wo}: Bauzeit`);
-    assert.ok(Object.keys(w.reich).length > 0, `${wo}: kein reich-Bonus`);
+    assert.ok(Object.keys(w.reich).length > 0 || w.spezial, `${wo}: weder reich-Bonus noch Spezialeffekt`);
     pruefeBonus(w.reich, wo);
     pruefeGebWirkung(w.wirkung, wo);
     for (const b of w.benoetigt || []) assert.ok(GEB[b], `${wo}: benoetigt ${b}`);

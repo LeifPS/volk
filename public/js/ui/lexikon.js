@@ -409,7 +409,8 @@ function wunderDetail(w) {
   const status = st?.fertig ? L.status.gebaut(volk(st.volk)?.name || '?') : imBau.length ? L.status.imBau(imBau.join(', ')) : Z.ansicht ? L.status.frei : null;
   return el('div',
     kopf('wunder', w.id, w.name, `${zName(w.zeitalter)} · ${L.kategorien.wunder}`, w.beschreibung, { status: status ? el('div.lex-status', { class: st?.fertig ? 'rot-t' : 'gruen-t', text: status }) : null }),
-    abschnitt(L.reichWirkung, bonusListe(w.reich)),
+    w.spezial ? abschnitt('Spezialeffekt', el('div.gruen-t', { text: w.spezial })) : null,
+    Object.keys(w.reich || {}).length ? abschnitt(L.reichWirkung, bonusListe(w.reich)) : null,
     abschnitt(L.stadtWirkung, wirkungListe(w.wirkung)),
     abschnitt(L.kosten, kostenChips(w.kosten, w.zeitalter)),
     abschnitt(L.voraussetzungen, (w.benoetigt || []).length ? chips(w.benoetigt.map((b) => chip('gebaeude', b))) : null, w.braucht_kueste ? el('div', { text: '• ' + L.kueste }) : null),

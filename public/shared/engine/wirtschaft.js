@@ -25,6 +25,11 @@ const BONUS_SCHLUESSEL = ['wissenschaft_prozent', 'gold_prozent', 'produktion_pr
   'spione'];
 
 export const wirtschaft = {
+  /** Besitzt das Volk das fertige Weltwunder? (Spezialeffekte der Wunder) */
+  hatWunder(vid, wid) { const w = this.z.wunder?.[wid]; return !!(w && w.fertig && w.volk === vid); },
+  /** Wachstumsbedarf einer Stadt (Vertikale Farmstadt: 30 % weniger). */
+  stadtWachstumsBedarf(s) { return wachstumsBedarf(s.bev) * (this.hatWunder(s.volk, 'farmstadt') ? 0.7 : 1); },
+
   /** Reichsweite Boni eines Volkes aus Forschung, Wundern, Stadtstaaten und Abkommen. */
   boni(v) {
     const b = Object.fromEntries(BONUS_SCHLUESSEL.map((k) => [k, 0]));
@@ -51,6 +56,10 @@ export const wirtschaft = {
     // Jahreszeit
     const jz = this.z.global.jahreszeit || 0;
     if (jz === 1) b.nahrung_prozent += 5; else if (jz === 3) b.nahrung_prozent -= 5; else if (jz === 2) b.gold_prozent += 5;
+    // Spezialeffekte der Weltwunder, die als Reichsbonus wirken
+    if (this.hatWunder(v.id, 'stonehenge')) { if (jz === 0) b.nahrung_prozent += 15; else if (jz === 1) b.gold_prozent += 15; else if (jz === 2) b.produktion_prozent += 15; else b.kultur_prozent += 15; }
+    if (this.hatWunder(v.id, 'petersdom')) b.kultur_prozent += 4 * Object.values(this.z.wunder).filter((w) => w.fertig && w.volk === v.id).length;
+    if (this.hatWunder(v.id, 'eiffelturm')) b.gold_prozent += Math.min(30, 2 * Object.keys(v.bekannt || {}).filter((id) => { const a = this.z.voelker[id]; return a && a.id !== v.id && (a.art === 'spieler' || a.art === 'stadtstaat'); }).length);
     return b;
   },
 
@@ -103,6 +112,16 @@ export const wirtschaft = {
       }
     }
     if (f && f.w) { const w = VERBESSERUNG[f.w]; if (w) for (const x of ['n', 'p', 'g', 'w', 'k']) e[x] += w.ertrag?.[x] || 0; }
+    if (v) {
+      // Spezialeffekte der Weltwunder auf Felder
+      if (!g.wasser && this.hatWunder(v.id, 'angkor_wat') && (k.fluss[i] || nachbarn(i).some((n) => GELAENDE[k.gelaende[n]]?.wasser))) e.n += 1;
+      if (g.wasser && !g.suesswasser && this.hatWunder(v.id, 'ozeanstadt')) e.p += 2;
+      if (f && f.v && !geplündert && this.hatWunder(v.id, 'kuenstliche_sonne')) {
+        const er = VERBESSERUNG[f.v]?.ertrag || {};
+        let best = null; for (const x of ['n', 'p', 'g', 'w', 'k']) if ((er[x] || 0) > 0 && (best == null || er[x] > er[best])) best = x;
+        if (best) e[best] += 1;
+      }
+    }
     const r = v ? this.erschlossenerRohstoff(i, v) : null;
     if (r) for (const x of ['n', 'p', 'g', 'w', 'k']) e[x] += r.ertrag?.[x] || 0;
     // Naturereignisse
@@ -173,6 +192,10 @@ export const wirtschaft = {
     const rabatt = Math.min(75, Math.max(0, b.unterhalt_rabatt)) / 100;
     erg.unterhalt.einheiten *= 1 - rabatt; erg.unterhalt.gebaeude *= 1 - rabatt;
     erg.einnahmen += erg.handel;
+    // CERN: ruht die Forschung, wird die Hälfte der Wissenschaft zu Gold
+    if (this.hatWunder(vid, 'cern') && !v.forschung?.aktiv) { erg.cernGold = erg.wissenschaft * 0.5; erg.einnahmen += erg.cernGold; }
+    // Big Ben: Zinsen auf den Goldvorrat (höchstens ein Viertel der Einnahmen)
+    if (this.hatWunder(vid, 'big_ben') && v.gold > 0) { erg.zinsen = Math.min(v.gold * 0.01, Math.max(0, erg.einnahmen) * 0.25); erg.einnahmen += erg.zinsen; }
     erg.gold = erg.einnahmen - erg.unterhalt.einheiten - erg.unterhalt.gebaeude;
     if (v.abkommen_bis && v.abkommen_bis > this.t) erg.wissenschaft += FORSCHUNGSABKOMMEN.bonus;
     erg.wissenschaft *= 1; // Wissenschaftsprozente sind schon in den Städten enthalten
@@ -204,6 +227,16 @@ export const wirtschaft = {
     zentrum.material = { holz: 2, stein: 1 };
     const felder = [zentrum];
     for (const i of s.arbeit || []) felder.push(this.feldErtrag(i, v, true));
+    // Sternenarche: zusätzlich das beste noch nicht bewirtschaftete Feld
+    if (this.hatWunder(s.volk, 'sternenarche')) {
+      const belegt = new Set(s.arbeit || []); let best = null, bw = -1;
+      for (const i of s.gebiet || []) {
+        if (i === s.feld || belegt.has(i) || this.stadtAuf?.(i)) continue;
+        const fe = this.feldErtrag(i, v, true); const wert = fe.n + fe.p + fe.g + fe.w + fe.k;
+        if (wert > bw) { bw = wert; best = fe; }
+      }
+      if (best) felder.push(best);
+    }
     for (const fe of felder) {
       r.n += fe.n; r.p += fe.p; r.g += fe.g; r.w += fe.w; r.k += fe.k;
       for (const [m, x] of Object.entries(fe.material)) r.material[m] = (r.material[m] || 0) + x;
@@ -244,6 +277,12 @@ export const wirtschaft = {
       r.n += wk.nahrung || 0; r.p += wk.produktion || 0; r.g += wk.gold || 0; r.w += wk.wissenschaft || 0; r.k += wk.kultur || 0; zuf += wk.zufriedenheit || 0;
     }
     r.gebaeudeUnterhalt = Math.max(0, r.gebaeudeUnterhalt * WIRTSCHAFT_TEMPO - freierGebaeudeUnterhalt(s.bev));
+    // Spezialeffekte der Weltwunder in jeder Stadt
+    const vid = s.volk;
+    if (this.hatWunder(vid, 'solarfeld')) r.gebaeudeUnterhalt *= 0.5;
+    if (this.hatWunder(vid, 'hagia_sophia')) r.w += r.k * 0.2;
+    if (this.hatWunder(vid, 'opernhaus_sydney')) pz.k += 2 * s.bev;
+    if (this.hatWunder(vid, 'freiheitsstatue')) pz.g += Math.max(0, Math.min(20, Math.round(zuf)));
     r.zufriedenheit = Math.round(zuf);
     const zf = zufriedenheitsFaktor(r.zufriedenheit);
     const m = (x, p) => x * (1 + p / 100);
@@ -253,9 +292,13 @@ export const wirtschaft = {
     r.w = m(r.w, pz.w) * zf;
     r.k = m(r.k, pz.k) * zf * F;
     for (const x of Object.keys(r.material)) r.material[x] *= BAUSTOFFE.includes(x) ? F : WIRTSCHAFT_TEMPO; // strategische Güter (Antimaterie, Eisen ...) wie Rohstofflieferungen
+    const hauptstadt = s.gebaeude?.palast && this.hatWunder(vid, 'verbotene_stadt');
+    const kolonie = s.feld >= RAUM_START && this.hatWunder(vid, 'weltraumaufzug');
+    if (hauptstadt || kolonie) { const f2 = (hauptstadt ? 1.3 : 1) * (kolonie ? 1.5 : 1); for (const x of ['n', 'p', 'g', 'w', 'k']) r[x] *= f2; }
     r.verbrauch = s.bev * NAHRUNG_PRO_EINWOHNER * F;
     r.ueberschuss = r.n - r.verbrauch;
     if (r.ueberschuss > 0 && r.zufriedenheit < 0) r.ueberschuss *= 0.5;
+    if (r.ueberschuss > 0 && this.hatWunder(vid, 'haengende_gaerten')) r.g += r.ueberschuss / 2; // Hängende Gärten: Überschuss wird zu Gold
     r.ueberschuss *= v.offline_faktor ?? 1;
     if (zerstoert) { r.p = 0; r.g = 0; r.w = 0; r.k = 0; r.material = {}; r.ueberschuss = Math.min(r.ueberschuss, 0); }
     // Kultur fürs Grenzwachstum (mit Bonus)
@@ -337,7 +380,7 @@ export const wirtschaft = {
     const r = this.raten(s.volk).staedte[s.id]; if (!r) return null;
     const stand = v.stand_um ?? this.t;
     if (r.ueberschuss > 0) {
-      const fehlt = wachstumsBedarf(s.bev) - (s.nahrung || 0);
+      const fehlt = this.stadtWachstumsBedarf(s) - (s.nahrung || 0);
       return Math.ceil(stand + Math.max(0, fehlt) / r.ueberschuss * STD);
     }
     if (r.ueberschuss < 0 && s.bev > 1) return Math.ceil(stand + Math.max(0, s.nahrung || 0) / -r.ueberschuss * STD);
@@ -347,7 +390,7 @@ export const wirtschaft = {
   wachstum(sid) {
     const s = this.z.staedte[sid]; if (!s) return;
     this.aendern(s.volk);
-    const bedarf = wachstumsBedarf(s.bev);
+    const bedarf = this.stadtWachstumsBedarf(s);
     const r = this.raten(s.volk).staedte[sid];
     if (r.ueberschuss > 0 && (s.nahrung || 0) >= bedarf - 0.01) {
       const behalt = Math.min(60, this.gebaeudeSumme(s, 'wachstum_behalt')) / 100;
@@ -356,7 +399,7 @@ export const wirtschaft = {
       this.meldung(s.volk, `${s.name} ist auf ${s.bev} Einwohner gewachsen.`, { art: 'stadt', feld: s.feld });
     } else if (r.ueberschuss < 0 && s.bev > 1 && (s.nahrung || 0) <= 0.01) {
       s.bev--;
-      s.nahrung = wachstumsBedarf(s.bev) * 0.5;
+      s.nahrung = this.stadtWachstumsBedarf(s) * 0.5;
       this.meldung(s.volk, `In ${s.name} hungern die Menschen: Die Stadt ist auf ${s.bev} Einwohner geschrumpft.`, { art: 'warnung', feld: s.feld, wichtig: true });
     } else {
       s.nahrung = Math.min(s.nahrung || 0, bedarf);

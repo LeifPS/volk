@@ -275,7 +275,7 @@ function wunder(k) {
         el('b', { text: w.name }), el('div.klein', { text: ZEITALTER[w.zeitalter]?.name || '' }),
         status,
         el('div.klein', { text: w.beschreibung }),
-        el('div.gruen-t.klein', { style: { marginTop: '3px' }, text: [...boniListe(w.reich), ...wirkungListe(w.wirkung)].join(' · ') }),
+        el('div.gruen-t.klein', { style: { marginTop: '3px' }, text: w.spezial ? w.spezial : [...boniListe(w.reich), ...wirkungListe(w.wirkung)].join(' · ') }),
       ),
     );
   })));

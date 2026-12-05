@@ -163,13 +163,20 @@ export const diplomatie = {
     }
     // Stadtstaaten-Einfluss verfällt langsam
     for (const ss of this.alleVoelker()) {
-      if (ss.art !== 'stadtstaat' || !ss.einfluss) continue;
+      if (ss.art !== 'stadtstaat') continue;
+      ss.einfluss ||= {};
       let ae = false;
       for (const [vid, e] of Object.entries(ss.einfluss)) {
         if (e <= 0) continue;
         const neu = Math.max(0, e - STADTSTAAT.verfallProStunde);
         if ((e >= STADTSTAAT.freund) !== (neu >= STADTSTAAT.freund)) { this.aendern(+vid); this.meldung(+vid, `Die Freundschaft mit ${ss.name} ist abgekühlt. Ein Geschenk würde helfen.`, { art: 'diplomatie' }); }
         ss.einfluss[vid] = neu; ae = true;
+      }
+      // Interstellares Leuchtfeuer: Einfluss wächst von selbst bis zur Freundschaft
+      for (const w of Object.values(this.z.voelker)) {
+        if (w.art !== 'spieler' || !this.hatWunder(w.id, 'leuchtfeuer') || !ss.bekannt?.[w.id]) continue;
+        const e = ss.einfluss[w.id] || 0;
+        if (e < STADTSTAAT.freund) { const neu = Math.min(STADTSTAAT.freund, e + 2); if (e < STADTSTAAT.freund && neu >= STADTSTAAT.freund) this.aendern(w.id); ss.einfluss[w.id] = neu; ae = true; }
       }
       if (ss.verbuendet && (ss.einfluss[ss.verbuendet] || 0) < STADTSTAAT.verbuendet) { this.aendern(ss.verbuendet); this.meldung(ss.verbuendet, `${ss.name} ist nicht mehr mit dir verbündet.`, { art: 'diplomatie' }); ss.verbuendet = null; }
       if (ae) this.markiere('v' + ss.id);

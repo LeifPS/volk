@@ -504,6 +504,7 @@ T.lexikon = {
     { id: 'wunder', titel: 'Weltwunder', sym: 'wunder', absaetze: () => [
       'Jedes [[kat:wunder|Weltwunder]] gibt es **nur einmal auf der ganzen Welt**. Wer es zuerst fertig baut, bekommt es – mit einem großen Vorteil für das ganze Reich.',
       'Pro Zeitalter gibt es 2 bis 3 Wunder, aber **jedes Volk kann pro Zeitalter nur eins haben** (fertig oder im Bau). Wähle also, welches am besten zu dir passt – die anderen bleiben für die Mitspieler. Bis zur Atomzeit sind es echte Bauwerke, ab dem KI-Zeitalter erdachte Anlagen der Zukunft.',
+      'Die meisten Wunder haben einen **eigenen Spezialeffekt**, den kein anderes hat – zum Beispiel Zinsen auf deinen Goldvorrat, schnellere Schiffe oder Schutz vor Raketen. Alle wirken dauerhaft, auch wenn die Karte erkundet und der Forschungsbaum fertig ist.',
       'Alle sehen, wer gerade welches Wunder baut (außer du baust es geheim). Verlierst du das Rennen, bekommst du dein Material zurück.',
     ] },
     { id: 'zeitalter', titel: 'Zeitalter und Optik', sym: 'zeitalter', absaetze: () => [

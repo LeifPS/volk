@@ -223,8 +223,10 @@ export const einheiten = {
     const bonus = this.tempoBonus(e, d);
     let t = this.t;
     const pfad = [];
+    const hyperloop = bereichVon(d) === 'land' && this.hatWunder(e.volk, 'kontinentalbahn');
     for (let j = 0; j < w.felder.length; j++) {
-      t += schrittDauer(w.kosten[j], d.tempo || 2, bonus, d.zeitalter || 0);
+      const k = hyperloop && this.besitzer(w.felder[j]) === e.volk ? w.kosten[j] * 0.5 : w.kosten[j]; // Kontinental-Hyperloop: im eigenen Gebiet doppelt so schnell
+      t += schrittDauer(k, d.tempo || 2, bonus, d.zeitalter || 0);
       pfad.push({ f: w.felder[j], t });
     }
     return pfad;
@@ -419,6 +421,7 @@ export const einheiten = {
     if (bereichVon(d) === 'land') s += g.sicht || 0;
     const v = this.z.voelker[e.volk];
     if (v && v.art === 'spieler') s += this.raten(e.volk).boni.sicht || 0;
+    if (bereichVon(d) === 'see' && this.hatWunder(e.volk, 'leuchtturm_alexandria')) s += 1;
     for (const bid of e.befoerderungen || []) { const w = BEFOERDERUNG[bid]?.wirkung; if (w) s += (w.sicht || 0) + (w.sicht_gelaende?.[g.id] || 0); }
     return Math.max(1, Math.min(6, s));
   },
@@ -463,7 +466,7 @@ export const einheiten = {
         for (const i of umkreis(e.feld, this.sichtweite(e))) sicht.add(i);
       }
       for (const s of this.staedteVon(q)) {
-        for (const i of umkreis(s.feld, 2 + this.gebaeudeSumme(s, 'sicht'))) sicht.add(i);
+        for (const i of umkreis(s.feld, 2 + this.gebaeudeSumme(s, 'sicht') + (this.hatWunder(q, 'internationale_raumstation') ? 3 : 0))) sicht.add(i);
         for (const i of s.gebiet || []) {
           sicht.add(i);
           const f = this.z.felder[i];
@@ -490,6 +493,7 @@ export const einheiten = {
     if (s && s.volk === e.volk) r = HEILUNG.stadt + this.gebaeudeSumme(s, 'heilung');
     else { const bes = this.besitzer(e.feld); r = bes === e.volk ? HEILUNG.eigen : (bes != null && this.verbuendet(e.volk, bes)) ? HEILUNG.freund : HEILUNG.fremd; }
     if (e.modus === 'befestigt' && r === 0) r = 4;
+    if (bereichVon(d) === 'see' && r < HEILUNG.stadt && this.hatWunder(e.volk, 'leuchtturm_alexandria')) r = HEILUNG.stadt; // Leuchtturm von Alexandria
     if (r < HEILUNG.freund && this.befMax(e, 'heilt_fremd')) r = HEILUNG.freund;   // Beförderung: heilt auch außerhalb des eigenen Gebiets
     for (const bid of e.befoerderungen || []) r += BEFOERDERUNG[bid]?.wirkung?.heilung || 0;
     // Sanitäter in der Nähe

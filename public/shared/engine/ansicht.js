@@ -100,7 +100,7 @@ export const ansicht = {
   stadtAnsicht(s, r) {
     const sr = r.staedte[s.id] || {};
     return {
-      id: s.id, volk: s.volk, name: s.name, feld: s.feld, eigen: true, bev: s.bev, nahrung: rund(s.nahrung || 0), kultur: rund(s.kultur || 0), bedarf: wachstumsBedarf(s.bev), grenzkosten: grenzKosten(s.grenz_k || 0),
+      id: s.id, volk: s.volk, name: s.name, feld: s.feld, eigen: true, bev: s.bev, nahrung: rund(s.nahrung || 0), kultur: rund(s.kultur || 0), bedarf: this.stadtWachstumsBedarf(s), grenzkosten: grenzKosten(s.grenz_k || 0),
       gebaeude: Object.keys(s.gebaeude), bau: s.bau, schlange: s.schlange, arbeit: s.arbeit, manuell: !!s.manuell, gebiet: s.gebiet, hauptstadt: !!s.hauptstadt,
       hp: Math.round(this.stadtHp(s)), maxhp: this.stadtMaxHp(s), staerke: this.stadtStaerke(s).wert, reichweite: this.stadtReichweite(s), abkling_bis: s.abkling_bis || 0, zerstoert_bis: s.zerstoert_bis || 0,
       raten: { n: sr.n, p: sr.p, g: sr.g, w: sr.w, k: sr.k, material: sr.material, verbrauch: sr.verbrauch, ueberschuss: sr.ueberschuss, zufriedenheit: sr.zufriedenheit, grenzKultur: sr.grenzKultur, unterhalt: sr.gebaeudeUnterhalt },

@@ -30,7 +30,8 @@ export const bau = {
     if (this.hatOption(v, 'bauplatz_3')) n++;
     n += this.gebaeudeSumme(s, 'bauplaetze');
     n += this.raten(s.volk).boni.bauplaetze || 0;
-    return Math.max(1, Math.min(3, n));
+    const extra = s.bev >= 15 && this.hatWunder(s.volk, 'empire_state_building') ? 1 : 0; // Empire State Building
+    return Math.max(1, Math.min(3, n) + extra);
   },
 
   istKuestenstadt(s) { return nachbarn(s.feld).some((n) => GELAENDE[karte().gelaende[n]].wasser); },
@@ -230,6 +231,7 @@ export const bau = {
         this.z.wunder[b.id] = { volk: v.id, stadt: s.id, fertig: true, t: this.t };
         this.markiere('w' + b.id);
         this.wunderAufFeld(b.id, b.feld ?? this.wunderPlatzAutomatisch(s, b.id));
+        if (b.id === 'internationale_raumstation') for (const st of this.staedteVon(v.id)) this.erkunde(v.id, st.feld, 5); // Satelliten
         this.meldung(v.id, `Weltwunder vollendet: ${d.name} in ${s.name}!`, { art: 'wunder', feld: s.feld, wichtig: true });
         for (const a of this.alleVoelker()) if (a.id !== v.id) this.meldung(a.id, `${v.name} hat das Weltwunder "${d.name}" vollendet.`, { art: 'wunder' });
         this.wunderRennenVerloren(b.id, v.id);
@@ -242,6 +244,7 @@ export const bau = {
         this.meldung(v.id, `${s.name}: Der Distrikt ${d.name} ist fertig.`, { art: 'bau', feld });
       } else if (b.art === 'einheit') {
         const e = this.einheitErzeugen(v.id, b.id, s.feld, { stadt: s.id });
+        if (e && this.hatWunder(v.id, 'orbitalwerft_gross')) { const need = this.epBenoetigt(e); if (need) e.ep = Math.max(e.ep || 0, need); } // Orbitale Großwerft
         if (e) { this.religionFuerEinheit(e, s); this.zaehle(v.id, 'einheit', d.klasse); }
         if (d.faehigkeiten?.includes('gruenden')) { s.bev = Math.max(1, s.bev - 1); s.nahrung = 0; if (!s.manuell) this.autoBewirtschaften(s); }
         if (e) this.meldung(v.id, `${s.name}: ${d.name} ist bereit.`, { art: 'einheit', feld: e.feld });

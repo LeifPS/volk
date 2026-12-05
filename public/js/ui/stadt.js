@@ -506,6 +506,7 @@ function kurzInfo(x) {
       d.unterhalt ? el('span', { tip: S().unterhaltEinheitTip }, symbol('ui', 'gold'), '−' + z1(d.unterhalt) + '/h') : null,
     );
   }
+  if (x.art === 'wunder' && d.spezial) return el('div.klein', { text: d.spezial });
   const l = x.art === 'wunder' ? [...boniListe(d.reich), ...wirkungListe(d.wirkung)] : wirkungListe(d.wirkung);
   if (d.unterhalt) l.push(S().unterhaltKurz(z1(d.unterhalt)));
   return el('div.klein', { text: l.slice(0, 3).join(' · ') + (l.length > 3 ? ' …' : '') });
@@ -513,7 +514,7 @@ function kurzInfo(x) {
 
 function eintragEl(x, s) {
   const d = bauDaten(x.art, x.id) || { name: x.id };
-  const tipText = () => el('div', el('b', { text: d.name }), el('div', { text: d.beschreibung || '' }), x.art !== 'einheit' ? el('div.gruen-t', { text: (x.art === 'wunder' ? [...boniListe(d.reich), ...wirkungListe(d.wirkung)] : wirkungListe(d.wirkung)).join(', ') }) : null);
+  const tipText = () => el('div', el('b', { text: d.name }), el('div', { text: d.beschreibung || '' }), x.art === 'wunder' && d.spezial ? el('div.gruen-t', { text: d.spezial }) : null, x.art !== 'einheit' ? el('div.gruen-t', { text: (x.art === 'wunder' ? [...boniListe(d.reich), ...wirkungListe(d.wirkung)] : wirkungListe(d.wirkung)).join(', ') }) : null);
   return el('div.eintrag.st-eintrag' + (x.grund ? '.aus' : x.fehlt ? '.fehlt' : '') + (x.art === 'wunder' ? '.wunder' : ''), { onclick: () => bestellen(x, s), tip: tipText, role: 'button' },
     bauSymbol(x.art, x.id, x.art === 'wunder' ? 56 : 44),
     el('div.mitte',
@@ -573,7 +574,8 @@ function wunderDialog(x, s) {
     el('div', { style: { display: 'flex', gap: '12px', alignItems: 'flex-start' } }, symbol('wunder', x.id, { px: 96 }), el('div',
       el('div.klein', { text: ZEITALTER[d.zeitalter]?.name || '' }),
       el('p', { style: { margin: '4px 0' }, text: d.beschreibung }),
-      el('div.gruen-t', { text: [...boniListe(d.reich), ...wirkungListe(d.wirkung)].join(' · ') }),
+      d.spezial ? el('div.gruen-t', { style: { fontWeight: 'bold' }, text: d.spezial }) : null,
+      el('div.gruen-t', { text: [...(d.spezial ? [] : boniListe(d.reich)), ...wirkungListe(d.wirkung)].join(' · ') }),
     )),
     el('div.st-hinweis', symbol('ui', 'krone', { px: 20 }), el('span', { text: S().wunderEinmalig })),
     el('div.st-hinweis', symbol('ui', 'karte', { px: 20 }), el('span', { text: S().wunderFeld(d.platz?.text || 'auf einem Landfeld') })),

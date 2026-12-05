@@ -33,7 +33,8 @@ export const kampf = {
     const hp = s.hp ?? max;
     if (s.angriff_um && this.t - s.angriff_um < 30 * MIN) return Math.min(max, hp);
     const ab = Math.max(s.hp_um ?? this.t, (s.angriff_um || 0) + 30 * MIN);
-    return Math.min(max, hp + HEILUNG.stadtRegeneration * WIRTSCHAFT_TEMPO * max / 300 * Math.max(0, this.t - ab) / STD);
+    const schild = this.hatWunder(s.volk, 'asteroidenschild') ? 2 : 1; // Planetarer Asteroidenschild: doppelte Heilung
+    return Math.min(max, hp + schild * HEILUNG.stadtRegeneration * WIRTSCHAFT_TEMPO * max / 300 * Math.max(0, this.t - ab) / STD);
   },
   stadtHpAbrechnen(s) { s.hp = Math.round(this.stadtHp(s) * 10) / 10; s.hp_um = this.t; this.markiere('s' + s.id); },
   garnison(s) { return this.einheitenAuf(s.feld).find((u) => u.volk === s.volk && istMilitaer(EINHEIT[u.typ]) && bereichVon(EINHEIT[u.typ]) === 'land'); },
@@ -593,6 +594,7 @@ export const kampf = {
     pruefe(ziel && (ziel.einheit || ziel.stadt), 'Dort gibt es kein Ziel.');
     const h = this.kampfHindernis(v.id, ziel.volk);
     pruefe(!h, h);
+    pruefe(!(ziel.stadt && this.hatWunder(ziel.stadt.volk, 'asteroidenschild')), 'Der Planetare Asteroidenschild fängt jede Rakete über dieser Stadt ab.');
     // Kein automatisches Abfangen mehr: Flugzeuge kämpfen nur auf Befehl.
     return this.angriffAusfuehren(e, feld);
   },
@@ -645,6 +647,7 @@ export const kampf = {
     for (const i of felder) {
       for (const u of this.einheitenAuf(i)) { this.hpAbrechnen(u); u.hp -= 80; if (u.hp <= 0) this.einheitEntfernen(u.id); else this.markiere('e' + u.id); }
       const s = this.stadtAuf(i);
+      if (s && this.hatWunder(s.volk, 'asteroidenschild')) { this.meldung(s.volk, `Der Asteroidenschild hat ${s.name} vor einer Atomwaffe geschützt.`, { art: 'kampf', feld: s.feld, wichtig: true }); continue; }
       if (s) { this.stadtHpAbrechnen(s); s.hp = Math.max(1, s.hp * 0.4); s.bev = Math.max(1, Math.round(s.bev * 0.5)); s.angriff_um = this.t; this.markiere('s' + s.id); }
       this.setzeFeld(i, { fo: this.t + 24 * STD, pl: this.z.felder[i]?.v ? this.t + 24 * STD : null });
       this.ablaufPlanen(this.besitzer(i), this.t + 24 * STD);

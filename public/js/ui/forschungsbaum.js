@@ -238,7 +238,7 @@ function freiInfo(x) {
   switch (x.art) {
     case 'einheit': { const d = EINHEIT[x.id]; const farbe = du()?.farbe; return { kat: 'einheit', id: x.id, o: { farbe }, titel: d?.name || x.id, art: B.arten.einheit, text: d ? B.einheitWerte(d) : '' }; }
     case 'gebaeude': { const d = GEB[x.id]; return { kat: 'gebaeude', id: x.id, titel: d?.name || x.id, art: B.arten.gebaeude, text: d ? (wirkungText(d.wirkung) || d.beschreibung) : '' }; }
-    case 'wunder': { const d = WUNDER_NACH_ID[x.id]; const r = d?.reich ? Object.entries(d.reich).map(([k, v]) => bonusText(k, v)).join(', ') : ''; return { kat: 'wunder', id: x.id, titel: d?.name || x.id, art: B.arten.wunder, text: [r, d ? wirkungText(d.wirkung) : ''].filter(Boolean).join(' · ') || d?.beschreibung || '' }; }
+    case 'wunder': { const d = WUNDER_NACH_ID[x.id]; const r = d?.reich ? Object.entries(d.reich).map(([k, v]) => bonusText(k, v)).join(', ') : ''; return { kat: 'wunder', id: x.id, titel: d?.name || x.id, art: B.arten.wunder, text: [d?.spezial || r, d ? wirkungText(d.wirkung) : ''].filter(Boolean).join(' · ') || d?.beschreibung || '' }; }
     case 'verbesserung': { const d = VERBESSERUNG[x.id]; return { kat: 'verbesserung', id: x.id, titel: d?.name || x.id, art: B.arten.verbesserung, text: d?.beschreibung || '' }; }
     case 'rohstoff': { const d = ROHSTOFF[x.id]; return { kat: 'rohstoff', id: x.id, titel: d?.name || x.id, art: B.arten.rohstoff, text: B.rohstoffSichtbar }; }
     case 'option': return { kat: 'ui', id: OPTION_SYM[x.id] || 'stern_voll', titel: B.optionen[x.id] || x.id, art: B.arten.option, text: '' };
