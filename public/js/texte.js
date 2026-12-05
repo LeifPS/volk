@@ -898,7 +898,7 @@ T.korps = {
 };
 T.spionage = {
   titel: 'Spionage', menue: 'Spionage (F9)',
-  kapazitaet: (n, k) => `Spione: ${n} von ${k}`, keine: 'Spione bildest du mit der Forschung "Bürokratie" in einer Stadt aus. Wie viele du gleichzeitig haben darfst, bestimmt der Kulturbaum (Völkerrecht, Notstandsgesetze, Cyberabwehr, Orbitaler Wachdienst).',
+  kapazitaet: (n, k) => `Spione: ${n} von ${k}`, keine: 'Spione bildest du mit der Forschung "Bürokratie" in einer Stadt aus. Wie viele du gleichzeitig haben darfst, bestimmt die Forschung (je einer mehr mit Gartenkunst, Autobahnbau, Digitaler Verwaltung und Kolonialverwaltung).',
   phase: { reise: 'reist verdeckt nach', vor_ort_fremd: 'Horchposten in', vor_ort_eigen: 'Gegenspionage in', mission: 'Mission in', heim: 'auf dem Heimweg nach', karte: 'wartet auf der Karte' },
   rang: (r) => `Rang: ${r}`, ankunft: (t) => `Ankunft in ${t}`, fertig: (t) => `fertig in ${t}`,
   reisen: 'In eine Stadt reisen', reisenTip: 'Der Spion reist verdeckt (ohne Weg, unsichtbar) in eine Stadt. In eigenen Städten betreibt er Gegenspionage, in fremden ist er Horchposten.',
@@ -917,7 +917,7 @@ T.lexikon.regeln.push(
     'Ein Verband ist eine einzige Einheit auf einem Feld: Er kämpft stärker, verliert aber alles, wenn er fällt. Unterhalt, Aufrüsten und Auflösen zählen jede Einheit darin. Lebenspunkte werden gemittelt, die erfahrenere Einheit bringt ihre Beförderungen mit. Nach dem Zusammenlegen ordnet sich die Truppe 10 Minuten lang.',
   ] },
   { id: 'spionage', titel: 'Spionage', sym: 'sicht', absaetze: () => [
-    'Mit der Forschung **Bürokratie** bildest du [[einheit:spion|Spione]] aus. Wie viele du gleichzeitig haben darfst, bestimmt der Kulturbaum: einer zu Beginn, je einer mehr mit Völkerrecht, Notstandsgesetzen, Cyberabwehr und Orbitalem Wachdienst.',
+    'Mit der Forschung **Bürokratie** bildest du [[einheit:spion|Spione]] aus. Wie viele du gleichzeitig haben darfst, bestimmt die Forschung: einer zu Beginn, je einer mehr mit Gartenkunst, Autobahnbau, Digitaler Verwaltung und Kolonialverwaltung.',
     'Ein Spion **reist verdeckt** in eine Stadt: Er ist unterwegs und vor Ort für niemanden zu sehen. In einer **eigenen Stadt** betreibt er Gegenspionage: Fremde Spione haben dort (und schwächer in Städten im Umkreis) deutlich schlechtere Chancen. In einer **fremden Stadt** ist er Horchposten: Du siehst die Stadt, ihren Bauauftrag, ihre Stärke und ihre Verteidiger.',
     'Von dort aus startest du **Missionen**: Gold abzweigen, Forschungspläne stehlen (braucht einen Campus, gibt ein Heureka), Industrie sabotieren (legt die Industriezone still) oder Unruhe stiften (-3 Zufriedenheit für 12 Stunden). Missionen dauern einige Stunden; die Chance hängt vom Rang des Spions und von der Gegenspionage ab.',
     'Misslingt eine Mission, flieht der Spion nach Hause oder wird gefangen. Wer erkannt wird, verschlechtert die Beziehung zum Opfer. Spione wirken auch gegen Spieler, die gerade offline sind: Schutz bieten nur eigene Gegenspione. Gegen Spieler im Neulingsschutz und gegen Verbündete gibt es keine Missionen.',

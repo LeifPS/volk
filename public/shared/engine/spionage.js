@@ -1,6 +1,6 @@
 // Spionage (wie in Civ 6, für Echtzeit angepasst): Spione reisen verdeckt in eine Stadt und bleiben dort.
 // In fremden Städten sind sie Horchposten (Sicht und Einblick) und führen auf Befehl Missionen aus; in eigenen Städten
-// jagen sie fremde Spione (Gegenspionage). Wie viele Spione ein Volk haben darf, bestimmen Forschung und Kulturbaum.
+// jagen sie fremde Spione (Gegenspionage). Wie viele Spione ein Volk haben darf, bestimmt die Forschung.
 //
 // Im Zustand: Ein Spion ist eine normale Einheit. Unterwegs und vor Ort ist er von der Karte genommen (e.in = VERDECKT,
 // wie verladene Einheiten) und steht auf dem Feld seiner Stadt. e.spion = { phase, stadt, um, mission, pause_bis }:
@@ -15,7 +15,7 @@ import { pruefe, SpielFehler } from './spiel.js';
 
 /** Marke für e.in: von der Karte genommen, aber an keinen Träger gebunden. */
 export const VERDECKT = -1;
-const GROSS = new Set(['spieler', 'ki']);
+const GROSS = new Set(['spieler', 'ki', 'stadtstaat']);
 const istSpion = (e) => !!EINHEIT[e?.typ]?.faehigkeiten?.includes('spionage');
 
 export const spionage = {
@@ -36,7 +36,7 @@ export const spionage = {
   /** Für bauHindernis: Ist noch Platz für einen Spion? */
   spionBauHindernis(v) {
     const k = this.spionKapazitaet(v);
-    if (this.spionAnzahl(v) >= k) return `Du hast schon ${k} ${k === 1 ? 'Spion' : 'Spione'} (mehr erst mit weiteren Civics im Kulturbaum).`;
+    if (this.spionAnzahl(v) >= k) return `Du hast schon ${k} ${k === 1 ? 'Spion' : 'Spione'} (mehr erst mit weiteren Forschungen).`;
     return null;
   },
 
@@ -52,7 +52,7 @@ export const spionage = {
     if (ebeneVon(s.feld) !== 0) return 'Spione arbeiten nur auf der Erde.';
     if (s.volk === vid) return null;
     const o = this.z.voelker[s.volk];
-    if (!o || !GROSS.has(o.art)) return 'Spione arbeiten nur in Städten von Spielern und KI-Völkern (nicht bei Stadtstaaten).';
+    if (!o || !GROSS.has(o.art)) return 'Spione arbeiten nur in Städten von Spielern und Stadtstaaten.';
     if (!this.istErkundet(this.nebel(vid), s.feld)) return 'Diese Stadt kennst du noch nicht.';
     return null;
   },

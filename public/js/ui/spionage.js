@@ -11,7 +11,7 @@ function el(tag, attr, ...kinder) {
   if (attr && (attr instanceof Node || typeof attr === 'string' || Array.isArray(attr))) { kinder.unshift(attr); attr = {}; }
   return basisEl(tag, attr || {}, ...kinder.flat().filter((k) => k != null && k !== false));
 }
-const GROSS = new Set(['spieler', 'ki']);
+const GROSS = new Set(['spieler', 'ki', 'stadtstaat']);
 export const istSpion = (e) => !!EINHEIT[e?.typ]?.faehigkeiten?.includes('spionage');
 const reiseDauer = (a, b) => Math.min(SPIONAGE.reiseMax, SPIONAGE.reiseGrund + SPIONAGE.reiseJeFeld * abstand(a, b));
 const rangName = (e) => SPIONAGE.raenge[Math.max(0, Math.min(SPIONAGE.raenge.length - 1, e.spion_rang || 0))].name;

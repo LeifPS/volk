@@ -183,3 +183,22 @@ test('KI bildet Spione aus und setzt sie ein; lange Simulation ohne Fehler', () 
   const spione = s.alleEinheiten().filter((e) => e.typ === 'spion');
   assert.ok(spione.length > 0, 'die KI hat Spione');
 });
+
+test('Spione arbeiten auch in Stadtstaaten: Reiseziel, alle Missionen offen, Ausgang ohne Fehler', () => {
+  for (const mid of Object.keys(SPION_MISSION)) {
+    const { s, a, sa } = zwei();
+    const ss = Object.values(s.z.voelker).find((v) => v.art === 'stadtstaat');
+    const st = Object.values(s.z.staedte).find((c) => c.volk === ss.id);
+    a.bekannt[ss.id] = true; ss.bekannt ||= {}; ss.bekannt[a.id] = true;
+    s.erkunde(a.id, st.feld, 2);
+    const e = spion(s, a, sa);
+    const r0 = s.befehl(a.id, { art: 'spion_reise', einheit: e.id, stadt: st.id });
+    assert.ok(r0.ok, r0.fehler);
+    vorspulen(s, SPIONAGE.reiseMax + MIN);
+    assert.equal(e.spion.phase, 'vor_ort');
+    const r = s.befehl(a.id, { art: 'spion_mission', einheit: e.id, mission: mid });
+    if (!r.ok) { assert.doesNotMatch(r.fehler, /nichts auszuspionieren/, mid); continue; }
+    vorspulen(s, SPION_MISSION[mid].dauer + MIN);
+    assert.deepEqual(zustandPruefen(s), [], mid);
+  }
+});
