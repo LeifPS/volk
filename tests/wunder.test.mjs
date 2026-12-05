@@ -168,3 +168,12 @@ test('Migration 14->15: Umbenennung ohne Groß-/Kleinschreibung, Volk heißt Lei
   assert.equal(stadt.name, 'Gullstrand');
   assert.equal(v.name, 'Leivar');
 });
+
+test('Migration 15->16: Volk heißt wieder Leif, Hauptstadt Lévaincourt, andere Städte französisch', () => {
+  const s = neueWelt();
+  const { v, stadt } = spielerMitStadt(s, 'Leivar');
+  stadt.gebaeude.palast = 1;
+  SCHRITTE[15](s.z, s);
+  assert.equal(v.name, 'Leif');
+  assert.equal(stadt.name, 'Lévaincourt');
+});

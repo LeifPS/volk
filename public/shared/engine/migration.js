@@ -18,7 +18,7 @@ import { EINHEIT } from '../daten/index.js';
 //  - Jeder Schritt hat einen Test mit dem echten Altstand (tests/daten/altstand-v1.json) in tests/migration.test.mjs.
 
 /** Aktuelle Version des Spielzustands. */
-export const ZUSTAND_VERSION = 15;
+export const ZUSTAND_VERSION = 16;
 
 /** Schritte: SCHRITTE[n] hebt einen Zustand von Version n auf n + 1. */
 export const SCHRITTE = {
@@ -349,6 +349,31 @@ export const SCHRITTE = {
       if (!ziel || st.name === ziel || vergeben.has(ziel.toLowerCase())) continue;
       vergeben.delete(st.name.toLowerCase()); vergeben.add(ziel.toLowerCase());
       st.name = ziel; spiel?.markiere?.('s' + st.id);
+    }
+
+  },
+
+  /** 15 -> 16: Leifs Wunsch (2026-12-05, zweiter Anlauf): Volk heißt wieder "Leif", Städte bekommen französische Namen.
+   *  Hauptstadt = Lévaincourt; Küstenstädte und Städte im Landesinneren bekommen ihre Namen in der Reihenfolge der Gründung. */
+  15(z, spiel) {
+    const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const v = Object.values(z.voelker).find((x) => x.art === 'spieler' && ['leif', 'leivar'].includes(norm(x.name)));
+    if (!v) return;
+    v.name = 'Leif'; spiel?.markiere?.('v' + v.id);
+    const innen = ["Montdoré", "Valrose", "Clairmont", "Rochebrune", "Fontaineval", "Saint-Leifric", "Beaulieu-d'Or", "Champsoleil", "Bellevigne", "Hautefleur", "Mirevaux", "Plaine-Dorée", "Castelgrive", "Roncemont", "Boisdoré", "Lyséval", "Aurival", "Pierrelune", "Vergerose", "Mont-Lévain", "Grisemont", "Bourg-Soleil", "Valcoeur", "Belfontaine", "Chênebourg", "Mirabel", "Haute-Lys", "Lunebois", "Sainte-Clarine", "Doréval", "Thierval"];
+    const kueste = ["Port-Lévain", "Belle-Rive", "Sablemer", "Cap-Soleil", "Havremont", "Mouettebourg", "Brisemer", "Lumière-sur-Mer", "Anse-Dorée", "Phare-Blanc", "Port-Lys", "Écumeval", "Saint-Marin-des-Flots", "Rivedor", "Baie-Claire", "Corailles", "Vagueline", "Port-Aurore"];
+    const eigene = Object.values(z.staedte).filter((st) => st.volk === v.id).sort((a, b) => a.id - b.id);
+    const fremd = new Set(Object.values(z.staedte).filter((st) => st.volk !== v.id).map((st) => st.name.toLowerCase()));
+    const frei = (n) => !fremd.has(n.toLowerCase());
+    const zuteilen = (st, name) => { st.name = name; spiel?.markiere?.('s' + st.id); };
+    const haupt = eigene.find((st) => st.gebaeude?.palast) || eigene[0];
+    if (haupt && frei('Lévaincourt')) zuteilen(haupt, 'Lévaincourt');
+    const istKueste = (st) => { try { return !!spiel?.istKuestenstadt?.(st); } catch { return false; } };
+    const listeI = innen.filter(frei), listeK = kueste.filter(frei);
+    for (const st of eigene) {
+      if (st === haupt) continue;
+      const name = istKueste(st) ? (listeK.shift() || listeI.shift()) : (listeI.shift() || listeK.shift());
+      if (name) zuteilen(st, name);
     }
 
   },
