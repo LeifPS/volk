@@ -5,7 +5,7 @@ import { T } from '../texte.js';
 import { Z, du, volk } from '../kern/zustand.js';
 import {
   EINHEITEN, EINHEIT, GEBAEUDE, GEB, WUNDER, WUNDER_NACH_ID, FORSCHUNGEN, FORSCHUNG, ROHSTOFFE, ROHSTOFF, VERBESSERUNGEN, VERBESSERUNG,
-  GELAENDE, GELAENDE_ID, BEFOERDERUNGEN, BEFOERDERUNG, BAUM, baumVon, ZEITALTER, KI_VOELKER, STADTSTAATEN, BARBARENLAGER, FREIGESCHALTET_DURCH, NACHFOLGER,
+  GELAENDE, GELAENDE_ID, BEFOERDERUNGEN, BEFOERDERUNG, BAUM, baumVon, ZEITALTER, KI_VOELKER, STADTSTAATEN, BARBARENLAGER, FREIGESCHALTET_DURCH, NACHFOLGER, RELIGIOES,
 } from '../../shared/daten/index.js';
 import { FLUSS } from '../../shared/daten/gelaende.js';
 import { CIVICS, CIVIC, REGIERUNGEN, REGIERUNG, POLITIKKARTEN, POLITIKKARTE } from '../../shared/daten/civics.js';
@@ -247,7 +247,7 @@ function eintraege(kat) {
   switch (kat) {
     case 'regel': return L.regeln.map((r) => ({ id: r.id, name: r.titel, kurz: '', text: r.absaetze(R).join(' ') }));
     case 'einheit': return EINHEITEN.map((e) => ({ id: e.id, name: e.name, gruppe: zName(e.zeitalter), kurz: `${L.klassen[e.klasse] || e.klasse} · ${L.staerke} ${e.staerke}${e.fern ? ' · ' + L.fern + ' ' + e.fern : ''}`, text: e.beschreibung }));
-    case 'gebaeude': return GEBAEUDE.map((g) => ({ id: g.id, name: g.name, gruppe: zName(g.zeitalter), kurz: L.gebKategorien[g.kategorie] || '', text: g.beschreibung }));
+    case 'gebaeude': return GEBAEUDE.filter((g) => !RELIGIOES.has('gebaeude:' + g.id)).map((g) => ({ id: g.id, name: g.name, gruppe: zName(g.zeitalter), kurz: L.gebKategorien[g.kategorie] || '', text: g.beschreibung }));
     case 'wunder': return WUNDER.map((w) => ({ id: w.id, name: w.name, gruppe: zName(w.zeitalter), kurz: zName(w.zeitalter), text: w.beschreibung }));
     case 'forschung': return FORSCHUNGEN.map((f) => ({ id: f.id, name: f.name, gruppe: zName(f.zeitalter), kurz: `${L.zweige[f.zweig] || f.zweig} · ${dauerText(f.dauer * 1000 / R.forschungZeitTempo(f.zeitalter || 0))}`, text: f.beschreibung }));
     case 'rohstoff': return ROHSTOFFE.map((r) => ({ id: r.id, name: r.name, gruppe: L.rohstoffArten[r.art], kurz: r.zweck, text: r.zweck }));
@@ -543,7 +543,7 @@ function zeitalterDetail(id) {
     el('div.lex-werte', wert('forschung', String(fo.length), L.forschungenZeit)),
     abschnitt(L.schluesselZeit, sch ? chips([chip('forschung', sch.id)]) : null),
     abschnitt(L.einheitenZeit, chips(EINHEITEN.filter((e) => e.zeitalter === i).map((e) => chip('einheit', e.id)))),
-    abschnitt(L.gebaeudeZeit, chips(GEBAEUDE.filter((g) => g.zeitalter === i).map((g) => chip('gebaeude', g.id)))),
+    abschnitt(L.gebaeudeZeit, chips(GEBAEUDE.filter((g) => g.zeitalter === i && !RELIGIOES.has('gebaeude:' + g.id)).map((g) => chip('gebaeude', g.id)))),
     abschnitt(L.kategorien.wunder, (() => { const w = WUNDER.filter((x) => x.zeitalter === i); return w.length ? chips(w.map((x) => chip('wunder', x.id))) : null; })()),
     el('p.klein', markup('[[regel:zeitalter|Wie steigt man auf?]]')),
   );

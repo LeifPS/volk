@@ -3,6 +3,7 @@ import { el, symbol, fenster, dauerText, alleFensterZu } from './basis.js';
 import { T } from '../texte.js';
 import { Z, du, volk, eigeneStaedte, eigeneEinheiten, aktuellesFeld, aktuellesGold, serverJetzt } from '../kern/zustand.js';
 import { EINHEIT, FREIGESCHALTET_DURCH, WUNDER } from '../../shared/daten/index.js';
+import { FUNKTIONEN } from '../../shared/regeln.js';
 import { abstand } from '../../shared/hex.js';
 import { springe, waehle, einkommenFenster } from './hud.js';
 import * as F from './fenster.js';
@@ -59,7 +60,7 @@ export function tippsSammeln() {
   if (d.civics && !d.civics.aktiv && staedte.length) add(80, ['ui', 'kultur'], H.t.civic, () => { alleFensterZu(); F.kultur(); });
   if (d.freier_tausch && staedte.length) add(55, ['ui', 'krone'], H.t.karten, () => { alleFensterZu(); F.regierung(); });
   // Religion: Pantheon bezahlbar, aber noch keins
-  if (!d.pantheon && (d.glaube || 0) >= 60) add(60, ['ui', 'religion'], H.t.pantheon, () => { alleFensterZu(); F.religion(); });
+  if (FUNKTIONEN.religion && !d.pantheon && (d.glaube || 0) >= 60) add(60, ['ui', 'religion'], H.t.pantheon, () => { alleFensterZu(); F.religion(); });
   // Gute Beziehung ohne Handelsabkommen (Hinweis, eher niedrig)
   const freund = Object.entries(Z.ansicht?.diplomatie || {}).find(([, x]) => (x.beziehung || 0) >= 20 && !x.handelsabkommen && !x.krieg);
   if (freund) add(30, ['ui', 'handel'], H.t.abkommen(volk(+freund[0])?.name || '?'), () => { alleFensterZu(); F.diplomatie(+freund[0]); });

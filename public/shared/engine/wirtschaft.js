@@ -10,7 +10,7 @@ import { SPION_WIRKUNG } from '../daten/spionage.js';
 import {
   STD, MIN, ERTRAG_RATE as F, WIRTSCHAFT_TEMPO, GOLD_FAKTOR, WISSEN_JE_EINWOHNER, NAHRUNG_PRO_EINWOHNER, BAUSTOFFE, STRATEGISCH, LAGER_BASIS_BAU, LAGER_BASIS_STRATEGISCH,
   STADT_RADIUS_ARBEIT, STADT_RADIUS_GRENZE_MAX, wachstumsBedarf, grenzKosten, zufriedenheitsFaktor, stadtUnzufriedenheit,
-  freieEinheiten, freierGebaeudeUnterhalt, forschungsTempo, forschungZeitTempo, FORSCHUNGSABKOMMEN, HANDEL, STADTSTAAT,
+  freieEinheiten, freierGebaeudeUnterhalt, forschungsTempo, forschungZeitTempo, FORSCHUNGSABKOMMEN, HANDEL, STADTSTAAT, FUNKTIONEN,
 } from '../regeln.js';
 import { SpielFehler, pruefe } from './spiel.js';
 
@@ -136,7 +136,7 @@ export const wirtschaft = {
       const sr = this.stadtRaten(s, v, b, luxAnzahl, staedte.length);
       erg.staedte[s.id] = sr;
       erg.einnahmen += sr.g; erg.wissenschaft += sr.w; erg.kultur += sr.k;
-      erg.glaube += (sr.glaube || 0) * (1 + (b.glaube_prozent || 0) / 100) * RR.glaubeFaktor;
+      if (FUNKTIONEN.religion) erg.glaube += (sr.glaube || 0) * (1 + (b.glaube_prozent || 0) / 100) * RR.glaubeFaktor;
       for (const [m, x] of Object.entries(sr.material)) erg.material[m] = (erg.material[m] || 0) + x;
       erg.unterhalt.gebaeude += sr.gebaeudeUnterhalt;
     }

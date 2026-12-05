@@ -1,3 +1,4 @@
+import './religion_an.mjs'; // Religion ist live aus, die Logik wird trotzdem getestet
 // Eurekas und Inspirationen: Daten vollständig und erreichbar, Auslösung durch echtes Spielen, 40 % Rabatt, Ansicht.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,8 +7,6 @@ import { EUREKAS_FORSCHUNG, EUREKAS_CIVIC } from '../public/shared/daten/eurekas
 import { FORSCHUNGEN, FORSCHUNG, NACHFOLGER, FREIGESCHALTET_DURCH, CIVICS, CIVIC, CIVIC_NACHFOLGER, GEB, EINHEITEN, EINHEIT, VERBESSERUNGEN, ROHSTOFF, REGIERUNG } from '../public/shared/daten/index.js';
 import { DISTRIKTE } from '../public/shared/daten/distrikte.js';
 import { zustandPruefen } from '../public/shared/engine/pruefung.js';
-import { FUNKTIONEN } from '../public/shared/regeln.js';
-FUNKTIONEN.religion = true; // Religion ist live aus, die Logik wird trotzdem getestet
 
 const ARTEN = new Set(['staedte', 'einwohner', 'kuestenstadt', 'flussstadt', 'gebaeude', 'distrikt', 'verbesserung', 'einheiten_ausgebildet', 'einheit_besitzen', 'siege', 'befoerderung', 'handelsrouten', 'kontakte', 'wunder', 'naturwunder', 'rohstoff', 'luxusgueter', 'gold', 'pantheon', 'religion', 'regierung', 'karten', 'forschung', 'civic', 'kolonie', 'raumflug', 'krieg', 'stadtstaat_freund']);
 

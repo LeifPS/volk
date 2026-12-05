@@ -1,3 +1,5 @@
+import './religion_an.mjs'; // Religion ist live aus, die Logik wird trotzdem getestet
+import { FUNKTIONEN } from '../public/shared/regeln.js';
 // Religion: Daten, Glaube sammeln, Pantheon, Gründung, Druck zwischen Städten, Missionare, Glaubenskampf, Inquisition, KI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,8 +8,6 @@ import { PANTHEONS, RELIGIONEN, GLAUBENSSAETZE, RELIGION_REGELN as RR } from '..
 import { FORSCHUNGEN } from '../public/shared/daten/index.js';
 import { zustandPruefen } from '../public/shared/engine/pruefung.js';
 import { nachbarn } from '../public/shared/hex.js';
-import { FUNKTIONEN } from '../public/shared/regeln.js';
-FUNKTIONEN.religion = true; // Religion ist live aus, die Logik wird trotzdem getestet
 
 test('Daten: 12 Pantheons, 8 Religionen, ca. 40 Glaubenssätze in vier Kategorien', () => {
   assert.equal(PANTHEONS.length, 12);

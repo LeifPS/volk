@@ -7,6 +7,9 @@ import { CIVICS } from '../daten/civics.js';
 import { GEBAEUDE } from '../daten/gebaeude.js';
 import { STADTSTAATEN } from '../daten/akteure.js';
 import { farbAbstand } from '../namen.js';
+import { FUNKTIONEN } from '../regeln.js';
+import { GEBAEUDE_DISTRIKT } from '../daten/distrikte.js';
+import { EINHEIT } from '../daten/index.js';
 
 // Regeln:
 //  - Ein Schritt darf nur Daten umformen oder ergänzen, nie die Erdkarte ändern (die Karte wird nicht gespeichert).
@@ -15,7 +18,7 @@ import { farbAbstand } from '../namen.js';
 //  - Jeder Schritt hat einen Test mit dem echten Altstand (tests/daten/altstand-v1.json) in tests/migration.test.mjs.
 
 /** Aktuelle Version des Spielzustands. */
-export const ZUSTAND_VERSION = 9;
+export const ZUSTAND_VERSION = 10;
 
 /** Schritte: SCHRITTE[n] hebt einen Zustand von Version n auf n + 1. */
 export const SCHRITTE = {
@@ -239,6 +242,36 @@ export const SCHRITTE = {
       }
     }
     spiel?.positionenNeu?.();
+  },
+
+  /**
+   * 9 -> 10 (Religion aus dem Spiel): alle Überreste von Glaube entfernen. Heiligtümer samt Schrein, Tempel und Kathedrale
+   * verschwinden (das Feld wird frei), laufende Bauaufträge dafür ebenso, religiöse Einheiten lösen sich auf, Glaube-Vorräte
+   * und Religionsanteile der Städte fallen weg. Läuft nur, solange FUNKTIONEN.religion aus ist.
+   */
+  9(z, spiel) {
+    if (FUNKTIONEN.religion) return;
+    const gebWeg = new Set(GEBAEUDE_DISTRIKT.heiligtum || []);
+    const religioes = (typ) => (EINHEIT[typ]?.faehigkeiten || []).some((f) => ['missionieren', 'glaubenskampf', 'inquisition'].includes(f));
+    for (const st of Object.values(z.staedte)) {
+      const hd = st.distrikte?.heiligtum;
+      if (hd) {
+        if (hd.feld != null && z.felder[hd.feld]) { const f = z.felder[hd.feld]; delete f.d; spiel?.markiere?.('f' + hd.feld); }
+        delete st.distrikte.heiligtum;
+      }
+      for (const g of gebWeg) if (st.gebaeude) delete st.gebaeude[g];
+      if (Array.isArray(st.bau)) st.bau = st.bau.filter((b) => {
+        const raus = (b.art === 'distrikt' && b.id === 'heiligtum') || (b.art === 'gebaeude' && gebWeg.has(b.id)) || (b.art === 'einheit' && religioes(b.id));
+        if (raus && b.art === 'distrikt' && b.feld != null && z.felder[b.feld]?.db === 'heiligtum') { delete z.felder[b.feld].db; spiel?.markiere?.('f' + b.feld); }
+        return !raus;
+      });
+      if (st.glauben) st.glauben = {};
+      spiel?.markiere?.('s' + st.id);
+    }
+    for (const [i, f] of Object.entries(z.felder)) if (f?.d === 'heiligtum' || f?.db === 'heiligtum') { delete f.d; delete f.db; spiel?.markiere?.('f' + i); }
+    for (const e of Object.values(z.einheiten)) if (religioes(e.typ)) { delete z.einheiten[e.id]; spiel?.markiere?.('e' + e.id); }
+    for (const v of Object.values(z.voelker)) { if (v.glaube) { v.glaube = 0; spiel?.markiere?.('v' + v.id); } }
+    spiel?.listenNeu?.(); spiel?.positionenNeu?.();
   },
 };
 
