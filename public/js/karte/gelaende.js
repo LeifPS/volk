@@ -41,7 +41,7 @@ export function feldUnter(px, py) {
 }
 
 /** Abstand eines Pixels zum Rand seines Hexfelds (grob, in Pixeln), und das nächste Nachbarfeld. */
-function randInfo(px, py, i) {
+export function randInfo(px, py, i) {
   const [cx, cy] = feldMitte(i, R);
   const dx = px - cx, dy = (py - cy) / STAUCHUNG;
   // Richtung zum nächsten Nachbarn: Winkel in 6 Sektoren (O, NO, NW, W, SW, SO)

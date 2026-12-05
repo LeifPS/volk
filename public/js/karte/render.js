@@ -14,6 +14,7 @@ import { setzeNachbearbeitung, nachbearbeiten } from './nachbearbeitung.js';
 import { WUNDER_NACH_ID } from '../../shared/daten/index.js';
 import { FUNKTIONEN } from '../../shared/regeln.js';
 import { zeichneWege } from './wege.js';
+import { zeichneWasser } from './wasser.js';
 import { R, FELD_B, ZEILE_H, WELT_B, WELT_H, weltB, weltH, chunkCanvas, CHUNK_GROESSE, feldUnter } from './gelaende.js';
 import { Z, erkundet, aktuellesFeld, aktuelleHp, serverJetzt, volk, stadt, feldInfo, an, melde } from '../kern/zustand.js';
 
@@ -163,6 +164,8 @@ function zeichne(t) {
     const [x1, y1] = weltZuSchirm((cx + 1) * CHUNK_GROESSE, (cy + 1) * CHUNK_GROESSE);
     ctx.drawImage(chunkCanvas(cx, cy), Math.round(x0), Math.round(y0), Math.round(x1) - Math.round(x0), Math.round(y1) - Math.round(y0));
   }
+  // 1b) Wasser in Bewegung (Wellen, Brandung)
+  zeichneWasser(ctx, b, s, cv.width / 2 - kamera.x * s, cv.height / 2 - kamera.y * s, t, aktiveEbene(), erkundet, kamera.zoom);
   const k = karte();
   const a = Z.ansicht;
   // Positionen der Einheiten je Feld
