@@ -204,7 +204,7 @@ function einheitPanel(e) {
     el('div', { style: { margin: '6px 0' } }, balken(hp / 100, hp > 60 ? '' : hp > 30 ? 'gold' : 'rot'), el('div.klein', { text: `Lebenspunkte ${Math.round(hp)}/100` + (eigen && e.heilrate && hp < 100 ? ` · heilt ${Math.round(e.heilrate)}/h` : '') })),
     el('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 8px' } },
       zeile('staerke', 'Stärke ' + (d.staerke + (FORMATION.stufen[e.formation || 0]?.bonus || 0)) + (e.formation ? ` (${formationName(e)} +${FORMATION.stufen[e.formation].bonus})` : ''), 'Kampfstärke: gilt im Nahkampf und bei der Verteidigung.' + (e.formation ? ` Als ${formationName(e)} aus ${1 + e.formation} Einheiten +${FORMATION.stufen[e.formation].bonus}.` : '')),
-      d.fern ? zeile('fernkampf', 'Fern ' + d.fern, 'Fernkampfstärke: nur beim Fernangriff.') : null,
+      d.fern ? zeile('fernkampf', 'Fern ' + (d.fern + (FORMATION.stufen[e.formation || 0]?.bonus || 0)) + (e.formation ? ` (${formationName(e)} +${FORMATION.stufen[e.formation].bonus})` : ''), 'Fernkampfstärke: nur beim Fernangriff.' + (e.formation ? ' Der Bonus des Korps/der Armee zählt auch hier.' : '')) : null,
       d.reichweite ? zeile('reichweite', 'Reichweite ' + d.reichweite, 'So viele Felder weit kann die Einheit angreifen.') : null,
       d.tempo ? zeile('tempo', 'Tempo ' + d.tempo, 'Bewegungspunkte: je höher, desto schneller marschiert sie.') : null,
       zeile('sicht', 'Sicht ' + (e.sicht || d.sicht || 2), 'So viele Felder deckt die Einheit auf.'),
