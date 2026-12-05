@@ -61,12 +61,12 @@ const cacheKlein = new Map();
 /** Gelände-Chunk als Bild. stufe 1: volle Auflösung; stufe 2: halbe Auflösung (jedes zweite Weltpixel) fürs Herauszoomen –
  *  viermal schneller gebaut und viermal kleiner im Speicher. Liefert null, wenn das Baubudget dieses Bildes aufgebraucht ist
  *  (dann wird der Chunk im nächsten Bild gebaut; siehe bauBudget). */
-export function chunkCanvas(cx, cy, stufe = 1) {
+export function chunkCanvas(cx, cy, stufe = 1, erzwingen = false) {
   const k = EB().nr + ':' + cx + ',' + cy;
   const cache = stufe === 1 ? cacheVoll : cacheKlein;
   let c = cache.get(k);
   if (c) { cache.delete(k); cache.set(k, c); return c; }
-  if (performance.now() > budgetBis) return null;
+  if (!erzwingen && performance.now() > budgetBis) return null;
   c = baueChunk(cx, cy, stufe);
   cache.set(k, c);
   const max = stufe === 1 ? maxVoll : MAX_KLEIN;
@@ -83,6 +83,8 @@ export function bauBudget(ms, sichtbarVoll = 0) {
 let budgetBis = Infinity, maxVoll = MAX_CHUNKS;
 const MAX_KLEIN = 700;
 export const CHUNK_GROESSE = CHUNK;
+/** Grundfarbe eines Geländes (Ersatzbild, solange ein Chunk noch nicht gebaut ist). */
+export function gelaendeFarbe(g) { const c = FARBEN[g]?.[0] || [20, 22, 30]; return `rgb(${c[0]},${c[1]},${c[2]})`; }
 export function cacheLeeren() { cacheVoll.clear(); cacheKlein.clear(); }
 
 function baueChunk(cx, cy, stufe = 1) {

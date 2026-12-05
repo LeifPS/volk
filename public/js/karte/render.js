@@ -15,7 +15,7 @@ import { WUNDER_NACH_ID } from '../../shared/daten/index.js';
 import { FUNKTIONEN } from '../../shared/regeln.js';
 import { zeichneWege } from './wege.js';
 import { zeichneWasser } from './wasser.js';
-import { R, FELD_B, ZEILE_H, WELT_B, WELT_H, weltB, weltH, chunkCanvas, chunkKleinVorhanden, bauBudget, CHUNK_GROESSE, feldUnter } from './gelaende.js';
+import { R, FELD_B, ZEILE_H, WELT_B, WELT_H, weltB, weltH, chunkCanvas, chunkKleinVorhanden, bauBudget, gelaendeFarbe, CHUNK_GROESSE, feldUnter } from './gelaende.js';
 import { Z, erkundet, aktuellesFeld, aktuelleHp, serverJetzt, volk, stadt, feldInfo, an, melde } from '../kern/zustand.js';
 
 export const kamera = { x: WELT_B / 2, y: WELT_H / 2, zoom: 1.5 };
@@ -148,7 +148,47 @@ function sichtbereich() {
   return { wx0, wy0, wx1, wy1, z0, z1, s0, s1 };
 }
 
-let chunksFehlen = false;
+let chunksFehlen = false, chunksFehltenZuletzt = false;
+function ersatzChunks(liste, s) {
+  const k = karte();
+  for (const [cx, cy] of liste) {
+    const wx0 = cx * CHUNK_GROESSE, wy0 = cy * CHUNK_GROESSE;
+    const sp0 = Math.max(0, Math.floor(wx0 / FELD_B) - 1), sp1 = Math.min(EB().breite - 1, Math.ceil((wx0 + CHUNK_GROESSE) / FELD_B));
+    const z0 = Math.max(0, Math.floor(wy0 / ZEILE_H) - 1), z1 = Math.min(EB().hoehe - 1, Math.ceil((wy0 + CHUNK_GROESSE) / ZEILE_H));
+    ctx.save(); const [ax, ay] = weltZuSchirm(wx0, wy0), [bx, by] = weltZuSchirm(wx0 + CHUNK_GROESSE, wy0 + CHUNK_GROESSE);
+    ctx.beginPath(); ctx.rect(Math.round(ax), Math.round(ay), Math.round(bx) - Math.round(ax), Math.round(by) - Math.round(ay)); ctx.clip();
+    for (let z = z0; z <= z1; z++) for (let sp = sp0; sp <= sp1; sp++) {
+      const i = idxE(aktiveEbene(), sp, z);
+      if (!erkundet(i)) continue;
+      const [mx, my] = feldMitte(i, R);
+      stempeln(hexStempel(s, 1.06, gelaendeFarbe(k.gelaende[i])), mx, my);
+    }
+    ctx.restore();
+  }
+}
+// Im Hintergrund (Leerlaufzeit des Browsers) alle erkundeten Chunks in halber Auflösung vorbauen: Herauszoomen ist dann sofort fertig.
+let vorbauFuer = null, vorbauListe = [];
+function vorbauenPruefen() {
+  const schl = aktiveEbene() + ':' + (Z.ansicht ? 1 : 0);
+  if (schl === vorbauFuer || !Z.ansicht) return;
+  vorbauFuer = schl;
+  const n = Math.ceil(weltB() / CHUNK_GROESSE), m = Math.ceil(weltH() / CHUNK_GROESSE);
+  vorbauListe = [];
+  for (let cy = 0; cy < m; cy++) for (let cx = 0; cx < n; cx++) vorbauListe.push([cx, cy]);
+  const kx = kamera.x / CHUNK_GROESSE, ky = kamera.y / CHUNK_GROESSE;
+  vorbauListe.sort((a, b) => Math.hypot(b[0] - kx, b[1] - ky) - Math.hypot(a[0] - kx, a[1] - ky)); // nächste zuletzt (pop)
+  const leer = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 50));
+  const schritt = (frist) => {
+    if (vorbauFuer !== schl) return;
+    while (vorbauListe.length && frist.timeRemaining() > 3) {
+      const [cx, cy] = vorbauListe.pop();
+      if (aktiveEbene() === 0 && !chunkHatErkundetes(cx, cy)) continue;
+      if (!chunkKleinVorhanden(cx, cy)) chunkCanvas(cx, cy, 2, true);
+    }
+    if (vorbauListe.length) leer(schritt);
+  };
+  leer(schritt);
+}
 function zeichne(t) {
   chunksFehlen = false;
   const s = skala();
@@ -164,16 +204,21 @@ function zeichne(t) {
   // Weit herausgezoomt (ein Weltpixel kleiner als ein Bildschirmpixel) reichen halb aufgelöste Chunks.
   // Neue Chunks werden nur bis zu einem Zeitbudget je Bild gebaut, der Rest in den folgenden Bildern (kein Einfrieren).
   const stufe = s <= 0.75 ? 2 : 1;
-  bauBudget(10, stufe === 1 ? (c1 - c0 + 1) * (r1 - r0 + 1) : 0);
+  bauBudget(chunksFehltenZuletzt ? 28 : 10, stufe === 1 ? (c1 - c0 + 1) * (r1 - r0 + 1) : 0);
+  const fehlend = [];
   for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) {
     if (cx * CHUNK_GROESSE > weltB() || cy * CHUNK_GROESSE > weltH()) continue;
     if (aktiveEbene() === 0 && !chunkHatErkundetes(cx, cy)) continue;
     const bild = chunkCanvas(cx, cy, stufe) || (stufe === 1 ? chunkKleinVorhanden(cx, cy) : null);
-    if (!bild) { chunksFehlen = true; continue; }
+    if (!bild) { chunksFehlen = true; fehlend.push([cx, cy]); continue; }
     const [x0, y0] = weltZuSchirm(cx * CHUNK_GROESSE, cy * CHUNK_GROESSE);
     const [x1, y1] = weltZuSchirm((cx + 1) * CHUNK_GROESSE, (cy + 1) * CHUNK_GROESSE);
     ctx.drawImage(bild, Math.round(x0), Math.round(y0), Math.round(x1) - Math.round(x0), Math.round(y1) - Math.round(y0));
   }
+  // Noch nicht gebaute Chunks: grobes Ersatzbild aus einfarbigen Sechsecken je Gelände, bis der Chunk fertig ist
+  if (fehlend.length) ersatzChunks(fehlend, s);
+  chunksFehltenZuletzt = fehlend.length > 0;
+  vorbauenPruefen();
   // 1b) Wasser in Bewegung (Wellen, Brandung)
   zeichneWasser(ctx, b, s, cv.width / 2 - kamera.x * s, cv.height / 2 - kamera.y * s, t, aktiveEbene(), erkundet, kamera.zoom);
   const k = karte();
@@ -448,7 +493,7 @@ function hexStempel(s, f, farbe) {
   const k = s.toFixed(3) + '|' + f + '|' + farbe;
   let c = stempelCache.get(k);
   if (c) return c;
-  if (stempelCache.size > 40) stempelCache.clear();
+  if (stempelCache.size > 160) stempelCache.clear();
   const rx = R * f * s, ry = R * STAUCHUNG * f * s;
   const w = Math.ceil(rx * 2) + 2, h = Math.ceil(ry * 2) + 2;
   c = document.createElement('canvas'); c.width = w; c.height = h;
