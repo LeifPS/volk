@@ -300,6 +300,7 @@ function einheitAktionen(e) {
   } else if (LUFT.has(d.klasse)) {
     // Flugzeuge: bewegen sich wie andere Einheiten, greifen wie Fernkämpfer an, bilden Staffeln und Geschwader
     if (e.pfad?.length) k.push(aktKnopf('kreuz', B.anhalten, () => ausfuehren({ art: 'anhalten', einheit: e.id })));
+    k.push(aktKnopf('erkunden', B.erkunden, () => ausfuehren({ art: 'modus', einheit: e.id, modus: 'erkunden' }, 'Das Flugzeug erkundet jetzt selbstständig.'), { tip: BT.erkunden }));
     k.push(...formationKnoepfe(e, aktKnopf, ausfuehren, frageJaNein, ton));
   } else {
     if (e.pfad?.length) k.push(aktKnopf('kreuz', B.anhalten, () => ausfuehren({ art: 'anhalten', einheit: e.id })));

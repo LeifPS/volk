@@ -106,3 +106,14 @@ test('Transportschiff: Landeinheit zieht aufs Schiff, fährt mit und steigt an L
   assert.ok(!krieger.in); assert.equal(krieger.feld, land);
   void stadt;
 });
+
+test('Flugzeuge können automatisch erkunden', () => {
+  const s = neueWelt({ kiVoelker: false });
+  const { v } = spielerMitStadt(s);
+  const ort = freiesLand(s);
+  const f = s.einheitErzeugen(v.id, 'doppeldecker', ort);
+  const r = s.befehl(v.id, { art: 'modus', einheit: f.id, modus: 'erkunden' });
+  assert.equal(r.ok, true, r.fehler);
+  assert.equal(f.modus, 'erkunden');
+  assert.ok(f.pfad.length > 0, 'fliegt los');
+});
