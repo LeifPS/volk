@@ -1,0 +1,81 @@
+// Flugzeuge: bewegen sich wie Land- und Wassereinheiten (Gelände egal, sehr schnell), greifen wie Fernkämpfer an,
+// nur Flugzeuge schießen zurück; Nahkämpfer erreichen sie nicht, Flugabwehr trifft nur sie; Staffeln/Geschwader.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { uhr, neueWelt, spielerMitStadt, vorspulen, STD } from './hilfen.mjs';
+import { nachbarn, abstand } from '../public/shared/hex.js';
+import { karte } from '../public/shared/karte.js';
+import { GELAENDE } from '../public/shared/daten/gelaende.js';
+import { EINHEIT, FREIGESCHALTET_DURCH } from '../public/shared/daten/index.js';
+
+function krieg(s) {
+  const A = spielerMitStadt(s, 'Luftalpha'), B = spielerMitStadt(s, 'Luftbeta');
+  A.v.bekannt[B.v.id] = 1; B.v.bekannt[A.v.id] = 1;
+  vorspulen(s, 25 * STD);
+  for (const v of [A.v, B.v]) { v.schutz_bis = 0; v.verbunden = 1; v.letzte_aktivitaet = uhr.jetzt(); v.forschung.erforscht.kriegerkodex = 1; }
+  assert.equal(s.befehl(A.v.id, { art: 'krieg_erklaeren', volk: B.v.id }).ok, true);
+  return { A, B };
+}
+function freiesLand(s, n = 6) {
+  const k = karte();
+  for (let i = 5000; i < 30000; i++) {
+    const ok = (x) => GELAENDE[k.gelaende[x]].id === 'ebene' && s.besitzer(x) == null && !s.einheitenAuf(x).length && !s.stadtAuf(x);
+    if (ok(i) && nachbarn(i).every(ok)) return i;
+  }
+  return -1;
+}
+
+test('Flugzeuge: schnell, Gelände egal, fliegen über Wasser und Gebirge', () => {
+  const d = EINHEIT.doppeldecker;
+  assert.ok(d.tempo >= 10 && d.reichweite >= 2 && d.reichweite <= 3);
+  assert.ok(EINHEIT.bomber.reichweite > EINHEIT.jagdflugzeug.reichweite);
+  const s = neueWelt({ kiVoelker: false });
+  const { v } = spielerMitStadt(s);
+  const k = karte();
+  const wasser = Array.from({ length: 30000 }, (_, i) => i).find((i) => GELAENDE[k.gelaende[i]]?.wasser && s.besitzer(i) == null);
+  const berg = Array.from({ length: 30000 }, (_, i) => i).find((i) => GELAENDE[k.gelaende[i]]?.id === 'gebirge' && s.besitzer(i) == null);
+  for (const f of [wasser, berg]) assert.equal(s.bewegungsKostenRoh(v.id, d, f, f), 1);
+  assert.equal(s.bewegungsKostenRoh(v.id, EINHEIT.krieger, berg, berg) > 1 || s.bewegungsKostenRoh(v.id, EINHEIT.krieger, berg, berg) === Infinity, true);
+});
+
+test('Luftangriff wie Fernkampf: kein Gegenschaden vom Boden, im Luftkampf schießen beide', () => {
+  const s = neueWelt({ kiVoelker: false });
+  const { A, B } = krieg(s);
+  const ort = freiesLand(s); assert.ok(ort > 0);
+  const [n0, n1, n2, n3] = nachbarn(ort);
+  const flieger = s.einheitErzeugen(A.v.id, 'doppeldecker', ort);
+  const krieger = s.einheitErzeugen(B.v.id, 'krieger', n0);
+  let r = s.befehl(A.v.id, { art: 'angreifen', einheit: flieger.id, ziel: n0 });
+  assert.equal(r.ok, true, r.fehler);
+  assert.equal(flieger.hp, 100, 'Bodentruppen schießen nicht zurück');
+  assert.ok(!s.einheit(krieger.id) || s.einheit(krieger.id).hp < 100);
+  // Nahkämpfer erreicht das Flugzeug nicht
+  const krieger2 = s.einheitErzeugen(B.v.id, 'krieger', n1);
+  r = s.befehl(B.v.id, { art: 'angreifen', einheit: krieger2.id, ziel: ort });
+  assert.equal(r.ok, false);
+  // Luftkampf: beide nehmen Schaden
+  const gegner = s.einheitErzeugen(B.v.id, 'doppeldecker', n2);
+  const vs = s.kampfVorschau(gegner, ort);
+  assert.equal(vs.ok, true, vs.grund);
+  assert.ok(vs.schadenAnAngreifer > 0 && vs.schadenAnVerteidiger > 0);
+  // Flugabwehr trifft nur Flugzeuge
+  const flak = s.einheitErzeugen(B.v.id, 'flak', n3);
+  assert.equal(s.kampfVorschau(flak, ort).ok, true);
+  const boden = s.einheitErzeugen(A.v.id, 'krieger', nachbarn(n3).find((x) => x !== ort && !s.einheitenAuf(x).length && GELAENDE[karte().gelaende[x]].id === 'ebene'));
+  if (boden) assert.equal(s.kampfVorschau(flak, boden.feld).ok, false);
+});
+
+test('Flugzeuge nur mit Flugfeld baubar; Staffel aus zwei Jägern', () => {
+  const s = neueWelt({ kiVoelker: false });
+  const { v, stadt } = spielerMitStadt(s);
+  v.forschung.erforscht[FREIGESCHALTET_DURCH['einheit:doppeldecker']] = 1;
+  assert.match(s.bauHindernis(stadt, 'einheit', 'doppeldecker') || '', /Flugfeld|Flughafen/);
+  v.forschung.erforscht[FREIGESCHALTET_DURCH['option:korps']] = 1;
+  const ort = freiesLand(s);
+  const a = s.einheitErzeugen(v.id, 'doppeldecker', ort), b = s.einheitErzeugen(v.id, 'doppeldecker', nachbarn(ort)[0]);
+  assert.equal(s.formationHindernis(v, a, b), null);
+  const r = s.befehl(v.id, { art: 'formation', einheit: a.id, ziel: b.id });
+  assert.equal(r.ok, true, r.fehler);
+  assert.equal(s.formationName(a), 'Staffel');
+  assert.ok(abstand(a.feld, ort) === 0);
+});

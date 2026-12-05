@@ -162,7 +162,7 @@ export function waehle(a) {
   if (a?.art === 'einheit') {
     const e = einheit(a.id);
     const d = e && EINHEIT[e.typ];
-    if (d && d.fern && d.reichweite && e.volk === Z.volk && !LUFT.has(d.klasse)) overlay.reichweite = umkreis(aktuellesFeld(e), d.reichweite).filter((i) => i !== aktuellesFeld(e));
+    if (d && d.fern && d.reichweite && e.volk === Z.volk && !['rakete', 'atom'].includes(d.klasse)) overlay.reichweite = umkreis(aktuellesFeld(e), d.reichweite).filter((i) => i !== aktuellesFeld(e));
   }
   auswahlZeichnen(true);
   neuZeichnen();
@@ -285,10 +285,15 @@ function einheitAktionen(e) {
     if (e.arbeit) k.push(aktKnopf('kreuz', 'Bau abbrechen', () => ausfuehren({ art: 'arbeit_abbrechen', einheit: e.id })));
   }
   if (d.faehigkeiten?.includes('handel')) k.push(aktKnopf('handel', B.handel, () => zielmodus('handel', e), { tip: BT.handel }));
-  if (LUFT.has(d.klasse)) {
+  if (d.klasse === 'atom' || d.klasse === 'rakete') {
+    // Raketen und Atomwaffen: Einmal-Waffen mit großer Reichweite; bewegen sich wie Flugzeuge (Rechtsklick)
+    if (e.pfad?.length) k.push(aktKnopf('kreuz', B.anhalten, () => ausfuehren({ art: 'anhalten', einheit: e.id })));
     if (d.klasse === 'atom') k.push(aktKnopf('atom', B.atomschlag, () => zielmodus('atomschlag', e), { rot: true }));
     else k.push(aktKnopf('angriff', B.luftangriff, () => zielmodus('luftangriff', e)));
-    k.push(aktKnopf('luft', B.verlegen, () => zielmodus('verlegen', e)));
+  } else if (LUFT.has(d.klasse)) {
+    // Flugzeuge: bewegen sich wie andere Einheiten, greifen wie Fernkämpfer an, bilden Staffeln und Geschwader
+    if (e.pfad?.length) k.push(aktKnopf('kreuz', B.anhalten, () => ausfuehren({ art: 'anhalten', einheit: e.id })));
+    k.push(...formationKnoepfe(e, aktKnopf, ausfuehren, frageJaNein, ton));
   } else {
     if (e.pfad?.length) k.push(aktKnopf('kreuz', B.anhalten, () => ausfuehren({ art: 'anhalten', einheit: e.id })));
     k.push(aktKnopf('erkunden', B.erkunden, () => ausfuehren({ art: 'modus', einheit: e.id, modus: 'erkunden' }, 'Die Einheit erkundet jetzt selbstständig.'), { tip: BT.erkunden }));
@@ -476,7 +481,7 @@ export async function befehlAufFeld(feld) {
   const e = einheit(a.id);
   if (!e || e.volk !== Z.volk) return;
   const d = EINHEIT[e.typ];
-  if (LUFT.has(d.klasse)) { const fremd = einheitenAuf(feld).some((x) => x.volk !== Z.volk) || (stadtAuf(feld) && stadtAuf(feld).volk !== Z.volk); if (fremd) { Z.zielmodus = { art: 'luftangriff', id: e.id }; return zielGewaehlt(feld); } Z.zielmodus = { art: 'verlegen', id: e.id }; return zielGewaehlt(feld); }
+  if (d.klasse === 'rakete' || d.klasse === 'atom') { const fremd = einheitenAuf(feld).some((x) => x.volk !== Z.volk) || (stadtAuf(feld) && stadtAuf(feld).volk !== Z.volk); if (fremd) { Z.zielmodus = { art: d.klasse === 'atom' ? 'atomschlag' : 'luftangriff', id: e.id }; return zielGewaehlt(feld); } }
   const fremdeEinheit = einheitenAuf(feld).find((x) => x.volk !== Z.volk && !Z.ansicht.diplomatie[x.volk]?.buendnis);
   const fremdeStadt = stadtAuf(feld) && stadtAuf(feld).volk !== Z.volk ? stadtAuf(feld) : null;
   const lager = Object.values(Z.ansicht.lager || {}).find((l) => l.feld === feld);

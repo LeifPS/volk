@@ -3,7 +3,7 @@
 // Im Zustand: e.formation = 1 (Korps/Flotte) oder 2 (Armee/Armada); fehlt das Feld, ist es eine einzelne Einheit.
 // Ein Verband zählt bei Unterhalt, Aufrüsten, Auflösen und Militärstärke als so viele Einheiten, wie in ihm stecken.
 import { abstand } from '../hex.js';
-import { EINHEIT } from '../daten/index.js';
+import { EINHEIT, FREIGESCHALTET_DURCH, CIVIC, CIVIC_FREIGESCHALTET_DURCH } from '../daten/index.js';
 import { FORMATION } from '../daten/spionage.js';
 import { pruefe } from './spiel.js';
 import { bereichVon, istMilitaer } from './einheiten.js';
@@ -16,7 +16,8 @@ export const korps = {
   /** Name des Verbands ("Korps", "Flotte", ...) oder ''. */
   formationName(e) {
     const st = FORMATION.stufen[e?.formation || 0]; if (!st) return '';
-    return bereichVon(EINHEIT[e.typ]) === 'see' ? st.see : st.land;
+    const b = bereichVon(EINHEIT[e.typ]);
+    return b === 'see' ? st.see : b === 'luft' ? st.luft : st.land;
   },
   /** Kampfbonus des Verbands. */
   formationBonus(e) { return FORMATION.stufen[e?.formation || 0]?.bonus || 0; },
@@ -27,25 +28,34 @@ export const korps = {
     if (this.hatOption(v, FORMATION.stufen[1].option)) return 1;
     return 0;
   },
-  /** Darf diese Einheitenart Verbände bilden? Land- und Seekampfeinheiten, keine Flugzeuge und keine Raumschiffe. */
+  /** Darf diese Einheitenart Verbände bilden? Land- und Seekampfeinheiten und Kampfflugzeuge (Staffel/Geschwader), keine Raketen und keine Raumschiffe. */
   formationMoeglich(d) {
-    if (!d || !istMilitaer(d)) return false;
+    if (!d || d.faehigkeiten?.includes('raumschiff')) return false;
     const b = bereichVon(d);
-    return (b === 'land' || b === 'see') && !d.faehigkeiten?.includes('raumschiff');
+    if (b === 'luft') return ['jaeger', 'bomber'].includes(d.klasse);
+    return istMilitaer(d) && (b === 'land' || b === 'see');
+  },
+
+  /** "die Forschung "X"" oder "das Civic "Y"", je nachdem, was die Option freischaltet. */
+  optionQuelle(id) {
+    const f = FREIGESCHALTET_DURCH['option:' + id];
+    if (f) return `die Forschung "${this.forschungsName(f)}"`;
+    const c = CIVIC_FREIGESCHALTET_DURCH['option:' + id];
+    return `das Civic "${CIVIC[c]?.name || c}"`;
   },
 
   /** Grund, warum Einheit b nicht in Einheit a aufgehen kann (oder null). */
   formationHindernis(v, a, b) {
     const d = EINHEIT[a.typ];
-    if (!this.formationMoeglich(d)) return 'Nur Land- und Seekampfeinheiten können Korps und Flotten bilden.';
+    if (!this.formationMoeglich(d)) return 'Nur Kampfeinheiten zu Land, zu Wasser und in der Luft können Verbände bilden (keine Raketen).';
     const max = this.formationMax(v);
-    if (!max) return 'Korps und Flotten erfordern das Civic "Nationalgefühl".';
+    if (!max) return `Korps, Flotten und Staffeln erfordern ${this.optionQuelle('korps')}.`;
     if (!b || b.volk !== v.id || b.id === a.id) return 'Wähle eine eigene Einheit daneben.';
     if (b.typ !== a.typ) return `Nur gleiche Einheiten können sich zusammenschließen (${d.name} mit ${d.name}).`;
     if (abstand(a.feld, b.feld) > 1) return 'Die Einheiten müssen nebeneinander stehen.';
     const neu = this.formationStufe(a) + this.formationStufe(b) + 1;
     if (neu > 2) return 'Mehr als drei Einheiten gehen nicht in einen Verband (Armee bzw. Armada ist die größte Stufe).';
-    if (neu > max) return 'Armeen und Armadas erfordern das Civic "Kriegswirtschaft".';
+    if (neu > max) return `Armeen, Armadas und Geschwader erfordern ${this.optionQuelle('armee')}.`;
     for (const x of [a, b]) {
       if (x.in) return 'Verladene Einheiten können sich nicht zusammenschließen.';
       if (x.pfad?.length) return 'Die Einheiten dürfen nicht unterwegs sein.';

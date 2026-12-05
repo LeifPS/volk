@@ -162,7 +162,7 @@ test('Einheiten: Felder, Klassen, Fähigkeiten, Kosten, Querverweise', () => {
       assert.notEqual(e.upgrade, e.id);
     }
     if (e.fern > 0) assert.ok(e.reichweite > 0, `${wo}: fern ohne reichweite`);
-    if (['jaeger', 'bomber', 'rakete', 'atom'].includes(e.klasse)) assert.equal(e.tempo, 0, `${wo}: Luft hat tempo 0`);
+    if (['jaeger', 'bomber', 'rakete', 'atom'].includes(e.klasse)) assert.ok(e.tempo >= 10, `${wo}: Luft ist schnell (tempo >= 10)`);
     // Bauzeiten nach Richtwert (Siedler und Atomwaffe sind laut Auftrag Ausnahmen)
     if (e.id === 'siedler') assert.ok(Math.abs(e.kosten.zeit - 40 * 60) <= 5 * 60, 'Siedler ~40 min');
     else if (e.id === 'atomwaffe') assert.ok(e.kosten.zeit >= 2 * TAG, 'Atomwaffe ≥ 2 Tage');

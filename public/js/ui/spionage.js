@@ -20,8 +20,8 @@ const rangName = (e) => SPIONAGE.raenge[Math.max(0, Math.min(SPIONAGE.raenge.len
 /** Name des Verbands ("Korps", "Armada", ...) oder ''. */
 export function formationName(e) {
   const st = FORMATION.stufen[e?.formation || 0]; if (!st) return '';
-  const see = ['see_nah', 'see_fern', 'u_boot', 'traeger', 'transport'].includes(EINHEIT[e.typ]?.klasse);
-  return see ? st.see : st.land;
+  const k = EINHEIT[e.typ]?.klasse;
+  return ['see_nah', 'see_fern', 'u_boot', 'traeger', 'transport'].includes(k) ? st.see : ['jaeger', 'bomber'].includes(k) ? st.luft : st.land;
 }
 /** Anzeigename einer Einheit samt Verband: "Musketier-Korps". */
 export function einheitTitel(e) {
@@ -30,7 +30,7 @@ export function einheitTitel(e) {
 }
 /** Kann diese Einheitenart Verbände bilden (Land- und Seekampf, keine Flugzeuge/Raumschiffe)? */
 function formationsfaehig(d) {
-  if (!d || ['zivil', 'spaeher', 'haendler', 'see_zivil', 'sanitaeter', 'jaeger', 'bomber', 'rakete', 'atom'].includes(d.klasse)) return false;
+  if (!d || ['zivil', 'spaeher', 'haendler', 'see_zivil', 'sanitaeter', 'rakete', 'atom'].includes(d.klasse)) return false;
   return !d.faehigkeiten?.includes('raumschiff');
 }
 /** Knöpfe "Korps bilden mit ..." für jede passende eigene Einheit daneben. */
@@ -40,7 +40,7 @@ export function formationKnoepfe(e, aktKnopf, ausfuehren, frageJaNein, ton) {
   const f = aktuellesFeld(e);
   const nachbarL = Object.values(Z.ansicht.einheiten).filter((x) => x.id !== e.id && x.volk === Z.volk && x.typ === e.typ && !x.in && !x.pfad?.length && nachbarn(f).includes(x.feld) && (e.formation || 0) + (x.formation || 0) + 1 <= max);
   const stufe = Math.min(2, (e.formation || 0) + 1);
-  const art = FORMATION.stufen[stufe][['see_nah', 'see_fern', 'u_boot', 'traeger', 'transport'].includes(d.klasse) ? 'see' : 'land'];
+  const art = FORMATION.stufen[stufe][['see_nah', 'see_fern', 'u_boot', 'traeger', 'transport'].includes(d.klasse) ? 'see' : ['jaeger', 'bomber'].includes(d.klasse) ? 'luft' : 'land'];
   if (!nachbarL.length) return [el('div.klein', { text: T.korps.keinNachbar(stufe) })];
   return nachbarL.slice(0, 3).map((x) => aktKnopf('staerke', T.korps.knopf(art) + (nachbarL.length > 1 ? ' (' + einheitTitel(x) + ')' : ''), async () => {
     if (!(await frageJaNein(T.korps.knopf(art), T.korps.frage(einheitTitel(e), einheitTitel(x)), T.korps.knopf(art)))) return;

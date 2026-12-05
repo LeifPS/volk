@@ -11,8 +11,8 @@ export const FORMATION = {
   /** Stufe 1 = Korps/Flotte, 2 = Armee/Armada. */
   stufen: [
     null,
-    { id: 'korps', land: 'Korps', see: 'Flotte', bonus: 10, option: 'korps' },
-    { id: 'armee', land: 'Armee', see: 'Armada', bonus: 17, option: 'armee' },
+    { id: 'korps', land: 'Korps', see: 'Flotte', luft: 'Staffel', bonus: 10, option: 'korps' },
+    { id: 'armee', land: 'Armee', see: 'Armada', luft: 'Geschwader', bonus: 17, option: 'armee' },
   ],
   /** Nach dem Zusammenlegen ordnet sich die Truppe kurz neu (keine Angriffe). */
   neuordnung: 10 * MIN,

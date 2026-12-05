@@ -81,6 +81,7 @@ export const bau = {
     if (art === 'einheit') {
       const bereich = this.bereich(d);
       if (bereich === 'see' && !this.istKuestenstadt(s)) return 'Schiffe können nur in Küstenstädten gebaut werden.';
+      if (bereich === 'luft' && !(this.gebaeudeSumme(s, 'luft_plaetze') > 0)) return 'Flugzeuge und Raketen brauchen ein Flugfeld oder einen Flughafen in der Stadt.';
       if (bereich === 'luft' && !this.luftPlatzFrei(s)) return 'Hier ist kein Platz für weitere Flugzeuge (Flughafen bauen).';
       if (d.faehigkeiten?.includes('missionieren')) { if (!this.hatDistrikt(s, 'heiligtum')) return 'Religiöse Einheiten brauchen ein Heiligtum in der Stadt.'; if (!this.mehrheit(s) && !this.eigeneReligion(v.id)) return 'Die Stadt braucht eine Religion (gegründet oder als Mehrheit).'; }
       if (d.faehigkeiten?.includes('gruenden') && s.bev < 2) return 'Siedler brauchen eine Stadt mit mindestens 2 Einwohnern (1 Einwohner zieht mit).';

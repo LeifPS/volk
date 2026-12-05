@@ -85,7 +85,17 @@ export const einheiten = {
 
   platzFrei(vid, d, i, ausser = null) {
     const schicht = schichtVon(d);
-    if (schicht === 'luft' || schicht === 'handel') return true;
+    if (schicht === 'handel') return true;
+    if (schicht === 'luft') {
+      // Flugzeuge: eigene Schicht, ein Flugzeug je Feld; in einer eigenen Stadt so viele wie Luftplätze, bei einem eigenen Träger so viele wie er trägt
+      const flieger = this.einheitenAuf(i).filter((u) => u.id !== ausser && !u.in && bereichVon(EINHEIT[u.typ]) === 'luft');
+      if (flieger.some((u) => u.volk !== vid)) return false;
+      const s = this.stadtAuf(i);
+      if (s && s.volk === vid) return flieger.length < 2 + this.gebaeudeSumme(s, 'luft_plaetze');
+      const tr = this.einheitenAuf(i).find((u) => u.volk === vid && EINHEIT[u.typ]?.faehigkeiten?.includes('traeger'));
+      if (tr) return flieger.length < 3 + this.befSumme(tr, 'plaetze');
+      return flieger.length === 0;
+    }
     for (const u of this.einheitenAuf(i)) {
       if (u.id === ausser) continue;
       if (u.volk !== vid) return false;
@@ -138,10 +148,10 @@ export const einheiten = {
     const bereich = bereichVon(d);
     const st = this.stadtAuf(nach);
     if (st && st.volk !== vid && !this.verbuendet(vid, st.volk)) return Infinity;
+    if (bereich === 'luft') return ebeneVon(nach) === 1 || ebeneVon(von) === 1 ? Infinity : 1; // Flugzeuge: überall gleich schnell, auch über Wasser, Gebirge und Naturwunder
     if (this.naturwunderAuf(nach)) return Infinity; // Naturwunder sind unpassierbar
-    if (ebeneVon(nach) === 1 || ebeneVon(von) === 1) return bereich === 'luft' ? Infinity : this.raumKosten(vid, d, von, nach, nurZiel);
+    if (ebeneVon(nach) === 1 || ebeneVon(von) === 1) return this.raumKosten(vid, d, von, nach, nurZiel);
     const f = this.z.felder[nach];
-    if (bereich === 'luft') return Infinity;
     if (bereich === 'see') {
       if (g.wasser) { if (g.tief && !d.faehigkeiten?.includes('tiefsee')) return Infinity; return 1; }
       if (st && (st.volk === vid || this.verbuendet(vid, st.volk))) return 1;
@@ -176,6 +186,7 @@ export const einheiten = {
       for (const u of this.einheitenAuf(nach)) {
         if (u.volk === e.volk) continue;
         if (this.verbuendet(e.volk, u.volk) && schichtVon(EINHEIT[u.typ]) !== schichtVon(d)) continue;
+        if (bereichVon(d) === 'luft' && bereichVon(EINHEIT[u.typ]) !== 'luft') continue; // Flugzeuge fliegen über Bodentruppen hinweg
         return Infinity;
       }
       return c;
@@ -210,13 +221,12 @@ export const einheiten = {
     try {
       pruefe(Number.isInteger(ziel) && ziel >= 0 && ziel < GESAMT, 'Ungültiges Ziel.');
       pruefe(ebeneVon(ziel) === ebeneVon(e.feld), 'Das Ziel liegt auf der anderen Ebene. Zum Wechseln zwischen Erde und All dient der Raumhafen.');
-      pruefe(bereichVon(d) !== 'luft', 'Flugzeuge werden verlegt (Befehl "Verlegen") oder greifen an.');
       pruefe(ziel !== e.feld || o.nachbar, 'Die Einheit steht schon dort.');
       if (!o.nachbar) {
         const bes = this.besitzer(ziel);
         pruefe(bes == null || this.ignoriertGrenzen(d) || this.darfBetreten(e.volk, bes), 'Fremdes Gebiet darfst du nur mit "Offenen Grenzen" oder im Krieg betreten.');
         pruefe(this.bewegungsKostenRoh(e.volk, d, ziel, ziel, true) < Infinity, bereichVon(d) === 'see' ? 'Schiffe können nur auf Wasser fahren (Tiefsee erst mit späteren Schiffen).' : 'Dorthin kann diese Einheit nicht (Wasser erst mit der Forschung zum Einschiffen).');
-        const fremd = this.einheitenAuf(ziel).find((u) => u.volk !== e.volk && !this.verbuendet(e.volk, u.volk));
+        const fremd = this.einheitenAuf(ziel).find((u) => u.volk !== e.volk && !this.verbuendet(e.volk, u.volk) && (bereichVon(d) !== 'luft' || bereichVon(EINHEIT[u.typ]) === 'luft'));
         pruefe(!fremd, 'Dort steht eine fremde Einheit. Zum Kämpfen nutze "Angreifen".');
       }
       const pfad = this.planeWeg(e, ziel, o);
@@ -235,7 +245,6 @@ export const einheiten = {
 
   befehl_bewegen(v, b) {
     const e = this.eigeneEinheit(v, b.einheit);
-    pruefe(!e.in || bereichVon(EINHEIT[e.typ]) !== 'luft', 'Flugzeuge werden verlegt.');
     if (e.in) this.ausladen(e);
     e.angriff = null; e.nach_arbeit = null;
     if (e.modus === 'erkunden' || e.modus === 'auto_arbeit') e.modus = 'wach';
@@ -295,9 +304,13 @@ export const einheiten = {
     let kosten = this.bewegungsKostenRoh(e.volk, d, e.feld, st.f);
     let tausch = null;
     if (kosten < Infinity) {
+      const flieger = bereichVon(d) === 'luft';
+      if (flieger && letzter && !this.platzFrei(e.volk, d, st.f, e.id)) kosten = Infinity; // kein Luftplatz frei
       for (const u of this.einheitenAuf(st.f)) {
         if (u.id === e.id) continue;
+        if (flieger && bereichVon(EINHEIT[u.typ]) !== 'luft') continue; // über Bodentruppen und Schiffe hinweg
         if (u.volk !== e.volk && !(this.verbuendet(e.volk, u.volk) && schichtVon(EINHEIT[u.typ]) !== schichtVon(d))) { kosten = Infinity; break; }
+        if (flieger) continue; // eigene Flugzeuge: Platz wurde oben geprüft
         if (letzter && u.volk === e.volk && schichtVon(d) !== 'handel' && schichtVon(EINHEIT[u.typ]) === schichtVon(d)) {
           // Platztausch mit einer stehenden eigenen Einheit, sonst davor anhalten
           if (!u.pfad?.length && this.bewegungsKostenRoh(u.volk, EINHEIT[u.typ], st.f, e.feld) < Infinity && this.platzFrei(u.volk, EINHEIT[u.typ], e.feld, e.id)) tausch = u;
@@ -438,7 +451,11 @@ export const einheiten = {
   heilrate(e) {
     if (e.pfad?.length || e.unterversorgt || e.in) return 0;
     const d = EINHEIT[e.typ];
-    if (bereichVon(d) === 'luft') { const s = this.stadtAuf(e.feld); return (s && s.volk === e.volk ? HEILUNG.stadt : HEILUNG.eigen) * WIRTSCHAFT_TEMPO; }
+    if (bereichVon(d) === 'luft') {
+      const s = this.stadtAuf(e.feld);
+      const traeger = [e.feld, ...nachbarn(e.feld)].some((n) => this.einheitenAuf(n).some((u) => u.volk === e.volk && EINHEIT[u.typ]?.faehigkeiten?.includes('traeger')));
+      if ((s && s.volk === e.volk) || traeger) return (HEILUNG.stadt + (s ? this.gebaeudeSumme(s, 'heilung') : 0)) * WIRTSCHAFT_TEMPO;
+    }
     const s = this.stadtAuf(e.feld);
     let r;
     if (s && s.volk === e.volk) r = HEILUNG.stadt + this.gebaeudeSumme(s, 'heilung');

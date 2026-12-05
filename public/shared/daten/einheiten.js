@@ -186,7 +186,25 @@ const EINHEITEN_ROH = [
  *  Antike bleibt wie sie ist; Atomzeit kostet gut das Vierfache, die neuen Zeitalter steigen nur noch flach (ihre Grundkosten sind schon hoch). Nur Gold, Rohstoffe und Bauzeit bleiben. */
 export const GOLD_FAKTOR_ZEITALTER = [1, 1.3, 1.8, 2.4, 3, 3.6, 4.2, 4.4, 4.6, 4.8, 5];
 
+/**
+ * Flugzeuge bewegen sich wie Land- und Wassereinheiten, nur viel schneller und unabhängig vom Gelände (siehe engine/einheiten.js).
+ * Tempo etwa viermal so hoch wie bei Landeinheiten, steigend mit dem Zeitalter. Jäger und Bomber greifen wie Fernkämpfer aus
+ * kurzer Entfernung an (bessere Flugzeuge weiter, Bomber ein Feld mehr). Raketen und Atomwaffen behalten ihre große Reichweite
+ * (Einmal-Waffen). Flugabwehr schießt aus 2 Feldern auf Flugzeuge (nur auf Flugzeuge).
+ */
+export const LUFT_TEMPO = (zeitalter) => 10 + Math.max(0, zeitalter - 4) * 4;
+export const LUFT_REICHWEITE = (e) => 2 + Math.floor(Math.max(0, e.zeitalter - 4) / 2) + (e.klasse === 'bomber' ? 1 : 0);
+function luftNeu(e) {
+  if (['jaeger', 'bomber', 'rakete', 'atom'].includes(e.klasse)) {
+    const r = ['jaeger', 'bomber'].includes(e.klasse) ? { reichweite: LUFT_REICHWEITE(e) } : {};
+    return { ...e, tempo: LUFT_TEMPO(e.zeitalter), ...r };
+  }
+  if (e.klasse === 'flak' && !e.fern) return { ...e, fern: e.staerke, reichweite: 2 };
+  return e;
+}
+
 export const EINHEITEN = EINHEITEN_ROH.map((e) => {
+  e = luftNeu(e);
   const gold = e.kosten.gold;
   if (!gold) return e;
   const g = gold * (GOLD_FAKTOR_ZEITALTER[e.zeitalter] ?? 1);

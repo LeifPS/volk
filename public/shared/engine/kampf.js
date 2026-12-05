@@ -162,14 +162,26 @@ export const kampf = {
     return { flanke: n * KAMPF.flanke, unterstuetzung: u * KAMPF.unterstuetzung };
   },
 
-  /** Was liegt auf einem Zielfeld? */
-  zielAuf(feld, angreiferVolk) {
+  /** Wer darf Flugzeuge angreifen? Andere Flugzeuge, Flugabwehr und Fernkämpfer (Nahkämpfer erreichen sie nicht). */
+  kannLuftTreffen(d) { return !!d && (bereichVon(d) === 'luft' || d.klasse === 'flak' || this.istFernkaempfer(d)); },
+
+  /**
+   * Was liegt auf einem Zielfeld? angreifer (optional): Flugzeuge und Flugabwehr nehmen zuerst feindliche Flugzeuge aufs Korn,
+   * Flugabwehr trifft nur Flugzeuge, Nahkämpfer erreichen Flugzeuge gar nicht.
+   */
+  zielAuf(feld, angreiferVolk, angreifer = null) {
+    const ad = angreifer ? EINHEIT[angreifer.typ] : null;
+    const fremd = this.einheitenAuf(feld).filter((u) => u.volk !== angreiferVolk);
+    const flieger = fremd.find((u) => bereichVon(EINHEIT[u.typ]) === 'luft' && !u.in);
+    if (ad && flieger && (bereichVon(ad) === 'luft' || ad.klasse === 'flak') && !['rakete', 'atom'].includes(ad.klasse)) return { einheit: flieger, volk: flieger.volk };
+    if (ad?.klasse === 'flak') return null;
     const s = this.stadtAuf(feld);
     if (s && s.volk !== angreiferVolk) return { stadt: s, volk: s.volk };
-    const fremd = this.einheitenAuf(feld).filter((u) => u.volk !== angreiferVolk);
-    const mil = fremd.find((u) => istMilitaer(EINHEIT[u.typ]) && bereichVon(EINHEIT[u.typ]) !== 'luft') || fremd.find((u) => istMilitaer(EINHEIT[u.typ]));
+    const luftOk = !ad || this.kannLuftTreffen(ad);
+    const mil = fremd.find((u) => istMilitaer(EINHEIT[u.typ]) && bereichVon(EINHEIT[u.typ]) !== 'luft') || (luftOk ? fremd.find((u) => bereichVon(EINHEIT[u.typ]) === 'luft' && !u.in) : null);
     if (mil) return { einheit: mil, volk: mil.volk };
-    if (fremd.length) return { zivil: fremd, volk: fremd[0].volk };
+    const zivil = fremd.filter((u) => bereichVon(EINHEIT[u.typ]) !== 'luft');
+    if (zivil.length && (!ad || bereichVon(ad) !== 'luft')) return { zivil, volk: zivil[0].volk };
     const lager = Object.values(this.z.lager).find((l) => l.feld === feld);
     if (lager) return { lager, volk: this.barbarenVolk()?.id };
     return null;
@@ -178,8 +190,8 @@ export const kampf = {
   /** Kampfvorschau: erwartete Schäden beider Seiten und alle Modifikatoren. Wird auch vom Client genutzt. */
   kampfVorschau(e, feld) {
     const d = EINHEIT[e.typ];
-    const ziel = this.zielAuf(feld, e.volk);
-    if (!ziel) return { ok: false, grund: 'Dort ist kein Ziel.' };
+    const ziel = this.zielAuf(feld, e.volk, e);
+    if (!ziel) return { ok: false, grund: d.klasse === 'flak' ? 'Flugabwehr schießt nur auf Flugzeuge.' : 'Dort ist kein Ziel.' };
     const hind = this.eingeschifft(e) ? 'Eingeschiffte Einheiten können nicht angreifen. Setze erst an Land über.' : ziel.volk != null ? this.kampfHindernis(e.volk, ziel.volk) : null;
     const dist = abstand(e.feld, feld);
     const fern = this.istFernkaempfer(d) && dist <= this.reichweite(e) && dist >= 1;
@@ -204,9 +216,9 @@ export const kampf = {
       if (art === 'fern' || art === 'luft') anVert = Math.round(anVert * (d.faehigkeiten?.includes('belagerung') ? KAMPF.belagerungGegenStadtFaktor : KAMPF.fernGegenStadtFaktor));
       else if (d.faehigkeiten?.includes('belagerung')) anVert = Math.round(anVert * KAMPF.belagerungGegenStadtFaktor);
     } else if (art !== 'nah') {
-      // Wie in Civ 6: Wer aus der Ferne angreift, nimmt keinen Schaden. Nur Flugzeuge können von Flak/Jägern getroffen werden.
+      // Wer aus der Ferne oder aus der Luft angreift, nimmt keinen Schaden. Nur im Luftkampf (Flugzeug gegen Flugzeug) schießen beide.
       const zd = EINHEIT[ziel.einheit.typ];
-      if (art === 'luft' && (zd.klasse === 'flak' || zd.boni?.some((b) => b.gegen === 'luft'))) anAngr = erwarteterSchaden(D.wert, A.wert);
+      if (art === 'luft' && bereichVon(zd) === 'luft') anAngr = erwarteterSchaden(D.wert, A.wert);
     }
     const zielHp = ziel.stadt ? this.stadtHp(ziel.stadt) : this.aktuelleHp(ziel.einheit);
     const eigenHp = this.aktuelleHp(e);
@@ -223,12 +235,12 @@ export const kampf = {
     const e = this.eigeneEinheit(v, b.einheit);
     const d = EINHEIT[e.typ];
     const feld = b.ziel | 0;
-    pruefe(istMilitaer(d), 'Diese Einheit kann nicht kämpfen.');
-    pruefe(bereichVon(d) !== 'luft', 'Flugzeuge greifen mit "Luftangriff" an.');
+    pruefe(istMilitaer(d) || bereichVon(d) === 'luft', 'Diese Einheit kann nicht kämpfen.');
+    pruefe(!['rakete', 'atom'].includes(d.klasse), 'Raketen werden mit "Luftangriff" abgefeuert.');
     this.pruefeNichtEingeschifft(e, 'angreifen');
     pruefe(!e.in, 'Die Einheit muss zuerst ausgeladen werden.');
-    const ziel = this.zielAuf(feld, e.volk);
-    pruefe(ziel, 'Dort gibt es nichts anzugreifen.');
+    const ziel = this.zielAuf(feld, e.volk, e);
+    pruefe(ziel, d.klasse === 'flak' ? 'Flugabwehr schießt nur auf Flugzeuge.' : 'Dort gibt es nichts anzugreifen.');
     const h = ziel.volk != null ? this.kampfHindernis(v.id, ziel.volk) : null;
     pruefe(!h, h);
     pruefe(!(e.abkling_bis > this.t), `Die Einheit muss sich noch erholen (bereit in ${Math.ceil((e.abkling_bis - this.t) / MIN)} min).`);
@@ -254,7 +266,7 @@ export const kampf = {
 
   angriffNachMarsch(e, feld) {
     const d = EINHEIT[e.typ];
-    const ziel = this.zielAuf(feld, e.volk);
+    const ziel = this.zielAuf(feld, e.volk, e);
     if (!ziel) { this.meldung(e.volk, `${d.name}: Das Angriffsziel ist nicht mehr da.`, { feld: e.feld }); return; }
     const h = ziel.volk != null ? this.kampfHindernis(e.volk, ziel.volk) : null;
     if (h) { this.meldung(e.volk, `${d.name}: Angriff nicht möglich: ${h}`, { feld: e.feld }); return; }
@@ -269,7 +281,7 @@ export const kampf = {
   /** Führt den Angriff sofort aus (Prüfungen müssen vorher erfolgt sein). */
   angriffAusfuehren(e, feld) {
     const d = EINHEIT[e.typ];
-    const ziel = this.zielAuf(feld, e.volk);
+    const ziel = this.zielAuf(feld, e.volk, e);
     pruefe(ziel, 'Dort gibt es nichts anzugreifen.');
     this.pruefeNichtEingeschifft(e, 'angreifen');
     this.hpAbrechnen(e);
@@ -290,7 +302,7 @@ export const kampf = {
     pruefe(vs.ok, vs.grund || 'Angriff nicht möglich.');
     const z1 = this.zufall(), z2 = this.zufall();
     let anVert = schaden(vs.angreifer.wert, vs.verteidiger.wert, z1);
-    let anAngr = vs.schadenAnAngreifer > 0 ? Math.round(schaden(vs.verteidiger.wert, vs.angreifer.wert, z2) * (vs.art === 'nah' ? 1 : 0.5)) : 0;
+    let anAngr = vs.schadenAnAngreifer > 0 ? Math.round(schaden(vs.verteidiger.wert, vs.angreifer.wert, z2) * (vs.art === 'nah' || vs.art === 'luft' ? 1 : 0.5)) : 0;
     if (vs.stadt) {
       if (vs.art !== 'nah') anVert = Math.round(anVert * (d.faehigkeiten?.includes('belagerung') ? KAMPF.belagerungGegenStadtFaktor : KAMPF.fernGegenStadtFaktor));
       else if (d.faehigkeiten?.includes('belagerung')) anVert = Math.round(anVert * KAMPF.belagerungGegenStadtFaktor);
@@ -569,6 +581,7 @@ export const kampf = {
     const e = this.eigeneEinheit(v, b.einheit);
     const d = EINHEIT[e.typ];
     pruefe(bereichVon(d) === 'luft' && d.klasse !== 'atom', 'Das ist keine Lufteinheit.');
+    if (d.klasse !== 'rakete') return this.befehl_angreifen(v, b);   // Jäger und Bomber greifen wie Fernkämpfer an
     pruefe(!e.einsatz, 'Das Flugzeug ist noch im Einsatz.');
     pruefe(!(e.abkling_bis > this.t), `Das Flugzeug muss erst gewartet werden (bereit in ${Math.ceil((e.abkling_bis - this.t) / MIN)} min).`);
     const feld = b.ziel | 0;
@@ -578,28 +591,13 @@ export const kampf = {
     pruefe(ziel && (ziel.einheit || ziel.stadt), 'Dort gibt es kein Ziel.');
     const h = this.kampfHindernis(v.id, ziel.volk);
     pruefe(!h, h);
-    // Abfangen durch feindliche Jäger
-    for (const j of this.alleEinheiten()) {
-      if (j.volk !== ziel.volk || !EINHEIT[j.typ]?.faehigkeiten?.includes('abfangen') || j.einsatz) continue;
-      if (abstand(j.feld, feld) > this.reichweite(j)) continue;
-      const A = this.einheitStaerke(j, 'angriff', 'luft', { einheit: e });
-      const D = this.einheitStaerke(e, 'verteidigung', 'luft', { einheit: j });
-      const dmg = schaden(A.wert, D.wert, this.zufall());
-      this.hpAbrechnen(e);
-      e.hp = Math.max(0, e.hp - dmg);
-      this.meldung(v.id, `${d.name} wurde von ${EINHEIT[j.typ].name} abgefangen (${dmg} Schaden).`, { art: 'kampf', feld });
-      this.meldung(j.volk, `${EINHEIT[j.typ].name} hat einen Angreifer abgefangen.`, { art: 'kampf', feld });
-      if (e.hp <= 0) { this.einheitEntfernen(e.id); return { abgefangen: true }; }
-      break;
-    }
-    const erg = this.angriffAusfuehren(e, feld);
-    const x = this.z.einheiten[e.id];
-    if (x) { x.einsatz = { ziel: feld, zurueck_um: this.t + 5 * MIN }; this.markiere('e' + x.id); }
-    return erg;
+    // Kein automatisches Abfangen mehr: Flugzeuge kämpfen nur auf Befehl.
+    return this.angriffAusfuehren(e, feld);
   },
   einsatzZurueck(eid) { const e = this.z.einheiten[eid]; if (e) { e.einsatz = null; this.markiere('e' + eid); } },
 
   befehl_verlegen(v, b) {
+    pruefe(false, 'Flugzeuge fliegen jetzt selbst: einfach bewegen. Auf Träger und in Städte landen sie, indem sie dorthin fliegen.');
     const e = this.eigeneEinheit(v, b.einheit);
     const d = EINHEIT[e.typ];
     pruefe(bereichVon(d) === 'luft', 'Nur Flugzeuge und Raketen werden verlegt.');
