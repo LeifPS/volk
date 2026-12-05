@@ -149,3 +149,7 @@ h1 { font-size: 24px; } h2 { font-size: 18px; color: var(--akzent); } h3 { font-
   #forschungsanzeige { top: calc(104px + var(--sicher-oben)); }
   #kulturanzeige { top: calc(160px + var(--sicher-oben)); }
 }
+
+/* Bauliste: Einheiten je Aufrüst-Kette, ältere aufklappbar */
+.st-ketten-pfeil { margin-left: auto; min-width: 40px; }
+.st-aelter { margin-left: 18px; opacity: 0.85; border-left: 3px solid #3a3d4a; }

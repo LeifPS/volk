@@ -3,7 +3,7 @@ import { karte } from '../karte.js';
 import { abstand, nachbarn, umkreis } from '../hex.js';
 import { GELAENDE } from '../daten/gelaende.js';
 import { EINHEIT, BEFOERDERUNG, VERBESSERUNG, GEB, FREIGESCHALTET_DURCH, baumVon } from '../daten/index.js';
-import { KAMPF, schaden, erwarteterSchaden, verwundungsMalus, stadtGrundStaerke, STADT_GRUND_HP, HEILUNG, WIRTSCHAFT_TEMPO, abklingFaktor, EP, kampfEp, STD, MIN, epFuerBefoerderung } from '../regeln.js';
+import { KAMPF, schaden, erwarteterSchaden, verwundungsMalus, stadtGrundStaerke, STADT_GRUND_HP, HEILUNG, WIRTSCHAFT_TEMPO, abklingFaktor, EP, kampfEp, STD, MIN, epFuerBefoerderung, MAX_STAEDTE } from '../regeln.js';
 import { pruefe, SpielFehler } from './spiel.js';
 import { bereichVon, schichtVon, istMilitaer } from './einheiten.js';
 
@@ -479,6 +479,7 @@ export const kampf = {
     const a = this.z.voelker[angreiferVolk], o = this.z.voelker[s.volk];
     if (!a || a.art === 'barbar' || a.art === 'tiere') return false;
     if (a.art === 'ki' && o.art === 'spieler') return false;
+    if (a.art === 'spieler' && this.staedteVon(angreiferVolk).length >= MAX_STAEDTE) return false; // Stadtlimit: höchstens bis auf 1 LP schießen
     return true;
   },
 

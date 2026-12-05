@@ -373,7 +373,7 @@ function pixelLinie(x0, y0, x1, y1, p, dicke, strich) {
   const h = Math.floor(dicke / 2) * p;
   let lx = null, ly = null;
   for (let k = 0; k <= n; k++) {
-    if (strich && Math.floor(k / strich) % 2 === 1) continue;
+    if (strich && k % (strich * 3) >= strich) continue; // Strich, dann doppelt so lange Lücke
     const x = Math.round((x0 + (x1 - x0) * k / n) / p) * p, y = Math.round((y0 + (y1 - y0) * k / n) / p) * p;
     if (x === lx && y === ly) continue;
     lx = x; ly = y;

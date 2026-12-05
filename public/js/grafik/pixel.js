@@ -27,17 +27,23 @@ export function spielerToene(farbe) {
 }
 
 export class Pinsel {
+  /**
+   * w, h: logische Größe (Zeichenkoordinaten). Mit Pinsel.rand > 0 (gesetzt beim Erzeugen von Einheiten-Sprites) bekommt das
+   * Blatt links und rechts einen unsichtbaren Rand: Was knapp über den Rand gezeichnet wird (Kanonenrohr, Ruder), bleibt erhalten.
+   * Intern: Rohbreite W = w + 2·ox, alle Pixel liegen um ox versetzt.
+   */
   constructor(w, h) {
-    this.w = w; this.h = h;
-    this.feld = new Array(w * h).fill(null); // null | '#rrggbb' | 'S' | 'S-' | 'S+' | 'S--'
+    this.ox = Pinsel.rand || 0;
+    this.w = w; this.h = h; this.W = w + 2 * this.ox;
+    this.feld = new Array(this.W * h).fill(null); // null | '#rrggbb' | 'S' | 'S-' | 'S+' | 'S--'
   }
   px(x, y, c) {
-    x = Math.round(x); y = Math.round(y);
-    if (x < 0 || y < 0 || x >= this.w || y >= this.h || !c) return this;
-    this.feld[y * this.w + x] = c === 'leer' ? null : c;
+    x = Math.round(x) + this.ox; y = Math.round(y);
+    if (x < 0 || y < 0 || x >= this.W || y >= this.h || !c) return this;
+    this.feld[y * this.W + x] = c === 'leer' ? null : c;
     return this;
   }
-  hole(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? null : this.feld[y * this.w + x]; }
+  hole(x, y) { x = Math.round(x) + this.ox; return x < 0 || y < 0 || x >= this.W || y >= this.h ? null : this.feld[y * this.W + x]; }
   rect(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.px(x + i, y + j, c); return this; }
   rahmen(x, y, w, h, c) { this.rect(x, y, w, 1, c); this.rect(x, y + h - 1, w, 1, c); this.rect(x, y, 1, h, c); this.rect(x + w - 1, y, 1, h, c); return this; }
   linie(x0, y0, x1, y1, c) {
@@ -86,51 +92,63 @@ export class Pinsel {
   /** Spiegelt den Inhalt waagerecht. */
   spiegeln() {
     const f = this.feld.slice();
-    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) this.feld[y * this.w + x] = f[y * this.w + (this.w - 1 - x)];
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.W; x++) this.feld[y * this.W + x] = f[y * this.W + (this.W - 1 - x)];
     return this;
   }
   /** Verschiebt den Inhalt. */
   schiebe(dx, dy) {
     const f = this.feld.slice(); this.feld.fill(null);
-    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) { const c = f[y * this.w + x]; if (c) this.px(x + dx, y + dy, c); }
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.W; x++) { const c = f[y * this.W + x]; if (c) this.px(x - this.ox + dx, y + dy, c); }
     return this;
   }
   /** Einfache Licht-Schattierung: Pixel ohne Nachbarn oben-links werden etwas heller, unten-rechts etwas dunkler. */
   schattieren(staerke = 0.18) {
     const f = this.feld.slice();
-    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
-      const c = f[y * this.w + x]; if (!c || c[0] !== '#') continue;
-      const oben = y > 0 ? f[(y - 1) * this.w + x] : null, links = x > 0 ? f[y * this.w + x - 1] : null;
-      const unten = y < this.h - 1 ? f[(y + 1) * this.w + x] : null, rechts = x < this.w - 1 ? f[y * this.w + x + 1] : null;
-      if (!oben || !links) this.feld[y * this.w + x] = hell(c, staerke);
-      else if (!unten || !rechts) this.feld[y * this.w + x] = dunkel(c, staerke);
+    const W = this.W;
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < W; x++) {
+      const c = f[y * W + x]; if (!c || c[0] !== '#') continue;
+      const oben = y > 0 ? f[(y - 1) * W + x] : null, links = x > 0 ? f[y * W + x - 1] : null;
+      const unten = y < this.h - 1 ? f[(y + 1) * W + x] : null, rechts = x < W - 1 ? f[y * W + x + 1] : null;
+      if (!oben || !links) this.feld[y * W + x] = hell(c, staerke);
+      else if (!unten || !rechts) this.feld[y * W + x] = dunkel(c, staerke);
     }
     return this;
   }
   /** Umriss um alle deckenden Pixel (4er-Nachbarschaft). */
   umriss(c = UMRISS) {
     const f = this.feld.slice();
-    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
-      if (f[y * this.w + x]) continue;
-      const n = (xx, yy) => xx >= 0 && yy >= 0 && xx < this.w && yy < this.h && f[yy * this.w + xx];
-      if (n(x + 1, y) || n(x - 1, y) || n(x, y + 1) || n(x, y - 1)) this.feld[y * this.w + x] = c;
+    const W = this.W;
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < W; x++) {
+      if (f[y * W + x]) continue;
+      const n = (xx, yy) => xx >= 0 && yy >= 0 && xx < W && yy < this.h && f[yy * W + xx];
+      if (n(x + 1, y) || n(x - 1, y) || n(x, y + 1) || n(x, y - 1)) this.feld[y * W + x] = c;
     }
     return this;
+  }
+  /** Wie viele Randspalten (je Seite) wirklich benutzt werden (0, wenn nichts über den logischen Rand ragt). */
+  genutzterRand() {
+    let r = 0;
+    for (let y = 0; y < this.h; y++) for (let k = 0; k < this.ox; k++) {
+      if (this.feld[y * this.W + k] || this.feld[y * this.W + this.W - 1 - k]) r = Math.max(r, this.ox - k);
+    }
+    return r;
   }
   /** Anzahl deckender Pixel (für Tests). */
   deckend() { return this.feld.filter(Boolean).length; }
   /** Rendert in ein Canvas (Browser) mit gegebener Spielerfarbe. */
   alsCanvas(spielerFarbe = '#c0392b') {
     const toene = spielerToene(spielerFarbe);
-    const cv = typeof OffscreenCanvas !== 'undefined' && !globalThis.document ? new OffscreenCanvas(this.w, this.h) : document.createElement('canvas');
-    cv.width = this.w; cv.height = this.h;
+    const r = this.genutzterRand(), x0 = this.ox - r, B = this.w + 2 * r;
+    const cv = typeof OffscreenCanvas !== 'undefined' && !globalThis.document ? new OffscreenCanvas(B, this.h) : document.createElement('canvas');
+    cv.width = B; cv.height = this.h;
     const ctx = cv.getContext('2d');
-    const img = ctx.createImageData(this.w, this.h);
+    const img = ctx.createImageData(B, this.h);
     const cache = {};
-    for (let i = 0; i < this.feld.length; i++) {
-      let c = this.feld[i]; if (!c) continue;
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < B; x++) {
+      let c = this.feld[y * this.W + x0 + x]; if (!c) continue;
       if (SPIELER[c]) c = toene[SPIELER[c]];
       const rgb = cache[c] || (cache[c] = hexZuRgb(c));
+      const i = y * B + x;
       img.data[i * 4] = rgb[0]; img.data[i * 4 + 1] = rgb[1]; img.data[i * 4 + 2] = rgb[2]; img.data[i * 4 + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);

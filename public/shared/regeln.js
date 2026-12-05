@@ -38,6 +38,8 @@ export const NAHRUNG_PRO_EINWOHNER = 2;
 export const START_LAGER = { gold: 150, holz: 120, stein: 60 };
 export const LAGER_BASIS_BAU = 400;       // Kapazität je Baustoff
 export const LAGER_BASIS_STRATEGISCH = 12; // Kapazität je strategischem Rohstoff
+/** Höchstens so viele Städte je Spieler (gründen und erobern). */
+export const MAX_STAEDTE = 50;
 export const STADT_MINDESTABSTAND = 4;     // Felder Abstand (also mind. 3 Felder dazwischen)
 export const STADT_RADIUS_ARBEIT = 3;
 export const STADT_RADIUS_GRENZE_MAX = 5;

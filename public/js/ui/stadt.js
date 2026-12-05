@@ -445,9 +445,45 @@ function listeZeichnen(s) {
     teile.push(el('div.st-gruppe', el('h3', { text: S().gruppe[art] + ' (' + g.length + ')' })));
     if (art === 'wunder') teile.push(el('div.st-hinweis', symbol('ui', 'wunder', { px: 20 }), el('span.klein', { text: S().wunderHinweis })));
     if (!g.length) teile.push(el('div.klein', { style: { marginBottom: '10px' }, text: S().nichtsBaubar[art] }));
-    else teile.push(el('div.st-liste', g.map((x) => eintragEl(x, s))));
+    else teile.push(el('div.st-liste', art === 'einheit' ? einheitenNachKette(g, s) : g.map((x) => eintragEl(x, s))));
   }
   z.listeEl.replaceChildren(...teile);
+}
+
+/** Wurzel der Aufrüst-Kette einer Einheit (Krieger -> Schwertkämpfer -> ... haben dieselbe Wurzel). */
+let kettenWurzel = null, kettenTiefe = null;
+function ketteVon(id) {
+  if (!kettenWurzel) {
+    // Aufrüst-Bäume zusammenfassen (auch wenn zwei Einheiten in dieselbe aufrüsten), Tiefe = längster Weg von einer Wurzel
+    const eltern = {}; for (const d of Object.values(EINHEIT)) eltern[d.id] = d.id;
+    const finde = (x) => { while (eltern[x] !== x) x = eltern[x] = eltern[eltern[x]]; return x; };
+    for (const d of Object.values(EINHEIT)) if (d.upgrade && EINHEIT[d.upgrade]) eltern[finde(d.id)] = finde(d.upgrade);
+    kettenWurzel = {}; kettenTiefe = {};
+    const vor = {}; for (const d of Object.values(EINHEIT)) if (d.upgrade) (vor[d.upgrade] ||= []).push(d.id);
+    const tiefe = (x, n = 0) => (n > 30 || !vor[x] ? 0 : 1 + Math.max(...vor[x].map((y) => tiefe(y, n + 1))));
+    for (const d of Object.values(EINHEIT)) { kettenWurzel[d.id] = finde(d.id); kettenTiefe[d.id] = tiefe(d.id); }
+  }
+  return kettenWurzel[id] || id;
+}
+/** Einheiten: je Aufrüst-Kette nur die neueste, ein Pfeil daneben klappt die älteren auf. */
+function einheitenNachKette(g, s) {
+  const z = offen; z.ketteOffen ||= {};
+  const gruppen = new Map();
+  for (const x of g) { const k = ketteVon(x.id); if (!gruppen.has(k)) gruppen.set(k, []); gruppen.get(k).push(x); }
+  const aus = [];
+  for (const [k, l] of gruppen) {
+    const tiefe = (x) => kettenTiefe[x.id] || 0;
+    const sortiert = l.slice().sort((a, b) => (!!a.grund - !!b.grund) || tiefe(b) - tiefe(a));
+    const [neueste, ...aeltere] = sortiert;
+    const kopf = eintragEl(neueste, s);
+    if (aeltere.length) {
+      const auf = !!z.ketteOffen[k];
+      kopf.append(el('button.knopf.klein.st-ketten-pfeil', { tip: auf ? S().aeltereZu : S().aeltereAuf(aeltere.length), onclick: (ev) => { ev.stopPropagation(); z.ketteOffen[k] = !auf; listeZeichnen(s); } }, el('span', { text: (auf ? '▾ ' : '▸ ') + aeltere.length })));
+      aus.push(kopf);
+      if (auf) for (const x of aeltere) { const e = eintragEl(x, s); e.classList.add('st-aelter'); aus.push(e); }
+    } else aus.push(kopf);
+  }
+  return aus;
 }
 
 function kurzInfo(x) {

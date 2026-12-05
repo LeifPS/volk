@@ -32,7 +32,7 @@ function lage(p, fn, o = {}) {
   if (o.schatten !== 0) t.schattieren(o.schatten ?? 0.18);
   if (o.rand) t.umriss(o.rand === true ? UMRISS : o.rand);
   const dx = o.dx || 0, dy = o.dy || 0;
-  for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) { const c = t.feld[y * t.w + x]; if (c) p.px(x + dx, y + dy, c); }
+  for (let y = 0; y < t.h; y++) for (let x = 0; x < t.W; x++) { const c = t.feld[y * t.W + x]; if (c) p.px(x - t.ox + dx, y + dy, c); }
 }
 /** Linie mit Dicke (zusätzliche Linien nach unten bzw. rechts versetzt). */
 function strich(p, x0, y0, x1, y1, c, d = 2, senk = false) {

@@ -29,3 +29,14 @@ test('Ingenieur baut Verbesserungen doppelt so schnell wie ein Arbeiter', () => 
   const a = s.verbesserungDauer(v, 'farm', { typ: 'arbeiter' }), i = s.verbesserungDauer(v, 'farm', { typ: 'ingenieur' });
   assert.ok(Math.abs(a / i - 2) < 0.01, `Arbeiter ${a} ms, Ingenieur ${i} ms`);
 });
+
+test('Höchstens 50 Städte je Spieler: keine Gründung, keine Eroberung mehr', () => {
+  const s = neueWelt({ kiVoelker: false });
+  const { v } = spielerMitStadt(s);
+  const sied = s.einheitErzeugen(v.id, 'siedler', s.staedteVon(v.id)[0].feld);
+  const echt = s.staedteVon.bind(s);
+  s.staedteVon = (vid) => (vid === v.id ? Array.from({ length: 50 }, () => echt(vid)[0]) : echt(vid));
+  const r = s.befehl(v.id, { art: 'stadt_gruenden', einheit: sied.id });
+  assert.equal(r.ok, false); assert.match(r.fehler, /50 Städte/);
+  assert.equal(s.darfErobern(v.id, { volk: v.id }), false);
+});

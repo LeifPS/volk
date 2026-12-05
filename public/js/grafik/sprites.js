@@ -25,10 +25,14 @@ export function alleSprites() { return [...REGISTER.keys()].map((k) => { const i
 export function pinselFuer(kategorie, id, o = {}) {
   const def = REGISTER.get(kategorie + ':' + id);
   if (!def) return null;
-  const p = new Pinsel(def.w, def.h);
-  def.zeichne(p, { zeitalter: o.zeitalter ?? 0, variante: o.variante ?? 0, groesse: o.groesse ?? 1, ...o });
-  if (def.umriss) p.umriss(typeof def.umriss === 'string' ? def.umriss : undefined);
-  return p;
+  // Einheiten bekommen einen unsichtbaren Rand, damit überstehende Rohre, Ruder usw. nicht abgeschnitten werden
+  Pinsel.rand = kategorie === 'einheit' ? 6 : 0;
+  try {
+    const p = new Pinsel(def.w, def.h);
+    def.zeichne(p, { zeitalter: o.zeitalter ?? 0, variante: o.variante ?? 0, groesse: o.groesse ?? 1, ...o });
+    if (def.umriss) p.umriss(typeof def.umriss === 'string' ? def.umriss : undefined);
+    return p;
+  } finally { Pinsel.rand = 0; }
 }
 
 /** Fertiges Canvas (gecacht) für Kategorie/ID mit Spielerfarbe, Zeitalter und Variante. */

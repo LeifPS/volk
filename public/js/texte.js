@@ -361,7 +361,7 @@ T.lexikon = {
       'Verbesserungen auf den Feldern (Farmen, Minen, Straßen …) baut ein [[einheit:arbeiter|Arbeiter]] – nur innerhalb deiner Grenzen. Siehe [[kat:verbesserung|Verbesserungen]].',
     ] },
     { id: 'distrikte', titel: 'Distrikte', sym: 'stern_voll', absaetze: () => [
-      'Spezialgebäude stehen nicht in der Stadtmitte, sondern in **Distrikten**: eigenen Gebäudegruppen auf Feldern deines Stadtgebiets. Bibliothek und Universität stehen im **Campus**, Markt und Bank im **Handelsplatz**, Werkstatt und Fabrik in der **Industriezone**, Kaserne und Stall im **Militärlager**, Tempel im **Heiligtum**, Theater und Museum am **Theaterplatz**, Werft und Hafen im **Hafen** (auf einem Küstenfeld), Bäder und Gärten im **Stadtviertel**.',
+      'Spezialgebäude stehen nicht in der Stadtmitte, sondern in **Distrikten**: eigenen Gebäudegruppen auf Feldern deines Stadtgebiets. Bibliothek und Universität stehen im **Campus**, Markt und Bank im **Handelsplatz**, Werkstatt und Fabrik in der **Industriezone**, Kaserne und Stall im **Militärlager**, Theater und Museum am **Theaterplatz**, Werft und Hafen im **Hafen** (auf einem Küstenfeld), Bäder und Gärten im **Stadtviertel**.',
       'Beim Bau wählst du das Feld auf der Karte. Jeder Distrikt bringt Ertrag aus seiner **Nachbarschaft**: der Campus mag Berge und Naturwunder, der Handelsplatz Flüsse, die Industriezone Minen. Jedes mögliche Feld zeigt beim Bauen seinen Bonus (+x). Benachbarte Distrikte helfen sich gegenseitig.',
       'Je mehr Gebäude der Distrikt hat, desto höher seine **Stufe** (bis 3 Sterne): ab Stufe 2 zählt die Nachbarschaft 1,5-fach, ab Stufe 3 doppelt. Eine Stadt hat Platz für 1 Distrikt und je 4 Einwohner einen weiteren.',
       'Jeder Distrikt hat zwei **Ausrichtungen** (z. B. Forschungsstätte oder Lehrstätte). Umstellen dauert ein paar Stunden. Feinde können Distrikte **plündern**: dann ruhen sie eine Weile, oder du reparierst sie sofort gegen Gold.',
@@ -376,13 +376,13 @@ T.lexikon = {
     { id: 'bewegung', titel: 'Bewegung', sym: 'bewegen', absaetze: (R) => [
       'Wähle eine Einheit aus und gib per **Rechtsklick** (Tablet: **lange drücken**) ein Ziel an. Die Einheit läuft los, und du siehst sofort die **Ankunftszeit**.',
       `Ein Schritt auf flachem Land dauert für eine normale Einheit (Tempo 2) etwa ${Math.round(R.schrittDauer(1, 2) / 60000)} Minuten. Wald, Hügel, Sumpf und Gebirge kosten mehr, Straßen viel weniger. Schnelle Einheiten (Reiter, später Fahrzeuge) haben mehr Tempo.`,
-      'Auf einem Feld darf **eine Militäreinheit und eine zivile Einheit** stehen. **Händler** (Karawanen, Handelsschiffe) zählen nicht mit: Sie blockieren nie ein Feld. Fremdes Gebiet darfst du nur mit **Offenen Grenzen** oder im Krieg betreten. Aufs Wasser kommen Landeinheiten erst nach der passenden Forschung (Einschiffen).',
+      'Auf einem Feld darf **eine Militäreinheit, eine zivile Einheit und ein Flugzeug** stehen. **Händler** (Karawanen, Handelsschiffe) zählen nicht mit: Sie blockieren nie ein Feld. Fremdes Gebiet darfst du nur mit **Offenen Grenzen** oder im Krieg betreten. Aufs Wasser kommen Landeinheiten nach der Forschung [[forschung:seehandel|Seehandel]] (Einschiffen, im Ruderboot fast wehrlos) oder sicher an Bord eines **Transportschiffs** (siehe [[regel:transport]]).',
       'Komfort: Jede Landeinheit und jedes Schiff kann **automatisch erkunden** (am besten der [[einheit:spaeher|Späher]]), Arbeiter **automatisch arbeiten**. Einheiten können **schlafen** oder sich **befestigen** – dann überspringt sie der Knopf „Nächste Aktion“.',
     ] },
     { id: 'kampf', titel: 'Kampf', sym: 'angriff', absaetze: () => [
       'Kämpfe passieren **nur auf deinen Befehl**. Treffen sich Einheiten, geschieht von allein nichts (Ausnahme: [[regel:raubtiere|Raubtiere]] und [[regel:barbaren|Barbaren]]).',
       'Zum Angreifen wählst du deine Einheit und klickst mit **Rechtsklick** (Tablet: lange drücken) auf den Gegner. Dann erscheint die **Kampfvorschau**: Sie zeigt die Stärke beider Seiten, alle Vor- und Nachteile und den **erwarteten Schaden**. Erst wenn du „Angreifen!“ drückst, wird gekämpft.',
-      '**Nahkampf:** Beide Seiten verlieren Lebenspunkte. **Fernkampf:** Nur das Ziel verliert Lebenspunkte. Wer 0 Lebenspunkte hat, ist besiegt. Zivile Einheiten werden kampflos gefangen genommen.',
+      '**Nahkampf:** Beide Seiten verlieren Lebenspunkte. **Fernkampf:** Nur das Ziel verliert Lebenspunkte. **Luftangriff:** wie Fernkampf, nur im Luftkampf (Flugzeug gegen Flugzeug) schießen beide (siehe [[regel:luft]]). Wer 0 Lebenspunkte hat, ist besiegt. Zivile Einheiten werden kampflos gefangen genommen.',
       'Nach einem Angriff braucht jede Einheit eine **Pause** (Abklingzeit), bevor sie wieder angreifen kann. Ein Rückzug ist jederzeit möglich. Wie die Stärke zustande kommt, steht unter [[regel:modifikatoren]].',
     ] },
     { id: 'modifikatoren', titel: 'Modifikatoren und Schadensformel', sym: 'staerke', absaetze: (R) => [
@@ -395,7 +395,7 @@ T.lexikon = {
       `Städte sind **sehr stark**: Sie haben ${R.STADT_GRUND_HP} Lebenspunkte und eine eigene Stärke, die mit Zeitalter und Größe wächst. Mauern, Türme, eine Garnison (Einheit in der Stadt) und ein Hügel machen sie noch stärker.`,
       `Eine Stadt **schießt** auf Feinde in ${R.KAMPF.stadtReichweite} Feldern Umkreis und **regeneriert** ${R.HEILUNG.stadtRegeneration * R.WIRTSCHAFT_TEMPO} Lebenspunkte pro Stunde. Fernkämpfer machen gegen Städte nur halben Schaden, Belagerungswaffen dagegen deutlich mehr.`,
       `Fallen die Lebenspunkte auf 0, kann eine **Nahkampfeinheit** einziehen. Die Stadt gehört dann dem Eroberer, ist aber **zerstört**: Sie verliert viele Einwohner und Gebäude und ist ${Math.round(R.KAMPF.zerstoertDauer / R.STD)} Stunden unproduktiv.`,
-      'KI-Völker erobern niemals Städte von Spielern.',
+      `Ein Volk kann höchstens **${R.MAX_STAEDTE} Städte** haben. Wer so viele hat, kann keine weitere gründen und eine feindliche Stadt nur noch bis auf 1 Lebenspunkt beschießen, aber nicht einnehmen.`,
     ] },
     { id: 'heilung', titel: 'Heilung', sym: 'hp', absaetze: (R) => [
       `Verwundete Einheiten heilen von selbst: in einer eigenen Stadt ${R.HEILUNG.stadt * R.WIRTSCHAFT_TEMPO} LP pro Stunde, im eigenen Gebiet ${R.HEILUNG.eigen * R.WIRTSCHAFT_TEMPO} LP, im Gebiet eines Verbündeten ${R.HEILUNG.freund * R.WIRTSCHAFT_TEMPO} LP. In fremdem Gebiet heilen sie nicht.`,
@@ -429,7 +429,7 @@ T.lexikon = {
     ] },
     { id: 'kultur', titel: 'Kultur und Grenzen', sym: 'kultur', absaetze: (R) => [
       `Eine neue Stadt besitzt die Felder direkt um sie herum. Mit **Kultur** wachsen die Grenzen Feld für Feld weiter, bis zu ${R.STADT_RADIUS_GRENZE_MAX} Felder weit. Jedes neue Feld kostet etwas mehr Kultur.`,
-      'Nur innerhalb deiner Grenzen dürfen Arbeiter bauen und Einwohner Felder bewirtschaften. Kultur kommt aus Schreinen, Tempeln, Theatern, Wundern und manchen Rohstoffen.',
+      'Nur innerhalb deiner Grenzen dürfen Arbeiter bauen und Einwohner Felder bewirtschaften. Kultur kommt aus Theatern, Wundern, Distrikten, Forschungs-Boni und manchen Rohstoffen.', 'Grenzen siehst du als Linie in Volksfarbe. Hast du mit einem Volk **offene Grenzen**, ist seine Grenze **gestrichelt**.',
     ] },
     { id: 'lager', titel: 'Reichslager und Rohstoffe', sym: 'lager', absaetze: (R) => [
       'Baustoffe (Holz, Stein, Marmor, Lehm, Salz) und strategische Rohstoffe (Kupfer, Eisen, Pferde, Öl …) landen im gemeinsamen **Reichslager**. Oben in der Leiste siehst du den Bestand und wie viel pro Stunde dazukommt.',
@@ -446,7 +446,7 @@ T.lexikon = {
       'Im Diplomatie-Fenster (F3) siehst du alle Völker, die du kennst. Die meisten Möglichkeiten schaltest du erst durch Forschung frei:',
       `• **Frieden** gibt es nur, wenn beide zustimmen. Gab es ${Math.round(R.SCHUTZ.friedensvorschlagNach / R.STD)} Stunden lang keinen Kampf, schlägt das Spiel beiden Seiten Frieden vor. • **Offene Grenzen:** Einheiten dürfen das Gebiet des anderen betreten. • **Bündnis:** Ihr teilt eure Sicht. • **Forschungsabkommen:** ${Math.round(R.FORSCHUNGSABKOMMEN.dauer / R.STD)} Stunden lang +${R.FORSCHUNGSABKOMMEN.bonus} % Wissenschaft für beide. • **Tribut:** Schwächere zahlen dir Gold.`,
       `**Krieg** erklären kannst du einem Spieler nur, wenn er gerade online ist. Danach sind Kämpfe sofort möglich. Deinen eigenen [[regel:neulingsschutz|Neulingsschutz]] verlierst du dabei.`,
-      'KI-Völker greifen Spieler nie von sich aus an. Siehe [[kat:akteur|Völker und Wildnis]].',
+      'Große KI-Völker gibt es nicht mehr, nur noch [[regel:stadtstaaten|Stadtstaaten]]. Siehe [[kat:akteur|Völker und Wildnis]].',
     ] },
     { id: 'neulingsschutz', titel: 'Neulingsschutz', sym: 'schild', absaetze: (R) => [
       `Die ersten **${Math.round(R.SCHUTZ.neulingDauer / R.STD)} Stunden** nach der Gründung deines Volkes bist du geschützt: Kein anderer Spieler kann dich angreifen und du keinen Spieler. **Barbaren ignorieren den Schutz** und können jederzeit kommen, darum solltest du früh ein paar Krieger haben. Barbaren darfst du auch im Schutz bekämpfen.`,
@@ -458,8 +458,31 @@ T.lexikon = {
       `Läuft schon ein **Krieg** und du gehst offline, tritt nach ${Math.round(R.SCHUTZ.waffenruheNach / R.MIN)} Minuten eine **Waffenruhe** ein. Der Krieg ruht dann. Kommst du zurück, gilt nach einer **Schonfrist von ${Math.round(R.SCHUTZ.schonfrist / R.MIN)} Minuten** wieder Krieg.`,
       `„Online“ heißt: Du hast das Spiel offen oder warst in den letzten ${Math.round(R.SCHUTZ.onlineFenster / R.MIN)} Minuten aktiv.`,
     ] },
+    { id: 'luft', titel: 'Flugzeuge', sym: 'luft', absaetze: (R) => [
+      'Flugzeuge bewegen sich wie Land- und Wassereinheiten: Rechtsklick auf ein Ziel, und sie fliegen Feld für Feld hin. **Das Gelände ist egal** (Ebene, Gebirge, Wasser kosten gleich viel), und sie sind **etwa viermal so schnell** wie Bodentruppen. Grenzen gelten wie für alle Einheiten. Bodentruppen und Schiffe halten sie nicht auf, nur fremde Flugzeuge.',
+      '**Jäger und Bomber greifen wie Fernkämpfer an**: aus 2 Feldern Entfernung, bessere Flugzeuge weiter, Bomber ein Feld mehr. Vom Boden kommt **kein Gegenschaden**. Nur im **Luftkampf** (Flugzeug gegen Flugzeug) nehmen beide Schaden. Jäger fangen nicht mehr von selbst ab, alles passiert auf deinen Befehl.',
+      'Flugzeuge treffen können **nur andere Flugzeuge, Flugabwehr und Fernkämpfer**. Nahkämpfer erreichen sie nicht. Flugabwehr (z. B. [[einheit:flak|Flugabwehrkanone]]) schießt aus 2 Feldern, aber **nur auf Flugzeuge**, und ist dabei besonders stark.',
+      'Gebaut werden Flugzeuge nur in Städten mit [[gebaeude:flugfeld|Flugfeld]] oder [[gebaeude:flughafen|Flughafen]]. In eigenen Städten (so viele, wie Luftplätze da sind) und auf oder neben einem eigenen **Flugzeugträger** heilen sie schnell, sonst wie Bodentruppen.',
+      '**Raketen und Atomwaffen** bleiben Einmal-Waffen: Sie fliegen wie Flugzeuge, feuern mit „Luftangriff“ bzw. „Atomschlag“ über ihre große Reichweite und werden dabei verbraucht.',
+    ] },
+    { id: 'verbaende', titel: 'Korps, Flotten und Staffeln', sym: 'staerke', absaetze: () => [
+      'Zwei gleiche Kampfeinheiten nebeneinander können sich zu einem **Korps** (zu Wasser **Flotte**, in der Luft **Staffel**) zusammenschließen: +10 Stärke im Nah-, Fern- und Luftkampf und bei der Verteidigung. Drei werden zur **Armee** (Armada, Geschwader) mit +17.',
+      'Freigeschaltet werden Korps, Flotten und Staffeln mit der Forschung [[forschung:kavallerietaktik|Kavallerietaktik]], Armeen, Armadas und Geschwader mit [[forschung:maschinengewehre|Maschinengewehre]]. Raketen bilden keine Verbände.',
+    ] },
+    { id: 'transport', titel: 'Transportschiffe', sym: 'see', absaetze: () => [
+      'Ziehe eine Landeinheit auf ein eigenes [[einheit:transportschiff|Transportschiff]] (oder Landungsschiff): Sie geht **an Bord** (2 Plätze) und fährt sicher mit, auch ohne die Forschung zum Einschiffen.',
+      'Zum Aussteigen wählst du sie im Fenster des Schiffs aus und ziehst sie per Rechtsklick an Land. Geht das Schiff unter, gehen alle an Bord mit unter.',
+    ] },
+    { id: 'wege', titel: 'Wege und Arbeiter', sym: 'arbeiten', absaetze: () => [
+      'Arbeiter bauen Felder, Minen, Wege und mehr in deinen Grenzen. [[einheit:ingenieur|Ingenieure]] bauen **doppelt so schnell**.',
+      'Erforschst du einen besseren Wegtyp (Straße, Pflasterstraße, Eisenbahn …), werden **alle Wege in deinem Gebiet sofort aufgewertet**. Wege außerhalb deiner Grenzen bleiben, wie sie sind.',
+    ] },
+    { id: 'aus_dem_spiel', titel: 'Was es (vorerst) nicht gibt', sym: 'lexikon', absaetze: () => [
+      '**Religion und Glaube** sind vorerst aus dem Spiel: kein Heiligtum, keine Missionare, kein Glaube. **Kulturbaum, Regierungen und Politikkarten** ebenfalls: Ihre Boni stecken jetzt in passenden Forschungen. **Kultur** lässt die Grenzen deiner Städte wachsen.',
+      '**Große KI-Völker** gibt es nicht mehr. Ihre Städte wurden zu [[regel:stadtstaaten|Stadtstaaten]].',
+    ] },
     { id: 'stadtstaaten', titel: 'Stadtstaaten', sym: 'tribut', absaetze: (R) => [
-      'Stadtstaaten sind neutrale Städte mit einem Schwerpunkt (Handel, Forschung, Militär, Kultur, Seefahrt, Nahrung). Sie greifen niemanden an.',
+      'Stadtstaaten sind neutrale Städte mit einem Schwerpunkt (Handel, Forschung, Militär, Kultur, Seefahrt, Nahrung). Sie greifen niemanden an und sind **nie weiter als der stärkste Spieler**: Sie forschen höchstens bis zu dessen Zeitalter (und höchstens bis Zeitalter 4).',
       `Mit **Goldgeschenken** gewinnst du **Einfluss** (etwa ${R.STADTSTAAT.goldJeEinfluss} Gold je Punkt). Ab ${R.STADTSTAAT.freund} Einfluss seid ihr **befreundet**, ab ${R.STADTSTAAT.verbuendet} **verbündet** (nur einer kann Verbündeter sein: der mit dem meisten Einfluss). Freunde und Verbündete bekommen dauerhafte Boni.`,
       `Einfluss sinkt langsam (${String(R.STADTSTAAT.verfallProStunde).replace('.', ',')} pro Stunde). Klicke auf einen Stadtstaat und wähle „Geschenk machen“. Alle Stadtstaaten: [[kat:akteur|Völker und Wildnis]].`,
     ] },
@@ -496,7 +519,7 @@ T.lexikon = {
       '• **Lange drücken** auf einen Knopf zeigt seine Erklärung. • Alle Knöpfe sind groß genug für Finger. Spiele am besten im Querformat.',
     ] },
     { id: 'tasten', titel: 'Tastenkürzel', sym: 'menue', absaetze: () => [
-      '• **Leertaste:** Nächste Aktion • **Esc:** Fenster schließen / Auswahl aufheben • **F1:** Forschung • **F2:** Reich und Städte • **F3:** Diplomatie • **F4:** Rangliste • **F5:** Lexikon • **F6:** Kulturbaum • **F7:** Regierung • **F8:** Religion • **E:** Erde / All • **H:** Was soll ich tun? • **N:** Meldungen • **+ / −:** zoomen • **Pfeiltasten oder W A S D:** Karte verschieben',
+      '• **Leertaste:** Nächste Aktion • **Esc:** Fenster schließen / Auswahl aufheben • **F1:** Forschung • **F2:** Reich und Städte • **F3:** Diplomatie • **F4:** Rangliste • **F5:** Lexikon • **E:** Erde / All • **H:** Was soll ich tun? • **N:** Meldungen • **+ / −:** zoomen • **Pfeiltasten oder W A S D:** Karte verschieben',
     ] },
   ],
   startRegeln: ['ziel', 'zeit', 'bedienung_maus', 'bedienung_tablet', 'kampf', 'offline'],
@@ -725,7 +748,7 @@ T.stadt = {
   gruppe: { distrikt: 'Distrikte', gebaeude: 'Gebäude', einheit: 'Einheiten', wunder: 'Weltwunder' },
   sortierung: { standard: 'Baubares zuerst', name: 'Name', dauer: 'Bauzeit', gold: 'Goldkosten', zeitalter: 'Neueste zuerst', staerke: 'Stärke (Einheiten)' },
   sortTip: 'Sortierung der Bauliste', alleZeigen: 'Auch Gesperrtes', alleTip: 'Zeigt auch, was erst eine Forschung braucht.',
-  lade: 'Lade Bauliste …', nichtsBaubar: { distrikt: 'Gerade kein neuer Distrikt möglich.', gebaeude: 'Gerade kein neues Gebäude möglich – erforsche mehr!', einheit: 'Gerade keine Einheit möglich.', wunder: 'Gerade kein Weltwunder möglich.' },
+  lade: 'Lade Bauliste …', aeltereAuf: (n) => `${n} ältere Einheit${n === 1 ? '' : 'en'} dieser Reihe zeigen`, aeltereZu: 'Ältere Einheiten wieder einklappen', nichtsBaubar: { distrikt: 'Gerade kein neuer Distrikt möglich.', gebaeude: 'Gerade kein neues Gebäude möglich – erforsche mehr!', einheit: 'Gerade keine Einheit möglich.', wunder: 'Gerade kein Weltwunder möglich.' },
   wunderHinweis: 'Jedes Weltwunder gibt es nur einmal im ganzen Server. Wer zuerst fertig ist, bekommt es – alle anderen erhalten ihr Material zurück.',
   dauer: 'Bauzeit', kostenTip: (gut, n, hat) => `${gut}: kostet ${n}, du hast ${hat}.`, fehltKurz: 'Material fehlt – vormerkbar',
   materialFehlt: 'Material fehlt', fehltLang: (t) => `Dir fehlen noch: ${t}.`,

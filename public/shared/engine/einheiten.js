@@ -4,7 +4,7 @@ import { GESAMT, abstand, nachbarn, umkreis, ebeneVon } from '../hex.js';
 import { GELAENDE } from '../daten/gelaende.js';
 import { EINHEIT, BEFOERDERUNG, BEFOERDERUNGEN, VERBESSERUNG, FREIGESCHALTET_DURCH, baumVon } from '../daten/index.js';
 import { sucheWeg } from '../pfad.js';
-import { schrittDauer, WIRTSCHAFT_TEMPO, EINGESCHIFFT_TEMPO, STADT_MINDESTABSTAND, HEILUNG, STD, MIN, AUFLOESEN_ERSTATTUNG, AUFRUESTEN_FAKTOR, AUFRUESTEN_ZEIT_FAKTOR, produktionTempo, epFuerBefoerderung, MAX_BEFOERDERUNGEN, EP, STADT_GRUND_HP } from '../regeln.js';
+import { schrittDauer, WIRTSCHAFT_TEMPO, EINGESCHIFFT_TEMPO, STADT_MINDESTABSTAND, HEILUNG, STD, MIN, AUFLOESEN_ERSTATTUNG, AUFRUESTEN_FAKTOR, AUFRUESTEN_ZEIT_FAKTOR, produktionTempo, epFuerBefoerderung, MAX_BEFOERDERUNGEN, EP, STADT_GRUND_HP, MAX_STAEDTE } from '../regeln.js';
 import { pruefe, SpielFehler } from './spiel.js';
 
 // Raubtiere sind keine baubare Einheit, sondern Teil der Welt (nicht in EINHEITEN, also nicht im Forschungsbaum).
@@ -519,6 +519,7 @@ export const einheiten = {
     pruefe(d.faehigkeiten?.includes('gruenden'), 'Nur Siedler und Kolonisten können Städte gründen.');
     this.pruefeNichtEingeschifft(e, 'Städte gründen');
     pruefe(!e.pfad?.length, 'Der Siedler ist noch unterwegs.');
+    pruefe(v.art !== 'spieler' || this.staedteVon(v.id).length < MAX_STAEDTE, `Mehr als ${MAX_STAEDTE} Städte kann ein Volk nicht haben.`);
     const h = this.ebeneGruendenHindernis(e, e.feld) || this.stadtGruendenHindernis(v.id, e.feld);
     pruefe(!h, h);
     const name = this.stadtName(v, b.name);
