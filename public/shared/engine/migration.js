@@ -18,7 +18,7 @@ import { EINHEIT } from '../daten/index.js';
 //  - Jeder Schritt hat einen Test mit dem echten Altstand (tests/daten/altstand-v1.json) in tests/migration.test.mjs.
 
 /** Aktuelle Version des Spielzustands. */
-export const ZUSTAND_VERSION = 11;
+export const ZUSTAND_VERSION = 12;
 
 /** Schritte: SCHRITTE[n] hebt einen Zustand von Version n auf n + 1. */
 export const SCHRITTE = {
@@ -278,6 +278,17 @@ export const SCHRITTE = {
   10(z, spiel) {
     if (!spiel?.wegeAufwerten) return;
     for (const v of Object.values(z.voelker)) if (v.art === 'spieler' || v.art === 'stadtstaat') spiel.wegeAufwerten(v.id);
+  },
+
+  /** 11 -> 12: Pausen nach Angriffen hängen nicht mehr am Zeitalter-Tempo (viel kürzer); laufende Pausen auf den neuen Wert kürzen. */
+  11(z, spiel) {
+    if (!spiel?.abklingzeit) return;
+    const t = spiel.t ?? Date.now();
+    for (const e of Object.values(z.einheiten)) {
+      if (!(e.abkling_bis > t)) continue;
+      const neu = t + spiel.abklingzeit(e) * 1000;
+      if (neu < e.abkling_bis) { e.abkling_bis = neu; spiel.markiere?.('e' + e.id); }
+    }
   },
 };
 

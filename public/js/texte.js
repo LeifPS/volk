@@ -383,7 +383,7 @@ T.lexikon = {
       'Kämpfe passieren **nur auf deinen Befehl**. Treffen sich Einheiten, geschieht von allein nichts (Ausnahme: [[regel:raubtiere|Raubtiere]] und [[regel:barbaren|Barbaren]]).',
       'Zum Angreifen wählst du deine Einheit und klickst mit **Rechtsklick** (Tablet: lange drücken) auf den Gegner. Dann erscheint die **Kampfvorschau**: Sie zeigt die Stärke beider Seiten, alle Vor- und Nachteile und den **erwarteten Schaden**. Erst wenn du „Angreifen!“ drückst, wird gekämpft.',
       '**Nahkampf:** Beide Seiten verlieren Lebenspunkte. **Fernkampf:** Nur das Ziel verliert Lebenspunkte. **Luftangriff:** wie Fernkampf, nur im Luftkampf (Flugzeug gegen Flugzeug) schießen beide (siehe [[regel:luft]]). Wer 0 Lebenspunkte hat, ist besiegt. Zivile Einheiten werden kampflos gefangen genommen.',
-      'Nach einem Angriff braucht jede Einheit eine **Pause** (Abklingzeit), bevor sie wieder angreifen kann. Ein Rückzug ist jederzeit möglich. Wie die Stärke zustande kommt, steht unter [[regel:modifikatoren]].',
+      'Nach einem Angriff braucht jede Einheit eine **Pause** (Abklingzeit), bevor sie wieder angreifen kann. Sie hängt an der Art: Reiter, Panzer und Flugzeuge erholen sich am schnellsten, dann Nah- und Fernkämpfer, Schiffe, zuletzt Belagerungswaffen. Jedes Zeitalter der Einheit macht die Pause 3 % kürzer – neuere Einheiten greifen öfter an. Ein Rückzug ist jederzeit möglich. Wie die Stärke zustande kommt, steht unter [[regel:modifikatoren]].',
     ] },
     { id: 'modifikatoren', titel: 'Modifikatoren und Schadensformel', sym: 'staerke', absaetze: (R) => [
       'Jede Einheit hat eine Grund-Stärke. Im Kampf kommen **Modifikatoren** dazu oder weg (in Stärkepunkten):',

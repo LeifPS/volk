@@ -3,8 +3,9 @@ import { karte } from '../karte.js';
 import { abstand, nachbarn, umkreis } from '../hex.js';
 import { GELAENDE } from '../daten/gelaende.js';
 import { EINHEIT, BEFOERDERUNG, VERBESSERUNG, GEB, FREIGESCHALTET_DURCH, baumVon } from '../daten/index.js';
-import { KAMPF, schaden, erwarteterSchaden, verwundungsMalus, stadtGrundStaerke, STADT_GRUND_HP, HEILUNG, WIRTSCHAFT_TEMPO, abklingFaktor, EP, kampfEp, STD, MIN, epFuerBefoerderung, MAX_STAEDTE } from '../regeln.js';
+import { KAMPF, schaden, erwarteterSchaden, verwundungsMalus, stadtGrundStaerke, STADT_GRUND_HP, HEILUNG, WIRTSCHAFT_TEMPO, EP, kampfEp, STD, MIN, epFuerBefoerderung, MAX_STAEDTE } from '../regeln.js';
 import { pruefe, SpielFehler } from './spiel.js';
+import { abklingSekunden } from '../abklingzeit.js';
 import { bereichVon, schichtVon, istMilitaer } from './einheiten.js';
 
 const FERN_KLASSEN = new Set(['fernkampf', 'belagerung', 'see_fern', 'flak', 'bomber', 'jaeger', 'rakete']);
@@ -379,10 +380,10 @@ export const kampf = {
 
   abklingzeit(e) {
     const d = EINHEIT[e.typ];
-    let s = d.abklingzeit || 600;
+    const s = abklingSekunden(d) || 600;
     let p = 0;
     for (const b of e.befoerderungen || []) p += BEFOERDERUNG[b]?.wirkung?.abklingzeit_prozent || 0;
-    return Math.max(30, Math.round(s * abklingFaktor(d.zeitalter || 0) * (1 + p / 100)));
+    return Math.max(30, Math.round(s * (1 + p / 100)));
   },
 
   einheitZiehen(e, feld) {

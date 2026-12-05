@@ -276,3 +276,16 @@ test('Automatisch erkunden geht mit jeder Einheit, nur nicht eingeschifft', () =
   const r2 = s.befehl(A.v.id, { art: 'modus', einheit: k2.id, modus: 'erkunden' });
   assert.equal(r2.ok, false); assert.match(r2.fehler, /Eingeschiffte/);
 });
+
+test('Pause nach Angriff: bessere Einheiten kürzer, nie über 10 Minuten; Migration kürzt laufende Pausen', async () => {
+  const { abklingSekunden } = await import('../public/shared/abklingzeit.js');
+  const { SCHRITTE } = await import('../public/shared/engine/migration.js');
+  const { EINHEIT: E } = await import('../public/shared/daten/index.js');
+  assert.ok(abklingSekunden(E.panzer) < abklingSekunden(E.streitwagen), 'Panzer schneller als Streitwagen');
+  assert.ok(abklingSekunden(E.musketier) <= abklingSekunden(E.krieger) * 1.1, 'Musketier nicht langsamer als Krieger');
+  for (const d of Object.values(E)) if (d.klasse !== 'atom' && d.id !== 'raubtier') assert.ok(abklingSekunden(d) <= 600, d.id + ' Pause zu lang');
+  const t = 1e12, e = { id: 1, typ: 'panzer', abkling_bis: t + 90 * 60e3 };
+  const spiel = { t, abklingzeit: (x) => abklingSekunden(E[x.typ]), markiere() {} };
+  SCHRITTE[11]({ einheiten: { 1: e } }, spiel);
+  assert.ok(e.abkling_bis <= t + 5 * 60e3, 'laufende Pause gekürzt');
+});

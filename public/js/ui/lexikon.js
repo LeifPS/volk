@@ -1,5 +1,6 @@
 // Lexikon: automatisch aus den Spieldaten erzeugte Enzyklopädie (Einheiten, Gebäude, Wunder, Forschungen, Rohstoffe,
 // Gelände, Verbesserungen, Beförderungen, Zeitalter, Akteure) plus handgeschriebene Regeln. Suche, Querverweise, große Sprites.
+import { abklingSekunden } from '../../shared/abklingzeit.js';
 import { el, symbol, fenster, zahl, dauerText } from './basis.js';
 import { T } from '../texte.js';
 import { Z, du, volk } from '../kern/zustand.js';
@@ -364,7 +365,7 @@ function einheitDetail(d) {
       wert('sicht', String(d.sicht || 2), L.sicht),
       wert('hp', '100', L.lp),
       wert('gold', dz((d.unterhalt || 0) * R.WIRTSCHAFT_TEMPO), L.unterhalt + ' ' + L.proStunde),
-      d.abklingzeit ? wert('zeit', dauerText(d.abklingzeit * 1000 * R.abklingFaktor(d.zeitalter || 0)), L.abklingzeit) : null,
+      abklingSekunden(d) ? wert('zeit', dauerText(abklingSekunden(d) * 1000), L.abklingzeit) : null,
     ),
     abschnitt(L.kosten, kostenChips(d.kosten, d.zeitalter)),
     abschnitt(L.faehigkeiten, d.faehigkeiten.length ? el('ul.lex-liste', d.faehigkeiten.map((f) => el('li', { text: L.faehigkeitText[f] || f }))) : null),
