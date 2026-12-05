@@ -400,7 +400,8 @@ INSTR.perc = { lp: 9000 }; LAUT.perc = 1; PAN.perc = 0;
 // ---------------------------------------------------------------- Orchester-Musik aus Dateien
 // Zeitalter mit eigener Aufnahme (ElevenLabs Music, im Stil großer Strategiespiele: ein Thema, das mit den Zeitaltern wächst).
 // Zeitalter ohne Datei spielen weiter die erzeugte Chiptune-Musik.
-const MUSIK_DATEIEN = { 0: 'musik/antike.mp3', 1: 'musik/antike.mp3', 2: 'musik/mittelalter_a.mp3', 3: 'musik/mittelalter_b.mp3' };
+// Aufnahmen je Zeitalter (Datei in public/musik/). Leer: überall die eigene Chiptune-Musik. Neue Stücke hier eintragen, z. B. { 4: 'musik/industrie.mp3' }.
+const MUSIK_DATEIEN = {};
 const DATEI_PEGEL = 0.55;
 const puffer = new Map();
 function ladePuffer(url) {
