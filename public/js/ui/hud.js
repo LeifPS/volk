@@ -224,6 +224,13 @@ function einheitPanel(e) {
     if (e.unterversorgt) kinder.push(el('div.rot-t', { text: 'Unterversorgt (Goldmangel): schwächer, heilt nicht.' }));
     if (d.unterhalt) kinder.push(el('div.klein', { text: `Unterhalt ${zahl(d.unterhalt * WIRTSCHAFT_TEMPO * (1 + (e.formation || 0)), 1)} Gold/h (ein Grundkontingent an Einheiten ist gratis)` }));
   }
+  // Transportschiff: wer ist an Bord? (antippen = auswählen, dann Rechtsklick an Land zum Aussteigen)
+  if (eigen && d.faehigkeiten?.includes('transport')) {
+    const bord = Object.values(Z.ansicht.einheiten).filter((x) => x.in === e.id);
+    kinder.push(el('div.klein', { style: { marginTop: '4px' }, text: `An Bord: ${bord.length} / ${2 + (e.bef || []).reduce((a, b) => a + (BEFOERDERUNG[b]?.wirkung?.plaetze || 0), 0)}` + (bord.length ? ' (antippen, dann Rechtsklick an Land zum Aussteigen)' : ' (Landeinheiten einfach auf das Schiff ziehen)') }));
+    for (const x of bord) kinder.push(el('button.knopf.klein', { onclick: () => waehle({ art: 'einheit', id: x.id }) }, symbol('einheit', x.typ, { farbe: v?.farbe, px: 16 }), el('span', { text: EINHEIT[x.typ]?.name || x.typ })));
+  }
+  if (eigen && e.in && Z.ansicht.einheiten[e.in]) kinder.push(el('div.gold-t.klein', { text: `An Bord von ${EINHEIT[Z.ansicht.einheiten[e.in].typ]?.name}. Rechtsklick an Land zum Aussteigen.` }));
   kinder.push(el('div.klein', { style: { marginTop: '4px' } }, d.beschreibung || ''));
   auswahlEl.replaceChildren(...kinder);
 }

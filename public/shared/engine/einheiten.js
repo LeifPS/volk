@@ -85,6 +85,7 @@ export const einheiten = {
 
   platzFrei(vid, d, i, ausser = null) {
     const schicht = schichtVon(d);
+    if (this.transportMitPlatz(vid, d, i, ausser)) return true; // steigt in ein eigenes Transportschiff
     if (schicht === 'handel') return true;
     if (schicht === 'luft') {
       // Flugzeuge: eigene Schicht, ein Flugzeug je Feld; in einer eigenen Stadt so viele wie Luftplätze, bei einem eigenen Träger so viele wie er trägt
@@ -107,6 +108,19 @@ export const einheiten = {
   /** Darf eine Einheit dieses Volkes das Feld grundsätzlich betreten (Gelände, Grenzen)? */
   betretbar(vid, d, i) {
     return this.bewegungsKostenRoh(vid, d, i, i, true) < Infinity;
+  },
+
+  // ---------- Transportschiffe ----------
+  /** Eigenes Transportschiff auf Feld i, das Landeinheit d noch aufnehmen kann (oder null). Plätze: 2 + Beförderungen. */
+  transportMitPlatz(vid, d, i, ausser = null) {
+    if (!d || bereichVon(d) !== 'land' || d.faehigkeiten?.includes('raumschiff')) return null;
+    for (const t of this.einheitenAuf(i)) {
+      const td = EINHEIT[t.typ];
+      if (t.volk !== vid || !td?.faehigkeiten?.includes('transport') || bereichVon(td) !== 'see') continue;
+      const an = this.alleEinheiten().filter((x) => x.in === t.id && x.id !== ausser).length;
+      if (an < 2 + this.befSumme(t, 'plaetze')) return t;
+    }
+    return null;
   },
 
   einheitEntfernen(id, o = {}) {
@@ -159,6 +173,7 @@ export const einheiten = {
       return Infinity;
     }
     const v = this.z.voelker[vid];
+    if (g.wasser && this.transportMitPlatz(vid, d, nach)) return 1; // an Bord eines eigenen Transportschiffs
     if (g.wasser) {
       if (!v || !this.hatOption(v, 'einschiffen')) return Infinity;
       if (g.tief && !this.hatOption(v, 'tiefsee_einschiffen')) return Infinity;
@@ -245,11 +260,13 @@ export const einheiten = {
 
   befehl_bewegen(v, b) {
     const e = this.eigeneEinheit(v, b.einheit);
+    const anBord = e.in;
     if (e.in) this.ausladen(e);
     e.angriff = null; e.nach_arbeit = null;
     if (e.modus === 'erkunden' || e.modus === 'auto_arbeit') e.modus = 'wach';
     if (e.route && !b.route) this.routeBeenden(e, 'Die Handelsroute wurde beendet, weil die Karawane einen neuen Befehl bekam.');
-    this.bewegeNach(e, b.ziel | 0);
+    try { this.bewegeNach(e, b.ziel | 0); }
+    catch (err) { if (anBord && this.z.einheiten[anBord]) { e.in = anBord; this.positionenNeu(); this.markiere('e' + e.id); } throw err; } // bleibt an Bord, wenn der Weg nicht geht
     return { ankunft: e.pfad[e.pfad.length - 1].t };
   },
 
@@ -311,6 +328,7 @@ export const einheiten = {
         if (flieger && bereichVon(EINHEIT[u.typ]) !== 'luft') continue; // über Bodentruppen und Schiffe hinweg
         if (u.volk !== e.volk && !(this.verbuendet(e.volk, u.volk) && schichtVon(EINHEIT[u.typ]) !== schichtVon(d))) { kosten = Infinity; break; }
         if (flieger) continue; // eigene Flugzeuge: Platz wurde oben geprüft
+        if (letzter && u.volk === e.volk && this.transportMitPlatz(e.volk, d, st.f, e.id)) continue; // steigt ins Transportschiff
         if (letzter && u.volk === e.volk && schichtVon(d) !== 'handel' && schichtVon(EINHEIT[u.typ]) === schichtVon(d)) {
           // Platztausch mit einer stehenden eigenen Einheit, sonst davor anhalten
           if (!u.pfad?.length && this.bewegungsKostenRoh(u.volk, EINHEIT[u.typ], st.f, e.feld) < Infinity && this.platzFrei(u.volk, EINHEIT[u.typ], e.feld, e.id)) tausch = u;
@@ -352,6 +370,10 @@ export const einheiten = {
     if (e.route) { this.routeAnkunft(e); return; }
     if (e.modus === 'erkunden') { this.erkundenWeiter(e); return; }
     if (e.verlade_in) { const tr = this.z.einheiten[e.verlade_in]; e.verlade_in = null; if (tr && tr.feld === e.feld) { e.in = tr.id; this.positionenNeu(); } }
+    if (!e.in && GELAENDE[karte().gelaende[e.feld]]?.wasser) {
+      const tr = this.transportMitPlatz(e.volk, d, e.feld, e.id);
+      if (tr) { e.in = tr.id; e.modus = 'wach'; this.positionenNeu(); this.markiere('e' + e.id); this.meldung(e.volk, `${d.name} ist an Bord von ${EINHEIT[tr.typ].name}.`, { feld: e.feld }); return; }
+    }
     if (this.z.voelker[e.volk]?.art === 'spieler' && istMilitaer(d) === false && d.faehigkeiten?.includes('gruenden')) this.meldung(e.volk, 'Der Siedler ist angekommen. Gründe hier eine Stadt!', { feld: e.feld });
   },
 

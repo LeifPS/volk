@@ -79,3 +79,30 @@ test('Flugzeuge nur mit Flugfeld baubar; Staffel aus zwei Jägern', () => {
   assert.equal(s.formationName(a), 'Staffel');
   assert.ok(abstand(a.feld, ort) === 0);
 });
+
+test('Transportschiff: Landeinheit zieht aufs Schiff, fährt mit und steigt an Land wieder aus', () => {
+  const s = neueWelt({ kiVoelker: false });
+  const { v, stadt } = spielerMitStadt(s);
+  const k = karte();
+  // Küstenfeld: Land neben flachem Wasser, das Wasser hat noch weiteres Wasser daneben
+  let land = -1, see = -1;
+  for (let i = 5000; i < 40000 && land < 0; i++) {
+    const g = GELAENDE[k.gelaende[i]];
+    if (g.id !== 'ebene' || s.besitzer(i) != null || s.einheitenAuf(i).length) continue;
+    const w = nachbarn(i).find((n) => GELAENDE[k.gelaende[n]].wasser && !GELAENDE[k.gelaende[n]].tief && !s.einheitenAuf(n).length && s.besitzer(n) == null);
+    if (w != null) { land = i; see = w; }
+  }
+  assert.ok(land > 0);
+  const schiff = s.einheitErzeugen(v.id, 'transportschiff', see);
+  assert.equal(schiff.feld, see);
+  const krieger = s.einheitErzeugen(v.id, 'krieger', land);
+  let r = s.befehl(v.id, { art: 'bewegen', einheit: krieger.id, ziel: see });
+  assert.equal(r.ok, true, r.fehler);
+  vorspulen(s, 2 * STD);
+  assert.equal(krieger.in, schiff.id, 'an Bord');
+  r = s.befehl(v.id, { art: 'bewegen', einheit: krieger.id, ziel: land });
+  assert.equal(r.ok, true, r.fehler);
+  vorspulen(s, 2 * STD);
+  assert.ok(!krieger.in); assert.equal(krieger.feld, land);
+  void stadt;
+});
