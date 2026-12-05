@@ -91,6 +91,7 @@ export const forschung = {
     // Optionen und Sichtbarkeit
     for (const fs of f.freischaltet) {
       if (fs.art === 'rohstoff') { this.markiere('v' + vid); this.rohstoffFundMelden(vid, fs.id); }
+      if (fs.art === 'verbesserung' && VERBESSERUNG[fs.id]?.schicht === 'weg') this.wegeAufwerten(vid, true);
     }
     this.zeitalterPruefen(v);
     // nächste aus der Warteschlange

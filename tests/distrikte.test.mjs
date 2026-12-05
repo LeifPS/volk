@@ -1,4 +1,4 @@
-import './religion_an.mjs'; // Religion ist live aus, die Logik wird trotzdem getestet
+import './alles_an.mjs'; // Religion und Kulturbaum sind live aus, Daten und Logik werden trotzdem getestet
 // Distrikte: Daten, Bau auf Feldern, Gebäude brauchen ihren Distrikt, Nachbarschaftsboni mit Quellen, Stufen,
 // Spezialisierung, Plünderung, KI baut Distrikte, Migration des Altstands.
 import test from 'node:test';

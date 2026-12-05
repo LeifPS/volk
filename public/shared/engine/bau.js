@@ -17,6 +17,7 @@ export const bau = {
     if (!FUNKTIONEN.religion && (RELIGIOES.has(art + ':' + id) || (art === 'einheit' && EINHEIT[id]?.faehigkeiten?.includes('missionieren')))) return false; // Religion vorerst aus dem Spiel
     const f = FREIGESCHALTET_DURCH[art + ':' + id];
     if (f) return !!v.forschung.erforscht[f];
+    if (!FUNKTIONEN.civics) return true;
     const c = CIVIC_FREIGESCHALTET_DURCH[art + ':' + id];   // Optionen aus dem Kulturbaum (Korps, Armeen)
     return !c || !!v.civics?.erforscht?.[c];
   },
@@ -330,9 +331,11 @@ export const bau = {
     return null;
   },
 
-  verbesserungDauer(v, id) {
+  /** Bauzeit einer Verbesserung; einheit (optional): Ingenieure (bautempo 2) bauen doppelt so schnell wie Arbeiter. */
+  verbesserungDauer(v, id, einheit = null) {
     const b = this.raten(v.id).boni;
-    return Math.max(15 * 1000, Math.round(VERBESSERUNG[id].bauzeit * 1000 / produktionTempo(v.zeitalter || 0) / (1 + Math.max(0, b.arbeiter_tempo || 0) / 100) * (v.art === 'ki' ? 1.5 : 1)));
+    const tempo = (einheit && this.einheitDaten(einheit)?.bautempo) || 1;
+    return Math.max(15 * 1000, Math.round(VERBESSERUNG[id].bauzeit * 1000 / produktionTempo(v.zeitalter || 0) / (1 + Math.max(0, b.arbeiter_tempo || 0) / 100) / tempo * (v.art === 'ki' ? 1.5 : 1)));
   },
 
   befehl_arbeiten(v, b) {
@@ -348,7 +351,7 @@ export const bau = {
 
   arbeitStarten(e, id) {
     const v = this.z.voelker[e.volk];
-    e.arbeit = { feld: e.feld, id, start: this.t, fertig_um: this.t + this.verbesserungDauer(v, id) };
+    e.arbeit = { feld: e.feld, id, start: this.t, fertig_um: this.t + this.verbesserungDauer(v, id, e) };
     this.markiere('e' + e.id);
   },
 
@@ -437,6 +440,26 @@ export const bau = {
     for (const i of ids) if (this.z.felder[i].wk != null) this.setzeFeld(i, { wk: null });   // frühere (Version 1) Ableitung verwerfen
     for (const i of ids) for (let r = 0; r < 6; r++) { const n = nachbar(i, r); if (n >= 0 && (this.z.felder[n]?.w || this.stadtAuf(n))) this.wegVerbinden(i, n); }
     for (const i of ids) this.wegDreieckeLoesen(i);
+  },
+
+  /**
+   * Neuer Wegtyp erforscht: Alle Wege im eigenen Gebiet werden sofort auf den besten freigeschalteten Typ derselben Kette
+   * aufgewertet (Pfad -> Straße -> ... -> Magnetbahn). Die Verbindungen bleiben, wie sie sind.
+   */
+  wegeAufwerten(vid, melden = false) {
+    const v = this.z.voelker[vid]; if (!v) return 0;
+    const bester = {};
+    for (const vb of Object.values(VERBESSERUNG)) if (vb.schicht === 'weg' && this.freigeschaltet(v, 'verbesserung', vb.id) && (!bester[vb.kette] || vb.stufe > bester[vb.kette].stufe)) bester[vb.kette] = vb;
+    let n = 0;
+    for (const [i, f] of Object.entries(this.z.felder)) {
+      if (!f?.w) continue;
+      const alt = VERBESSERUNG[f.w]; const neu = alt && bester[alt.kette];
+      if (!neu || neu.stufe <= alt.stufe || this.besitzer(+i) !== vid) continue;
+      if (neu.gelaende?.length && !neu.gelaende.includes(GELAENDE[karte().gelaende[+i]].id)) continue;
+      this.setzeFeld(+i, { w: neu.id }); n++;
+    }
+    if (n) { delete this._raten[vid]; if (melden) this.meldung(vid, `${n} Wegfelder in deinem Gebiet sind jetzt ${Object.values(bester).map((x) => x.name).join(', ')}.`, { art: 'bau' }); }
+    return n;
   },
 
   /** Landweg zwischen zwei Feldern durch eigenes oder neutrales Gebiet (für Straßen). */

@@ -31,8 +31,8 @@ export function aufbauen() {
   ressourcen = el('div#ressourcen.pix');
   const menue = el('div#menue.pix',
     knopf('forschung', T.menue.forschung, () => fenster_.forschung()),
-    knopf('kultur', T.menue.kultur, () => fenster_.kultur()),
-    knopf('krone', T.menue.regierung, () => fenster_.regierung()),
+    FUNKTIONEN.civics ? knopf('kultur', T.menue.kultur, () => fenster_.kultur()) : null,
+    FUNKTIONEN.civics ? knopf('krone', T.menue.regierung, () => fenster_.regierung()) : null,
     FUNKTIONEN.religion ? knopf('religion', T.menue.religion, () => fenster_.religion()) : null,
     knopf('sicht', T.spionage.menue, () => fenster_.spionage()),
     knopf('stadt', T.menue.staedte, () => fenster_.reich()),

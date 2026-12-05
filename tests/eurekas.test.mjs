@@ -1,4 +1,4 @@
-import './religion_an.mjs'; // Religion ist live aus, die Logik wird trotzdem getestet
+import './alles_an.mjs'; // Religion und Kulturbaum sind live aus, Daten und Logik werden trotzdem getestet
 // Eurekas und Inspirationen: Daten vollständig und erreichbar, Auslösung durch echtes Spielen, 40 % Rabatt, Ansicht.
 import test from 'node:test';
 import assert from 'node:assert/strict';

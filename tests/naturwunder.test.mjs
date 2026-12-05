@@ -1,3 +1,4 @@
+import './alles_an.mjs'; // Religion ist live aus, die Originaldaten werden trotzdem geprüft
 // Naturwunder und Weltwunder auf Feldern: Platzierung, Regeln, Entdeckung, Bau, Migration.
 import test from 'node:test';
 import assert from 'node:assert/strict';

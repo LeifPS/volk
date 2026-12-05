@@ -1,3 +1,4 @@
+import './civics_an.mjs'; // Kulturbaum ist live aus, die Spionage-Kapazität aus Civics wird trotzdem getestet
 // Spionage: Kapazität, verdeckte Reise, Horchposten, Missionen mit Erfolg und Misserfolg, Gegenspionage, KI, Altstände.
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -32,8 +32,8 @@ export function religionAusblenden(d) {
   }
   for (const r of REGIERUNGEN) if (r.bonus?.glaube_prozent) { r.bonus.kultur_prozent = (r.bonus.kultur_prozent || 0) + r.bonus.glaube_prozent; delete r.bonus.glaube_prozent; }
   // Eurekas, die ein Heiligtum oder religiöse Einheiten verlangen
-  for (const tab of [EUREKAS_FORSCHUNG, EUREKAS_CIVIC]) for (const [id, e] of Object.entries(tab)) if (e?.bed && RELIGIOES.has(e.bed.art.replace('_besitzen', '') + ':' + e.bed.id)) delete tab[id];
-  for (const n of NATURWUNDER) if (n.nachbar) delete n.nachbar.heiligtum;
+  for (const tab of [EUREKAS_FORSCHUNG, EUREKAS_CIVIC]) for (const [id, e] of Object.entries(tab)) if (e?.bed && (['pantheon', 'religion'].includes(e.bed.art) || RELIGIOES.has(e.bed.art.replace('_besitzen', '') + ':' + e.bed.id))) delete tab[id];
+  for (const n of NATURWUNDER) if (n.nachbar?.heiligtum) { const w = n.nachbar.heiligtum; delete n.nachbar.heiligtum; if (!Object.keys(n.nachbar).length) n.nachbar.theater = w; } // nur Heiligtum-Bonus: dafür Theater
   delete LAGER_NAMEN.glaube;
   if (Array.isArray(LAGERGUETER)) { const i = LAGERGUETER.indexOf('glaube'); if (i >= 0) LAGERGUETER.splice(i, 1); }
 }

@@ -190,4 +190,4 @@ export function gesamtWertung(k) {
 export const OFFLINE = { maxDauer: 2 * STD, faktor: 0.5 };
 
 /** Schalter für ganze Spielsysteme. Religion ist vorerst aus dem Spiel genommen (Code und Daten bleiben im Repo); true schaltet sie wieder ein. Tests der Religion setzen den Schalter selbst. */
-export const FUNKTIONEN = { religion: false };
+export const FUNKTIONEN = { religion: false, civics: false }; // civics: Kulturbaum, Regierungen und Politikkarten (Boni stecken dann in Forschungen, siehe daten/ohne_civics.js)

@@ -1,3 +1,4 @@
+import './civics_an.mjs'; // Kulturbaum ist live aus, die Logik wird trotzdem getestet
 // Kulturbaum (Civics), Regierungen und Politikkarten: Daten, Fortschritt durch Kultur, Regierungswechsel mit Übergang,
 // Kartenregeln und Gebühr, Wirkung über die Bonus-Pfade, KI, Migration des Altstands.
 import test from 'node:test';

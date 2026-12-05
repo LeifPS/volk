@@ -18,7 +18,7 @@ import { EINHEIT } from '../daten/index.js';
 //  - Jeder Schritt hat einen Test mit dem echten Altstand (tests/daten/altstand-v1.json) in tests/migration.test.mjs.
 
 /** Aktuelle Version des Spielzustands. */
-export const ZUSTAND_VERSION = 10;
+export const ZUSTAND_VERSION = 11;
 
 /** Schritte: SCHRITTE[n] hebt einen Zustand von Version n auf n + 1. */
 export const SCHRITTE = {
@@ -272,6 +272,12 @@ export const SCHRITTE = {
     for (const e of Object.values(z.einheiten)) if (religioes(e.typ)) { delete z.einheiten[e.id]; spiel?.markiere?.('e' + e.id); }
     for (const v of Object.values(z.voelker)) { if (v.glaube) { v.glaube = 0; spiel?.markiere?.('v' + v.id); } }
     spiel?.listenNeu?.(); spiel?.positionenNeu?.();
+  },
+
+  /** 10 -> 11: Wege werden beim Erforschen automatisch aufgewertet; bestehende Wege im eigenen Gebiet einmal nachziehen. */
+  10(z, spiel) {
+    if (!spiel?.wegeAufwerten) return;
+    for (const v of Object.values(z.voelker)) if (v.art === 'spieler' || v.art === 'stadtstaat') spiel.wegeAufwerten(v.id);
   },
 };
 

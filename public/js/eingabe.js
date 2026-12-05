@@ -77,8 +77,8 @@ export function init(cv) {
     else if (k === 'F3') { e.preventDefault(); F.diplomatie(); }
     else if (k === 'F4') { e.preventDefault(); F.rangliste(); }
     else if (k === 'F5') { e.preventDefault(); F.lexikon(); }
-    else if (k === 'F6') { e.preventDefault(); F.kultur(); }
-    else if (k === 'F7') { e.preventDefault(); F.regierung(); }
+    else if (k === 'F6' && FUNKTIONEN.civics) { e.preventDefault(); F.kultur(); }
+    else if (k === 'F7' && FUNKTIONEN.civics) { e.preventDefault(); F.regierung(); }
     else if (k === 'F8' && FUNKTIONEN.religion) { e.preventDefault(); F.religion(); }
     else if (k === 'F9') { e.preventDefault(); F.spionage(); }
     else if (k === 'h' || k === 'H') F.hilfe();

@@ -295,7 +295,7 @@ export const wirtschaft = {
     v.gold = Math.max(0, (v.gold || 0) + r.gold * h);
     v.kultur_gesamt = (v.kultur_gesamt || 0) + r.kultur * h;
     if (r.glaube) v.glaube = (v.glaube || 0) + r.glaube * h * (v.offline_faktor ?? 1);
-    if (v.civics?.aktiv) v.civics.punkte = (v.civics.punkte || 0) + this.kulturPunkteRate(vid) * h;
+    if (FUNKTIONEN.civics && v.civics?.aktiv) v.civics.punkte = (v.civics.punkte || 0) + this.kulturPunkteRate(vid) * h;
     v.lager = v.lager || {};
     for (const gut of LAGERGUETER) {
       const zu = r.material[gut] || 0;

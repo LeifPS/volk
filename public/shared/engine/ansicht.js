@@ -2,7 +2,7 @@
 import { abstand } from '../hex.js';
 import { karte } from '../karte.js';
 import { EINHEIT, GEB, GEBAEUDE, EINHEITEN, WUNDER, WUNDER_NACH_ID, FORSCHUNG, VERBESSERUNG, ROHSTOFFE, DISTRIKT } from '../daten/index.js';
-import { gesamtWertung, wachstumsBedarf, grenzKosten, STD } from '../regeln.js';
+import { gesamtWertung, wachstumsBedarf, grenzKosten, STD, FUNKTIONEN } from '../regeln.js';
 import { pruefe } from './spiel.js';
 import { bereichVon, istMilitaer } from './einheiten.js';
 
@@ -22,10 +22,10 @@ export const ansicht = {
       raten: { gold: rund(r.gold), glaube: rund(r.glaube || 0), einnahmen: rund(r.einnahmen), unterhaltEinheiten: rund(r.unterhalt.einheiten), unterhaltGebaeude: rund(r.unterhalt.gebaeude), handel: rund(r.handel), wissenschaft: rund(r.wissenschaft), kultur: rund(r.kultur), material: r.material, kapazitaet: r.kapazitaet, luxus: r.luxus, boni: r.boni },
       forschung: { aktiv: v.forschung.aktiv, fortschritt: v.forschung.fortschritt, fertig_um: this.forschungsZeit(v), schlange: v.forschung.schlange, erforscht: v.forschung.erforscht, teil: v.forschung.teil || {}, dauer_ms: v.forschung.aktiv ? Math.round(this.forschungsDauerMs(v, v.forschung.aktiv, r.wissenschaft)) : null },
       zeitalter: v.zeitalter || 0, tradition: v.tradition || null, glaube: rund(v.glaube || 0), pantheon: v.pantheon || null,
-      civics: v.civics ? { aktiv: v.civics.aktiv, punkte: rund(v.civics.punkte || 0), erforscht: v.civics.erforscht, schlange: v.civics.schlange, teil: v.civics.teil || {}, fertig_um: this.civicZeit(v), rate: rund(this.kulturPunkteRate(v.id)) } : null,
+      civics: FUNKTIONEN.civics && v.civics ? { aktiv: v.civics.aktiv, punkte: rund(v.civics.punkte || 0), erforscht: v.civics.erforscht, schlange: v.civics.schlange, teil: v.civics.teil || {}, fertig_um: this.civicZeit(v), rate: rund(this.kulturPunkteRate(v.id)) } : null,
       eurekas: this.eurekaAnsicht(v),
       spione: { kapazitaet: this.spionKapazitaet(v), anzahl: this.spionAnzahl(v) }, formation_max: this.formationMax(v),
-      regierung: v.regierung || null, karten: v.karten || null, freier_tausch: !!v.freier_tausch, schutz_bis: v.schutz_bis, gegruendet: v.gegruendet, tutorial: v.tutorial, einstellungen: v.einstellungen || {},
+      regierung: FUNKTIONEN.civics ? v.regierung || null : null, karten: FUNKTIONEN.civics ? v.karten || null : null, freier_tausch: FUNKTIONEN.civics && !!v.freier_tausch, schutz_bis: v.schutz_bis, gegruendet: v.gegruendet, tutorial: v.tutorial, einstellungen: v.einstellungen || {},
       meldungen: (v.meldungen || []).slice(-80), gelesen_bis: v.gelesen_bis || 0, mangel_seit: v.mangel_seit || null, abkommen_bis: v.abkommen_bis || null,
       routen: this.aktiveRouten(vid).length, routenKapazitaet: this.routenKapazitaet(v), startfeld: v.startfeld, zuletzt_gesehen: v.zuletzt_gesehen_vorher || null,
       luxus_handel: v.luxus_handel || [], luxus_abgabe: v.luxus_abgabe || [], schonfrist_bis: v.schonfrist_bis || 0,
@@ -225,7 +225,7 @@ export const ansicht = {
       for (const vb of Object.values(VERBESSERUNG)) {
         const grund = this.verbesserungHindernis(v, e.feld, vb.id, e);
         if (grund && (grund.startsWith('Nicht auf') || grund.startsWith('Das geht nur') || grund.startsWith('Dafür braucht das Feld') || grund.startsWith('Nur Arbeiter') || grund.startsWith('Wasser-Verbesserungen') || grund.includes('schon') || grund.startsWith('Dafür fehlt'))) continue;
-        l.push({ id: vb.id, grund, dauer: this.verbesserungDauer(v, vb.id) });
+        l.push({ id: vb.id, grund, dauer: this.verbesserungDauer(v, vb.id, e) });
       }
       return { liste: l };
     }

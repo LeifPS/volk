@@ -353,15 +353,43 @@ function zeichneReligionsLinse(b, s) {
   }
 }
 
+// Grenzen im Civ-Stil als Pixelart: kräftige Linie in Volksfarbe mit dunklem Rand, nach innen ein gestufter Farbschimmer.
+// Offene Grenzen (mit dir) sind gestrichelt. Alles auf das Pixelraster der Karte (p = ein Kunst-Pixel) gerastert.
+/** Ellipse auf dem Pixelraster (rx, ry in Kunst-Pixeln). dicke 0 = gefüllt, sonst Ring dieser Stärke. */
+function pixelEllipse(cx, cy, rx, ry, p, dicke) {
+  for (let dy = -ry; dy <= ry; dy++) {
+    const wo = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy / (ry + 0.5)) ** 2)));
+    const y = cy + dy * p;
+    if (!dicke || Math.abs(dy) > ry - dicke) { ctx.fillRect(cx - wo * p, y, (2 * wo + 1) * p, p); continue; }
+    const ri = rx - dicke, rj = ry - dicke;
+    const wi = Math.round(ri * Math.sqrt(Math.max(0, 1 - (dy / (rj + 0.5)) ** 2)));
+    const breite = Math.max(1, wo - wi);
+    ctx.fillRect(cx - wo * p, y, breite * p, p);
+    ctx.fillRect(cx + (wo - breite + 1) * p, y, breite * p, p);
+  }
+}
+function pixelLinie(x0, y0, x1, y1, p, dicke, strich) {
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / p));
+  const h = Math.floor(dicke / 2) * p;
+  let lx = null, ly = null;
+  for (let k = 0; k <= n; k++) {
+    if (strich && Math.floor(k / strich) % 2 === 1) continue;
+    const x = Math.round((x0 + (x1 - x0) * k / n) / p) * p, y = Math.round((y0 + (y1 - y0) * k / n) / p) * p;
+    if (x === lx && y === ly) continue;
+    lx = x; ly = y;
+    ctx.fillRect(x - h, y - h, dicke * p, dicke * p);
+  }
+}
 function zeichneGrenzen(b, s) {
   const a = Z.ansicht;
+  const p = Math.max(1, Math.round(s));
+  const kanten = [];
   for (let z = b.z0; z <= b.z1; z++) for (let sp = b.s0; sp <= b.s1; sp++) {
     const i = idxE(aktiveEbene(), sp, z);
     const f = a.felder[i];
     if (!f || !f.s || !erkundet(i)) continue;
     const st = a.staedte[f.s]; if (!st) continue;
     const besitzer = st.volk;
-    const farbe = volkFarbe(besitzer);
     const [mx, my] = feldMitte(i, R);
     for (let r = 0; r < 6; r++) {
       const n = nachbar(i, r);
@@ -369,13 +397,19 @@ function zeichneGrenzen(b, s) {
       const bn = fn && fn.s ? a.staedte[fn.s]?.volk : null;
       if (bn === besitzer) continue;
       const [e1, e2] = kantenEcken(r);
-      const ein = 0.86;
-      const [x1, y1] = weltZuSchirm(mx + e1[0] * ein, my + e1[1] * ein), [x2, y2] = weltZuSchirm(mx + e2[0] * ein, my + e2[1] * ein);
-      dickeLinie(x1, y1, x2, y2, Math.max(2, Math.round(2.5 * s)), farbe);
-      const [x3, y3] = weltZuSchirm(mx + e1[0] * 0.74, my + e1[1] * 0.74), [x4, y4] = weltZuSchirm(mx + e2[0] * 0.74, my + e2[1] * 0.74);
-      ctx.globalAlpha = 0.35; dickeLinie(x3, y3, x4, y4, Math.max(1, Math.round(2 * s)), farbe); ctx.globalAlpha = 1;
+      kanten.push({ mx, my, e1, e2, farbe: volkFarbe(besitzer), offen: besitzer !== Z.volk && !!a.diplomatie?.[besitzer]?.offene_grenzen });
     }
   }
+  const punkt = (k, f) => weltZuSchirm(k.mx + k.e1[0] * f, k.my + k.e1[1] * f).concat(weltZuSchirm(k.mx + k.e2[0] * f, k.my + k.e2[1] * f));
+  // 1) Schimmer nach innen: zwei Stufen, außen kräftiger
+  for (const [f, al] of [[0.8, 0.32], [0.7, 0.16]]) {
+    ctx.globalAlpha = al;
+    for (const k of kanten) { if (k.offen && f < 0.75) continue; ctx.fillStyle = k.farbe; const [x1, y1, x2, y2] = punkt(k, f); pixelLinie(x1, y1, x2, y2, p, 4, 0); }
+  }
+  ctx.globalAlpha = 1;
+  // 2) dunkler Rand, 3) Linie in Volksfarbe (offene Grenzen gestrichelt)
+  for (const k of kanten) { ctx.fillStyle = 'rgba(11,13,20,0.85)'; const [x1, y1, x2, y2] = punkt(k, 0.9); pixelLinie(x1, y1, x2, y2, p, 4, k.offen ? 3 : 0); }
+  for (const k of kanten) { ctx.fillStyle = k.farbe; const [x1, y1, x2, y2] = punkt(k, 0.9); pixelLinie(x1, y1, x2, y2, p, 2, k.offen ? 3 : 0); }
 }
 /** Die beiden Ecken der Kante in Richtung r (Spitze oben, Richtungen O, NO, NW, W, SW, SO). */
 function kantenEcken(r) {
@@ -664,12 +698,11 @@ function zeichneEinheiten(liste, feld, s, t) {
     // Fußkreis in Volksfarbe
     // Landeinheit auf einem Wasserfeld = eingeschifft: sie sitzt in einem kleinen Ruderboot
     const imBoot = !e.tier && !!d && !['see_zivil', 'see_nah', 'see_fern', 'u_boot', 'traeger', 'transport', 'jaeger', 'bomber', 'rakete', 'atom'].includes(d.klasse) && !!GELAENDE[karte().gelaende[aktuellesFeld(e)]]?.wasser;
-    if (!imBoot) {
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y + 7 * s), 11 * s, 4 * s, 0, 0, Math.PI * 2); ctx.fill();
+    {
+      const p = Math.max(1, Math.round(s)), cx = Math.round(x / p) * p, cy = Math.round((y + 7 * s) / p) * p;
+      if (!imBoot) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; pixelEllipse(cx, cy, 11, 4, p, 0); }
+      ctx.fillStyle = ausgewaehlt ? '#ffe066' : farbe; pixelEllipse(cx, cy, 11, 4, p, ausgewaehlt ? 2 : 1);
     }
-    ctx.strokeStyle = ausgewaehlt ? '#ffe066' : farbe; ctx.lineWidth = Math.max(1, Math.round((ausgewaehlt ? 2 : 1.5) * s));
-    ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y + 7 * s), 11 * s, 4 * s, 0, 0, Math.PI * 2); ctx.stroke();
     let bild;
     if (e.tier) bild = sprite('tier', e.tier);
     else bild = sprite('einheit', e.typ, { farbe });

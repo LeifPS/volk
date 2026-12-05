@@ -8,7 +8,7 @@
 //   v.karten   = { militaer: [ids], wirtschaft: [...], diplomatie: [...], joker: [...] }
 //   v.freier_tausch = true nach jedem Civic-Abschluss (der nächste Kartenwechsel ist kostenlos)
 import { CIVIC, CIVICS, REGIERUNG, POLITIKKARTE, START_CIVICS } from '../daten/civics.js';
-import { STD } from '../regeln.js';
+import { STD, FUNKTIONEN } from '../regeln.js';
 import { pruefe } from './spiel.js';
 
 export const KATEGORIEN = ['militaer', 'wirtschaft', 'diplomatie', 'joker'];
@@ -45,6 +45,7 @@ export const civics = {
 
   /** Zeitpunkt, zu dem die aktive Civic fertig wird (für die Ereignisschleife), oder null. */
   civicZeit(v) {
+    if (!FUNKTIONEN.civics) return null;
     const cv = v.civics; if (!cv || !cv.aktiv) return null;
     const c = CIVIC[cv.aktiv]; if (!c) return null;
     const rate = this.kulturPunkteRate(v.id);
@@ -53,6 +54,7 @@ export const civics = {
   },
 
   befehl_civic(v, b) {
+    pruefe(FUNKTIONEN.civics, 'Kulturbaum, Regierungen und Politikkarten gibt es zurzeit nicht.');
     const c = CIVIC[b.id];
     pruefe(c, 'Unbekannte Civic.');
     const cv = this.civicsVon(v);
@@ -66,6 +68,7 @@ export const civics = {
   },
   /** Befehl: ganze Civic-Warteschlange setzen (fehlende Voraussetzungen werden eingefügt). */
   befehl_civic_schlange(v, b) {
+    pruefe(FUNKTIONEN.civics, 'Kulturbaum, Regierungen und Politikkarten gibt es zurzeit nicht.');
     pruefe(Array.isArray(b.ids) && b.ids.length <= 40, 'Ungültige Warteschlange.');
     this.aendern(v.id);
     const cv = this.civicsVon(v), neu = [], sim = { civics: { erforscht: { ...cv.erforscht } } };
@@ -112,6 +115,7 @@ export const civics = {
 
   /** Befehl: Regierung wechseln. Karten, die nicht mehr passen, fallen heraus; eine Weile wirkt die neue Regierung nur halb. */
   befehl_regierung(v, b) {
+    pruefe(FUNKTIONEN.civics, 'Kulturbaum, Regierungen und Politikkarten gibt es zurzeit nicht.');
     const r = REGIERUNG[b.id];
     pruefe(r, 'Unbekannte Regierung.');
     pruefe(this.regierungFrei(v, b.id), 'Diese Regierung ist noch nicht freigeschaltet (Kulturbaum).');
@@ -163,6 +167,7 @@ export const civics = {
   },
   /** Befehl: Politikkarten setzen (komplette Belegung). */
   befehl_karten(v, b) {
+    pruefe(FUNKTIONEN.civics, 'Kulturbaum, Regierungen und Politikkarten gibt es zurzeit nicht.');
     pruefe(v.regierung, 'Wähle zuerst eine Regierung.');
     const h = this.kartenHindernis(v, b.karten);
     pruefe(!h, h);
@@ -179,6 +184,7 @@ export const civics = {
 
   /** Reichsweite Boni aus Regierung (halb im Übergang) und Politikkarten. */
   politikBoni(v, b) {
+    if (!FUNKTIONEN.civics) return; // Civic-Boni stecken dann in den Forschungen (daten/ohne_civics.js), Regierung und Karten wirken nicht
     const add = (wk, f = 1) => { for (const [k, x] of Object.entries(wk || {})) b[k] = (b[k] || 0) + x * f; };
     const r = REGIERUNG[v.regierung?.id];
     if (r) { const f = this.imUebergang(v) ? 0.5 : 1; add(r.bonus, f); add(r.spezial?.wirkung, f); }
@@ -196,6 +202,7 @@ export const civics = {
 
   /** KI und Bots: Civic nach Persönlichkeit wählen, beste freie Regierung nehmen und Plätze automatisch belegen. */
   kiPolitik(v) {
+    if (!FUNKTIONEN.civics) return;
     const cv = this.civicsVon(v);
     if (!cv.aktiv) {
       const kand = CIVICS.filter((c) => this.civicMoeglich(v, c.id) && c.zeitalter <= Math.max(5, v.zeitalter || 0)).sort((a, b) => a.kosten - b.kosten || (a.id < b.id ? -1 : 1));

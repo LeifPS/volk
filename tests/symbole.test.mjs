@@ -1,3 +1,4 @@
+import './alles_an.mjs'; // Religion ist live aus, ihre Einheiten haben trotzdem Symbole
 // Bannersymbole: jede Einheit hat ein eigenes, gültiges 13×13-Symbol; keine zwei gleich (auch nicht gespiegelt).
 import test from 'node:test';
 import assert from 'node:assert/strict';

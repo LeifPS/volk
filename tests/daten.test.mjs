@@ -1,4 +1,4 @@
-import './religion_an.mjs'; // Religion ist live aus, die Logik wird trotzdem getestet
+import './alles_an.mjs'; // Religion und Kulturbaum sind live aus, Daten und Logik werden trotzdem getestet
 // Prüft die Spieldaten in public/shared/daten/ auf Vollständigkeit und Stimmigkeit (Vertrag: DATENFORMAT.md).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

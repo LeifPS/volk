@@ -16,6 +16,7 @@ import { DISTRIKTE, GEBAEUDE_DISTRIKT } from './distrikte.js';
 import { NATURWUNDER } from './naturwunder.js';
 import { LAGER_NAMEN, LAGERGUETER } from './rohstoffe.js';
 import { religionAusblenden } from './ohne_religion.js';
+import { civicsAusblenden } from './ohne_civics.js';
 
 export * from './zeitalter.js';
 export * from './gelaende.js';
@@ -34,6 +35,7 @@ export * from './eurekas.js';
 export * from './religion.js';
 export * from './spionage.js';
 export { RELIGIOES } from './ohne_religion.js';
+export { CIVIC_ZU_FORSCHUNG } from './ohne_civics.js';
 
 const nachId = (liste) => Object.assign(Object.create(null), Object.fromEntries(liste.map((x) => [x.id, x])));
 
@@ -70,3 +72,5 @@ for (const c of _CIVICS) c.eureka = EUREKAS_CIVIC[c.id] || null;
 
 // Religion aus dem Spiel (FUNKTIONEN.religion): Glaube, Heiligtum und religiöse Einheiten aus den Daten nehmen, siehe ohne_religion.js
 religionAusblenden({ FORSCHUNGEN, CIVICS: _CIVICS, REGIERUNGEN, POLITIKKARTEN, EINHEITEN, DISTRIKTE, GEBAEUDE_DISTRIKT, NATURWUNDER, EUREKAS_FORSCHUNG, EUREKAS_CIVIC, LAGER_NAMEN, LAGERGUETER });
+// Kulturbaum aus dem Spiel (FUNKTIONEN.civics): Civic-Boni an passende Forschungen hängen, siehe ohne_civics.js (nach der Religion, damit Glaube-Boni schon Kultur sind)
+civicsAusblenden({ CIVICS: _CIVICS, FORSCHUNGEN, FREIGESCHALTET_DURCH, EUREKAS_FORSCHUNG });

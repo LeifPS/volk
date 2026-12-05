@@ -1,3 +1,4 @@
+import './civics_an.mjs'; // Kulturbaum ist live aus, die Logik wird trotzdem getestet
 // Korps und Armeen: Freischaltung über den Kulturbaum, Zusammenlegen, Stärke, Unterhalt, Aufrüsten, KI.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -126,7 +127,7 @@ test('Altstand: Einheiten ohne Feld "formation" bleiben einzeln, die Migration b
   const { s, v, stadt } = welt([]);
   const [a] = paar(s, v, stadt, 'musketier', 1);
   assert.equal(s.formationStufe(a), 0); assert.equal(s.formationGroesse(a), 1);
-  assert.equal(Object.keys(SCHRITTE).length, 9); // Schritte ab 6 betreffen keine Formationen
+  assert.equal(Object.keys(SCHRITTE).length, 10); // Schritte ab 6 betreffen keine Formationen
   vorspulen(s, 30 * MIN);
   assert.deepEqual(zustandPruefen(s), []);
 });

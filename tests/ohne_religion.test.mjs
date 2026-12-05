@@ -47,3 +47,8 @@ test('Migration 9 -> 10: Heiligtümer, ihre Gebäude, religiöse Einheiten und G
   assert.equal(v.glaube, 0);
   assert.deepEqual(zustandPruefen(s), []);
 });
+
+test('Ohne Religion: jedes Naturwunder gibt weiter einen Distrikt-Bonus (Flüsterwald dann fürs Theater)', async () => {
+  const { NATURWUNDER } = await import('../public/shared/daten/index.js');
+  for (const n of NATURWUNDER) { assert.ok(Object.keys(n.nachbar || {}).length, n.id); assert.ok(!('heiligtum' in n.nachbar)); }
+});
