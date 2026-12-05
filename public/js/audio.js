@@ -397,6 +397,37 @@ class Spieler {
 }
 INSTR.perc = { lp: 9000 }; LAUT.perc = 1; PAN.perc = 0;
 
+// ---------------------------------------------------------------- Orchester-Musik aus Dateien
+// Zeitalter mit eigener Aufnahme (ElevenLabs Music, im Stil großer Strategiespiele: ein Thema, das mit den Zeitaltern wächst).
+// Zeitalter ohne Datei spielen weiter die erzeugte Chiptune-Musik.
+const MUSIK_DATEIEN = { 0: 'musik/antike.mp3', 1: 'musik/antike.mp3', 2: 'musik/mittelalter_a.mp3', 3: 'musik/mittelalter_b.mp3' };
+const DATEI_PEGEL = 0.55;
+const puffer = new Map();
+function ladePuffer(url) {
+  if (!puffer.has(url)) puffer.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, fehler) => ctx.decodeAudioData(b, ok, fehler))).catch(() => null));
+  return puffer.get(url);
+}
+/** Spielt eine Aufnahme in Schleife über den Musikbus; gleiche Schnittstelle wie der Chiptune-Spieler (z, ausblenden, endeZeit, plane). */
+class DateiSpieler {
+  constructor(c, ziel, z, url, start) {
+    this.z = z; this.url = url; this.endeZeit = Infinity; this.gain = c.createGain(); this.gain.gain.value = 0; this.gain.connect(ziel);
+    this.quelle = null;
+    ladePuffer(url).then((b) => {
+      if (!b || this.endeZeit !== Infinity) return;
+      const q = c.createBufferSource(); q.buffer = b; q.loop = true; q.connect(this.gain);
+      q.start(Math.max(start, c.currentTime + 0.05)); this.quelle = q;
+    });
+  }
+  einblenden(t, dauer) { const g = this.gain.gain; g.setValueAtTime(0, t); g.linearRampToValueAtTime(DATEI_PEGEL, t + dauer); }
+  ausblenden(dauer) {
+    const t = ctx.currentTime, g = this.gain.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + dauer);
+    this.endeZeit = t + dauer;
+    setTimeout(() => { try { this.quelle?.stop(); this.gain.disconnect(); } catch { } }, (dauer + 0.5) * 1000);
+  }
+  plane() { /* Aufnahme läuft von selbst */ }
+}
+
 // ---------------------------------------------------------------- Laufzeit
 let ctx = null, master = null, musikBus = null, effektBus = null, spieler = null, alteSpieler = [];
 let zeitalter = 0, takt = null, gestartet = false;
@@ -442,7 +473,7 @@ function tick() {
     const bis = ctx.currentTime + VORLAUF;
     for (const s of alteSpieler) s.plane(Math.min(bis, s.endeZeit)); // beim Überblenden läuft das alte Thema weiter
     const s = spieler;
-    if (s) {
+    if (s && s.song) {
       // nach langer Unterbrechung nicht nachholen, sondern um ganze Schleifen weiterrücken
       const schleife = s.song.laenge * s.song.sps, t = s.t0 + (s.runde * s.song.laenge + s.song.ev[s.idx].s) * s.song.sps;
       if (t < ctx.currentTime - 1) s.t0 += Math.ceil((ctx.currentTime - t) / schleife) * schleife;
@@ -456,11 +487,12 @@ function musikAktualisieren() {
   if (!ctx) return;
   const soll = E.musik ? zeitalter : null;
   if (spieler && spieler.z === soll) return;
+  if (spieler?.url && soll != null && MUSIK_DATEIEN[soll] === spieler.url) { spieler.z = soll; return; } // gleiche Aufnahme läuft einfach weiter
   if (spieler) { spieler.ausblenden(soll == null ? 1.5 : 3); alteSpieler.push(spieler); spieler = null; }
   alteSpieler = alteSpieler.filter((s) => ctx.currentTime < s.endeZeit);
   if (soll != null) {
     const start = ctx.currentTime + 0.15;
-    spieler = new Spieler(ctx, musikBus, soll, start + (alteSpieler.length ? 1.2 : 0));
+    spieler = MUSIK_DATEIEN[soll] ? new DateiSpieler(ctx, musikBus, soll, MUSIK_DATEIEN[soll], start + (alteSpieler.length ? 1.2 : 0)) : new Spieler(ctx, musikBus, soll, start + (alteSpieler.length ? 1.2 : 0));
     spieler.einblenden(start, alteSpieler.length ? 4 : 2.5);
   }
   starteTakt();
