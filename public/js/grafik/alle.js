@@ -16,6 +16,8 @@ import './sprites/einheiten_zukunft_land.js';
 import './sprites/einheiten_zukunft_luft_see.js';
 import './sprites/gebaeude_zukunft.js';
 import './sprites/wunder_zukunft.js';
+import './sprites/wunder_neu.js';
+import './sprites/wunder_bezirk.js';
 import './sprites/kolonie.js';
 import './sprites/naturwunder.js';
 import './sprites/distrikte.js';

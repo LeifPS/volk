@@ -68,8 +68,8 @@ const ROH = [
   ['reiterei', 'Reiterei', 'militaer', 4, ['rad'], ['g:stall', 'b:tempo_land=2'], 'Auf dem Rücken der Pferde werden Wege kürzer.'],
   ['salzgewinnung', 'Salzgewinnung', 'wirtschaft', 4, ['tauschhandel', 'steinmetzkunst'], ['v:salzwerk', 'b:gold_prozent=2'], 'Weißes Gold: Salz macht Speisen haltbar und Händler reich.'],
   ['priestertum', 'Priestertum', 'wissen', 4, ['kalender', 'ahnenkult'], ['g:denkmal', 'v:irrlichtschrein'], 'Priester deuten die Zeichen und hüten heilige Orte.'],
-  ['sternkunde', 'Sternkunde', 'wissen', 4, ['kalender'], ['b:wissenschaft_prozent=3'], 'Die Sterne wandern nach festen Regeln über den Himmel.'],
-  ['kraeuterkunde', 'Kräuterkunde', 'wissen', 4, ['kalender', 'ackerbau'], ['v:pilzzucht', 'b:heilung_prozent=5'], 'Die richtige Pflanze lindert Schmerz und schließt Wunden.'],
+  ['sternkunde', 'Sternkunde', 'wissen', 4, ['kalender'], ['w:stonehenge', 'b:wissenschaft_prozent=3'], 'Die Sterne wandern nach festen Regeln über den Himmel.'],
+  ['kraeuterkunde', 'Kräuterkunde', 'wissen', 4, ['kalender', 'ackerbau'], ['w:haengende_gaerten', 'v:pilzzucht', 'b:heilung_prozent=5'], 'Die richtige Pflanze lindert Schmerz und schließt Wunden.'],
   // Spalte 5
   ['monumentalbau', 'Monumentalbau', 'staat', 5, ['priestertum', 'palisadenbau'], ['w:pyramiden', 'b:bauzeit_prozent=-3'], 'Tausende Hände, ein Plan: Bauwerke für die Ewigkeit.'],
   ['feuerzeichen', 'Feuerzeichen', 'militaer', 5, ['palisadenbau', 'sternkunde'], ['v:aussenposten', 'b:sicht=1'], 'Ein Feuer auf dem Hügel warnt das ganze Land.'],
@@ -110,7 +110,7 @@ const ROH = [
   ['rhetorik', 'Rhetorik', 'staat', 9, ['literatur', 'diplomatie'], ['o:karten_tausch', 'b:kultur_prozent=3'], 'Wer gut redet, gewinnt Verbündete und Wissen.'],
   ['republik', 'Republik', 'staat', 9, ['diplomatie', 'literatur'], ['o:tribut', 'b:gold_prozent=3'], 'Bürger wählen ihre Vertreter und zahlen gern ihre Steuern.'],
   // Spalte 10
-  ['kartografie', 'Kartografie', 'see', 10, ['mehrruderer', 'rhetorik'], ['b:tempo_see=5', 'b:sicht=1'], 'Karten zeigen Küsten, Strömungen und fremde Länder.'],
+  ['kartografie', 'Kartografie', 'see', 10, ['mehrruderer', 'rhetorik'], ['w:leuchtturm_alexandria', 'b:tempo_see=5', 'b:sicht=1'], 'Karten zeigen Küsten, Strömungen und fremde Länder.'],
   ['heerwesen', 'Heerwesen', 'militaer', 10, ['legionsdrill', 'republik'], ['o:aufruesten', 'b:unterhalt_rabatt=5'], 'Ein stehendes Heer mit Sold, Ausrüstung und Ordnung.'],
   ['astronomie', 'Astronomie', 'wissen', 10, ['mathematik', 'philosophie'], ['b:wissenschaft_prozent=3'], 'Die Erde ist eine Kugel, und man kann sie vermessen.'],
   ['stadtplanung', 'Stadtplanung', 'staat', 10, ['ingenieurskunst', 'republik'], ['b:bauzeit_prozent=-5', 'b:zufriedenheit=1'], 'Gerade Straßen, Plätze und Kanäle ordnen die wachsende Stadt.'],
@@ -118,8 +118,8 @@ const ROH = [
   // ======================= MITTELALTER (Spalten 11-16) =======================
   // Spalte 11
   ['feudalismus', 'Feudalismus', 'staat', 11, ['heerwesen', 'stadtplanung'], ['e:pikenier', 'b:produktion_prozent=2'], 'Land gegen Treue: Lehnsherren rufen ihre Bauern zu den Piken.'],
-  ['theologie', 'Theologie', 'wissen', 11, ['polytheismus', 'rhetorik'], ['e:apostel', 'g:kathedrale', 'b:zufriedenheit=1'], 'Gelehrte Mönche schreiben über Glauben und Welt.'],
-  ['bewaesserung', 'Bewässerung', 'wirtschaft', 11, ['ingenieurskunst', 'stadtplanung'], ['v:bewaesserte_farm', 'v:wassermuehle', 'b:nahrung_prozent=3'], 'Gräben und Wehre bringen Wasser auf jedes Feld.'],
+  ['theologie', 'Theologie', 'wissen', 11, ['polytheismus', 'rhetorik'], ['w:hagia_sophia', 'e:apostel', 'g:kathedrale', 'b:zufriedenheit=1'], 'Gelehrte Mönche schreiben über Glauben und Welt.'],
+  ['bewaesserung', 'Bewässerung', 'wirtschaft', 11, ['ingenieurskunst', 'stadtplanung'], ['w:angkor_wat', 'v:bewaesserte_farm', 'v:wassermuehle', 'b:nahrung_prozent=3'], 'Gräben und Wehre bringen Wasser auf jedes Feld.'],
   ['stahlschmieden', 'Stahlschmieden', 'militaer', 11, ['eisenverarbeitung', 'heerwesen'], ['e:langschwertkaempfer'], 'Gefaltetes Eisen wird zu Stahl, hart und biegsam zugleich.'],
   ['kompass', 'Kompass', 'see', 11, ['kartografie'], ['e:kogge'], 'Eine Nadel zeigt nach Norden, auch wenn keine Sterne leuchten.'],
   ['handelsstrassen', 'Handelsstraßen', 'wirtschaft', 11, ['muenzwesen', 'stadtplanung'], ['e:handelstross', 'g:karawanserei', 'b:handel_gold_prozent=10'], 'Sichere Wege für Händler von Markt zu Markt.'],
@@ -168,7 +168,7 @@ const ROH = [
   ['musketen', 'Musketen', 'militaer', 18, ['schiesspulver', 'langbogen'], ['e:musketier'], 'Jeder Soldat trägt nun eine Feuerwaffe.'],
   ['seekriegskunst', 'Seekriegskunst', 'see', 18, ['takelage', 'schiesspulver'], ['e:fregatte'], 'Kanonen an Bord und eine schnelle Takelage: die Fregatte.'],
   ['physik', 'Physik', 'wissen', 18, ['humanismus', 'metallguss'], ['b:wissenschaft_prozent=2', 'b:produktion_prozent=2'], 'Fallende Äpfel und rollende Kugeln folgen denselben Gesetzen.'],
-  ['maezenatentum', 'Mäzenatentum', 'staat', 18, ['humanismus', 'bankwesen'], ['g:opernhaus', 'b:kultur_prozent=3'], 'Reiche Familien fördern Maler, Musiker und Baumeister.'],
+  ['maezenatentum', 'Mäzenatentum', 'staat', 18, ['humanismus', 'bankwesen'], ['w:petersdom', 'g:opernhaus', 'b:kultur_prozent=3'], 'Reiche Familien fördern Maler, Musiker und Baumeister.'],
   ['kanalbau', 'Kanalbau', 'industrie', 18, ['pflasterung', 'bankwesen'], ['v:kanal'], 'Schleusen und Gräben verbinden Flüsse und Meere.'],
   ['plantagenwirtschaft', 'Plantagenwirtschaft', 'wirtschaft', 18, ['bankwesen', 'viehwirtschaft'], ['v:grossplantage', 'b:gold_prozent=2'], 'Weite Felder voller Zucker, Tee und Baumwolle.'],
   // Spalte 19
@@ -189,7 +189,7 @@ const ROH = [
   ['architektur', 'Architektur', 'industrie', 21, ['gartenkunst', 'bastionen'], ['w:taj_mahal', 'b:bauzeit_prozent=-5'], 'Kuppeln und Säulen nach den Regeln der Harmonie.'],
   ['werftindustrie', 'Werftindustrie', 'see', 21, ['galeonen', 'manufakturwesen'], ['g:trockendock'], 'Große Trockendocks bauen Schiffe wie am Fließband.'],
   ['wissenschaftliche_methode', 'Wissenschaftliche Methode', 'wissen', 21, ['physik', 'gelehrtenaustausch'], ['b:wissenschaft_prozent=3'], 'Beobachten, vermuten, prüfen: Wissen wird überprüfbar.'],
-  ['buerokratie', 'Bürokratie', 'staat', 21, ['merkantilismus', 'manufakturwesen'], ['o:bauplatz_2', 'e:spion'], 'Beamte und Formulare: Mehrere Bauvorhaben laufen gleichzeitig, und ein geheimer Dienst wacht über das Reich.'],
+  ['buerokratie', 'Bürokratie', 'staat', 21, ['merkantilismus', 'manufakturwesen'], ['w:verbotene_stadt', 'o:bauplatz_2', 'e:spion'], 'Beamte und Formulare: Mehrere Bauvorhaben laufen gleichzeitig, und ein geheimer Dienst wacht über das Reich.'],
   ['linientaktik', 'Linientaktik', 'militaer', 21, ['musketen', 'ballistik', 'soeldnerwesen'], ['b:erfahrung_prozent=5', 'b:stadt_staerke=2'], 'Salve um Salve in geschlossener Reihe.'],
   // Spalte 22
   ['aufklaerung', 'Aufklärung', 'wissen', 22, ['wissenschaftliche_methode', 'architektur'], ['b:kultur_prozent=3', 'b:zufriedenheit=1'], 'Habe Mut, dich deines eigenen Verstandes zu bedienen!'],
@@ -202,7 +202,7 @@ const ROH = [
   ['dampfmaschine', 'Dampfmaschine', 'industrie', 23, ['wissenschaftliche_methode', 'manufakturwesen'], ['b:produktion_prozent=3'], 'Feuer, Wasser und Kolben: Die Industrie erwacht.'],
   ['kohleabbau', 'Kohleabbau', 'industrie', 23, ['grubenbau', 'wissenschaftliche_methode'], ['r:kohle'], 'Schwarzes Gold aus der Tiefe treibt die neuen Maschinen.'],
   ['gezogene_laeufe', 'Gezogene Läufe', 'militaer', 23, ['militaerwissenschaft', 'linientaktik'], ['e:gewehrschuetze'], 'Rillen im Lauf lassen die Kugel weit und genau fliegen.'],
-  ['aktiengesellschaften', 'Aktiengesellschaften', 'wirtschaft', 23, ['volkswirtschaft'], ['g:boerse', 'b:gold_prozent=3'], 'Viele Anteilseigner teilen Gewinn und Risiko.'],
+  ['aktiengesellschaften', 'Aktiengesellschaften', 'wirtschaft', 23, ['volkswirtschaft'], ['w:big_ben', 'g:boerse', 'b:gold_prozent=3'], 'Viele Anteilseigner teilen Gewinn und Risiko.'],
   ['bildungsreform', 'Bildungsreform', 'wissen', 23, ['aufklaerung'], ['g:schule', 'b:wissenschaft_prozent=2'], 'Schulpflicht für alle Kinder.'],
   ['kavallerietaktik', 'Kavallerietaktik', 'militaer', 23, ['kuerassiere', 'militaerwissenschaft'], ['e:kavallerie'], 'Schnelle Reiterei für Aufklärung und Verfolgung.'],
   // Spalte 24
@@ -213,7 +213,7 @@ const ROH = [
   ['anatomie', 'Anatomie', 'wissen', 24, ['aufklaerung', 'alchemie'], ['e:sanitaeter', 'b:heilung_prozent=10'], 'Ärzte verstehen endlich, was im Körper geschieht.'],
   ['archaeologie', 'Archäologie', 'wissen', 24, ['bildungsreform'], ['g:museum', 'b:kultur_prozent=3'], 'Ausgrabungen bringen vergessene Schätze ans Licht.'],
   // Spalte 25
-  ['stahlerzeugung', 'Stahlerzeugung', 'industrie', 25, ['industrialisierung'], ['g:stahlwerk', 'v:industriemine'], 'Hochöfen erzeugen Stahl in riesigen Mengen.'],
+  ['stahlerzeugung', 'Stahlerzeugung', 'industrie', 25, ['industrialisierung'], ['w:eiffelturm', 'g:stahlwerk', 'v:industriemine'], 'Hochöfen erzeugen Stahl in riesigen Mengen.'],
   ['panzerschiffe', 'Panzerschiffe', 'see', 25, ['dampfschifffahrt', 'industrialisierung'], ['e:panzerschiff'], 'Eiserne Schiffe lassen Kanonenkugeln abprallen.'],
   ['seemacht', 'Seemacht', 'see', 25, ['chronometer', 'feldartillerie'], ['e:linienschiff'], 'Wer die Meere beherrscht, beherrscht den Handel.'],
   ['hygiene', 'Hygiene', 'wissen', 25, ['anatomie'], ['g:krankenhaus', 'b:heilung_prozent=10'], 'Sauberes Wasser und Seife retten mehr Leben als jede Arznei.'],
@@ -276,8 +276,8 @@ const ROH = [
   // Spalte 34
   ['schwere_panzer', 'Schwere Panzer', 'militaer', 34, ['panzerabwehr', 'panzerbau'], ['e:schwerer_panzer'], 'Dickere Panzerung und ein größeres Geschütz.'],
   ['zivilluftfahrt', 'Zivilluftfahrt', 'luft', 34, ['konsumgesellschaft', 'militaerluftfahrt'], ['g:flughafen', 'b:handel_gold_prozent=10'], 'Passagierflugzeuge verbinden die Kontinente.'],
-  ['stahlbeton', 'Stahlbeton', 'industrie', 34, ['luftverteidigung', 'glas_und_eisenbau'], ['g:betonbunker', 'v:bunkeranlage', 'b:stadt_hp=50'], 'Beton mit Stahlgeflecht hält fast allem stand.'],
-  ['staudammbau', 'Staudammbau', 'industrie', 34, ['autobahnbau', 'elektronik'], ['v:wasserkraftwerk', 'b:produktion_prozent=3'], 'Gewaltige Mauern stauen Flüsse zu Seen voller Energie.'],
+  ['stahlbeton', 'Stahlbeton', 'industrie', 34, ['luftverteidigung', 'glas_und_eisenbau'], ['w:empire_state_building', 'g:betonbunker', 'v:bunkeranlage', 'b:stadt_hp=50'], 'Beton mit Stahlgeflecht hält fast allem stand.'],
+  ['staudammbau', 'Staudammbau', 'industrie', 34, ['autobahnbau', 'elektronik'], ['w:panamakanal', 'v:wasserkraftwerk', 'b:produktion_prozent=3'], 'Gewaltige Mauern stauen Flüsse zu Seen voller Energie.'],
   ['landtechnik', 'Landtechnik', 'wirtschaft', 34, ['kaeltetechnik', 'konsumgesellschaft'], ['v:mechanisierte_farm', 'v:aquakultur', 'b:nahrung_prozent=5'], 'Mähdrescher und Fischfarmen ernähren Millionen.'],
   ['tourismus', 'Tourismus', 'wirtschaft', 34, ['konsumgesellschaft', 'autobahnbau'], ['v:ferienanlage', 'b:kultur_prozent=3'], 'Reisende aus aller Welt bestaunen deine Wunder.'],
   // Spalte 35
@@ -297,7 +297,7 @@ const ROH = [
   ['duesentriebwerk', 'Düsentriebwerk', 'luft', 37, ['zivilluftfahrt', 'raketentechnik'], ['e:duesenjaeger'], 'Schneller als der Schall: Düsen ersetzen Propeller.'],
   ['kunststoffe', 'Kunststoffe', 'industrie', 37, ['oelraffination', 'kernphysik'], ['b:produktion_prozent=3'], 'Leicht, billig und in jeder Form: Plastik verändert alles.'],
   ['infanterietaktik', 'Moderne Infanterietaktik', 'militaer', 37, ['panzerabwehr', 'fliessbandfertigung', 'luftlandetruppen'], ['e:moderne_infanterie'], 'Funk, Nachtsicht und Schutzwesten für jeden Soldaten.'],
-  ['massenmedien', 'Massenmedien', 'staat', 37, ['buergerrechte', 'rundfunk'], ['g:medienzentrum', 'b:kultur_prozent=3'], 'Fernsehen bringt die Welt in jedes Wohnzimmer.'],
+  ['massenmedien', 'Massenmedien', 'staat', 37, ['buergerrechte', 'rundfunk'], ['w:opernhaus_sydney', 'g:medienzentrum', 'b:kultur_prozent=3'], 'Fernsehen bringt die Welt in jedes Wohnzimmer.'],
   // Spalte 38
   ['kernspaltung', 'Kernspaltung', 'raumfahrt', 38, ['atomtheorie'], ['g:kernkraftwerk'], 'Gespaltene Atome liefern Energie für ganze Länder.'],
   ['satelliten', 'Satelliten', 'raumfahrt', 38, ['raketentechnik', 'computer'], ['b:sicht=1'], 'Augen im Orbit sehen jeden Winkel der Erde.'],
@@ -321,7 +321,7 @@ const ROH = [
   // Spalte 41
   ['fernlenkwaffen', 'Fernlenkwaffen', 'raumfahrt', 41, ['raumfahrt', 'mehrfachraketenwerfer'], ['g:raketenbasis', 'e:lenkrakete'], 'Raketen mit Reichweiten über ganze Kontinente.'],
   ['nanotechnologie', 'Nanotechnologie', 'industrie', 41, ['robotik'], ['b:produktion_prozent=5'], 'Werkzeuge, kleiner als eine Zelle.'],
-  ['teilchenphysik', 'Teilchenphysik', 'raumfahrt', 41, ['orbitalforschung', 'kernspaltung'], ['b:wissenschaft_prozent=5'], 'Riesige Beschleuniger zerlegen Atome in ihre Bausteine.'],
+  ['teilchenphysik', 'Teilchenphysik', 'raumfahrt', 41, ['orbitalforschung', 'kernspaltung'], ['w:cern', 'b:wissenschaft_prozent=5'], 'Riesige Beschleuniger zerlegen Atome in ihre Bausteine.'],
   ['weltgemeinschaft', 'Weltgemeinschaft', 'staat', 41, ['vernetzung', 'massenmedien', 'moderne_medizin'], ['b:zufriedenheit=2', 'b:kultur_prozent=5'], 'Die Völker der Welt beraten gemeinsam ihre Zukunft.'],
   // Spalte 42
   ['kernwaffenforschung', 'Kernwaffenforschung', 'raumfahrt', 42, ['teilchenphysik', 'fernlenkwaffen'], ['b:stadt_hp=50', 'b:stadt_staerke=5'], 'Eine Waffe, deren bloße Existenz die Welt verändert.'],
@@ -343,7 +343,7 @@ const ROH = [
   ['exoskelette', 'Exoskelette', 'militaer', 45, ['lernende_maschinen', 'seltene_erden_abbau', 'verbundpanzerung'], ['e:exoskelett_infanterie'], 'Kraftverstärkte Anzüge machen aus Soldaten kleine Riesen.'],
   ['schwarmdrohnen', 'Schwarmdrohnen', 'luft', 45, ['drohnentechnik', 'lernende_maschinen'], ['e:drohnenschwarm'], 'Hunderte kleiner Drohnen handeln wie ein einziger Vogelschwarm.'],
   // Spalte 46
-  ['intelligente_netze', 'Intelligente Netze', 'industrie', 46, ['autonome_fahrzeuge', 'solartechnik'], ['g:intelligentes_stromnetz'], 'Das Stromnetz lernt, wann und wo Energie gebraucht wird.'],
+  ['intelligente_netze', 'Intelligente Netze', 'industrie', 46, ['autonome_fahrzeuge', 'solartechnik'], ['w:solarfeld', 'g:intelligentes_stromnetz'], 'Das Stromnetz lernt, wann und wo Energie gebraucht wird.'],
   ['genom_bearbeitung', 'Genom-Bearbeitung', 'wissen', 46, ['sprachverstehen', 'moderne_medizin'], ['g:genlabor', 'b:heilung_prozent=10'], 'Krankheiten werden an der Wurzel geheilt.'],
   ['vertikale_landwirtschaft', 'Vertikale Landwirtschaft', 'wirtschaft', 46, ['autonome_fahrzeuge', 'landtechnik'], ['g:vertikalfarm', 'b:nahrung_prozent=5'], 'Felder stapeln sich in Türmen mitten in der Stadt.'],
   ['laserabwehr_technik', 'Laserabwehr', 'militaer', 46, ['schwarmdrohnen', 'boden_luft_raketen'], ['g:laserturm', 'e:laserabwehr'], 'Lichtstrahlen holen Drohnen und Raketen vom Himmel.'],
@@ -351,7 +351,7 @@ const ROH = [
   // Spalte 47
   ['virtuelle_welten', 'Virtuelle Welten', 'staat', 47, ['sprachverstehen', 'massenmedien'], ['g:virtuelles_forum', 'b:kultur_prozent=5'], 'Menschen treffen sich in Welten, die nur im Rechner existieren.'],
   ['autonome_fertigung', 'Autonome Fertigung', 'industrie', 47, ['intelligente_netze', 'robotik'], ['g:autonome_fabrik', 'b:produktion_prozent=5'], 'Fabriken planen, bauen und reparieren sich selbst.'],
-  ['unterwasserdrohnen_technik', 'Unterwasserdrohnen', 'see', 47, ['schwarmdrohnen', 'marinelenkwaffen'], ['e:unterwasserdrohne'], 'Unbemannte Tauchboote lauern in der Tiefe.'],
+  ['unterwasserdrohnen_technik', 'Unterwasserdrohnen', 'see', 47, ['schwarmdrohnen', 'marinelenkwaffen'], ['w:ozeanstadt', 'e:unterwasserdrohne'], 'Unbemannte Tauchboote lauern in der Tiefe.'],
   ['drohnenlogistik', 'Drohnenlogistik', 'wirtschaft', 47, ['autonome_fahrzeuge', 'containerlogistik'], ['g:drohnenhafen', 'b:handel_gold_prozent=10'], 'Pakete fliegen von selbst über Meere und Grenzen.'],
   ['ki_medizin', 'KI-Medizin', 'wissen', 47, ['genom_bearbeitung'], ['e:medi_drohne'], 'Ärzte bekommen einen Kollegen, der jedes Fachbuch auswendig kennt.'],
   // Spalte 48
@@ -378,7 +378,7 @@ const ROH = [
   ['schwebepanzer_technik', 'Schwebepanzer', 'militaer', 52, ['magnetschwebetechnik', 'autonome_panzer_technik'], ['e:schwebepanzer'], 'Panzer gleiten über Sumpf, Sand und Fels.'],
   ['schienenkanonen', 'Schienenkanonen', 'militaer', 52, ['fusionsreaktor_bau', 'supraleiter', 'mehrfachraketenwerfer'], ['e:railgun_batterie'], 'Magnetfelder schleudern Geschosse schneller als jeder Knall.'],
   ['energieschilde', 'Energieschilde', 'militaer', 52, ['plasmawaffen', 'laserabwehr_technik'], ['g:energieschild', 'e:schildgenerator'], 'Eine leuchtende Kuppel hält Bomben und Geschosse auf.'],
-  ['hyperloop_technik', 'Hyperloop', 'staat', 52, ['magnetschwebetechnik', 'digitale_verwaltung'], ['g:hyperloop_station'], 'Kapseln rasen durch luftleere Röhren von Stadt zu Stadt.'],
+  ['hyperloop_technik', 'Hyperloop', 'staat', 52, ['magnetschwebetechnik', 'digitale_verwaltung'], ['w:kontinentalbahn', 'g:hyperloop_station'], 'Kapseln rasen durch luftleere Röhren von Stadt zu Stadt.'],
   // Spalte 53
   ['co2_entzug', 'CO2-Entzug', 'wissen', 53, ['fusionsreaktor_bau', 'klimaforschung'], ['g:co2_waescher', 'b:nahrung_prozent=5', 'b:zufriedenheit=1'], 'Anlagen holen das Treibhausgas zurück aus der Luft.'],
   ['hyperschalltechnik', 'Hyperschalltechnik', 'luft', 53, ['plasmawaffen', 'jagddrohnen'], ['e:hyperschallbomber'], 'Flugzeuge mit glühender Nase und fünffacher Schallgeschwindigkeit.'],
@@ -387,7 +387,7 @@ const ROH = [
   // Spalte 54
   ['plasmaschiffe', 'Plasma-Kriegsschiffe', 'see', 54, ['fusionsantrieb_schiffe', 'energieschilde'], ['e:plasmakreuzer'], 'Schwimmende Festungen mit Plasma-Geschützen.'],
   ['hyperschallraketen', 'Hyperschallraketen', 'militaer', 54, ['hyperschalltechnik', 'schienenkanonen'], ['e:hyperschallrakete'], 'Raketen, die kein Abwehrsystem mehr rechtzeitig sieht.'],
-  ['fusionsstaedte', 'Fusionsstädte', 'staat', 54, ['energienetz_global', 'hyperloop_technik'], ['b:zufriedenheit=2', 'b:kultur_prozent=5'], 'Saubere, helle Städte ohne Rauch und Lärm.'],
+  ['fusionsstaedte', 'Fusionsstädte', 'staat', 54, ['energienetz_global', 'hyperloop_technik'], ['w:farmstadt', 'b:zufriedenheit=2', 'b:kultur_prozent=5'], 'Saubere, helle Städte ohne Rauch und Lärm.'],
   // Spalte 55
   ['kuenstliche_sonne_technik', 'Künstliche Sonne', 'raumfahrt', 55, ['fusionsreaktor_bau', 'energienetz_global', 'quantencomputer_bau'], ['w:kuenstliche_sonne'], 'Ein Stern, gebaut von Menschenhand.'],
   ['orbitalraketen', 'Orbitalraketen', 'raumfahrt', 55, ['hyperschallraketen', 'kernfusion'], ['b:sicht=1'], 'Wiederverwendbare Raketen machen den Weg ins All alltäglich.'],
@@ -398,14 +398,14 @@ const ROH = [
   ['leichtbau_titan', 'Titanlegierungen', 'industrie', 56, ['supraleiter', 'seltene_erden_abbau'], ['b:produktion_prozent=3'], 'Leicht wie Aluminium, hart wie Stahl: Titan für Raumschiffe und Türme.'],
   ['raumfahrtmedizin', 'Raumfahrtmedizin', 'wissen', 56, ['nanomedizin'], ['b:heilung_prozent=10'], 'Der Körper lernt, monatelang in der Schwerelosigkeit zu leben.'],
   // Spalte 57
-  ['orbitalwerften', 'Orbitalwerften', 'raumfahrt', 57, ['orbitalbau'], ['g:orbitalwerft'], 'Schiffe, die nie den Boden berühren, werden direkt im All gebaut.'],
+  ['orbitalwerften', 'Orbitalwerften', 'raumfahrt', 57, ['orbitalbau'], ['w:orbitalwerft_gross', 'g:orbitalwerft'], 'Schiffe, die nie den Boden berühren, werden direkt im All gebaut.'],
   ['raumjaeger_technik', 'Raumjäger', 'luft', 57, ['orbitalbau', 'hyperschalltechnik'], ['e:raumjaeger'], 'Wendige Jäger kämpfen zwischen Erde und Mond.'],
   ['orbitale_solarkraft', 'Orbitale Solarkraft', 'industrie', 57, ['orbitalbau', 'energienetz_global'], ['g:orbitalkraftwerk'], 'Riesige Sonnensegel im All schicken Energie zur Erde.'],
   ['raumanzug_infanterie', 'Raumlandetruppen', 'militaer', 57, ['orbitalbau', 'plasmawaffen'], ['e:raumlandetruppe'], 'Soldaten in Raumanzügen landen dort, wo es keine Luft gibt.'],
   ['mondlandung', 'Mondbasis', 'raumfahrt', 57, ['orbitalbau', 'raumfahrtmedizin'], ['d:kuppelviertel', 'e:kolonist', 'v:mondmine', 'v:kuppelfarm'], 'Die ersten Menschen bleiben auf dem Mond: Kolonisten gründen Kuppelstädte im All.'],
   // Spalte 58
   ['helium3_abbau', 'Helium-3-Abbau', 'industrie', 58, ['mondlandung', 'kernfusion'], ['r:helium3', 'v:heliumextraktor'], 'Der Mondstaub enthält den saubersten Brennstoff der Fusion.'],
-  ['orbitalabwehr_technik', 'Orbitalabwehr', 'militaer', 58, ['raumjaeger_technik', 'energieschilde'], ['g:orbitalabwehr', 'e:orbitalflak'], 'Geschütze, die bis in den Orbit reichen.'],
+  ['orbitalabwehr_technik', 'Orbitalabwehr', 'militaer', 58, ['raumjaeger_technik', 'energieschilde'], ['w:asteroidenschild', 'g:orbitalabwehr', 'e:orbitalflak'], 'Geschütze, die bis in den Orbit reichen.'],
   ['orbitalbomber_technik', 'Orbitalbomber', 'luft', 58, ['raumjaeger_technik', 'hyperschallraketen'], ['e:orbitalbomber'], 'Bomber, die aus dem All angreifen.'],
   ['asteroidenbergbau', 'Asteroidenbergbau', 'industrie', 58, ['mondlandung', 'leichtbau_titan'], ['d:bergbaudistrikt', 'v:asteroidenbohrer', 'b:produktion_prozent=3'], 'Ein einziger Felsbrocken im All enthält mehr Metall als ein ganzes Gebirge.'],
   ['raumfrachter_technik', 'Raumfrachter', 'wirtschaft', 58, ['orbitalbau', 'drohnenlogistik'], ['e:raumfrachter', 'e:orbitalfaehre', 'b:handel_gold_prozent=10'], 'Frachter pendeln zwischen Erde, Mond und Stationen.'],
@@ -433,7 +433,7 @@ const ROH = [
   ['materiewandlung', 'Materiewandlung', 'industrie', 63, ['exotische_werkstoffe', 'autonome_fertigung'], ['g:materiewandler'], 'Aus Staub wird Stein, aus Stein wird Eisen.'],
   ['nanoschwaerme', 'Nanoschwärme', 'militaer', 63, ['exotische_werkstoffe', 'schwerelosigkeitstaktik'], ['e:nanoschwarm'], 'Milliarden winziger Maschinen formen sich zu Kriegern.'],
   // Spalte 64
-  ['sternenobservatorien', 'Sternenobservatorien', 'wissen', 64, ['gravitationsphysik', 'raumstationsnetz'], ['g:sternenobservatorium', 'b:sicht=1'], 'Teleskope so groß wie Städte blicken bis an den Rand des Alls.'],
+  ['sternenobservatorien', 'Sternenobservatorien', 'wissen', 64, ['gravitationsphysik', 'raumstationsnetz'], ['w:leuchtfeuer', 'g:sternenobservatorium', 'b:sicht=1'], 'Teleskope so groß wie Städte blicken bis an den Rand des Alls.'],
   ['gravitationswaffen', 'Gravitationswaffen', 'militaer', 64, ['gravitationsphysik', 'kinetische_waffen'], ['e:gravitationswerfer'], 'Waffen, die Mauern unter ihrem eigenen Gewicht zerbrechen lassen.'],
   ['sternenjaeger_technik', 'Sternenjäger', 'luft', 64, ['sternenhafen_bau', 'raumjaeger_technik'], ['e:sternenjaeger'], 'Jäger mit kristallinen Flügeln und Antimaterie-Antrieb.'],
   ['planetarer_schild_technik', 'Planetarer Schild', 'militaer', 64, ['gravitationsphysik', 'energieschilde', 'orbitalabwehr_technik'], ['g:planetarer_schild'], 'Ein Schild, der ganze Städte vor allem schützt.'],

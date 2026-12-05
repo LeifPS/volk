@@ -342,8 +342,17 @@ function zeichneNaturwunder(nw, s, t) {
 /** Weltwunder auf seinem Feld; während des Baus ein Gerüst um ein halb durchsichtiges Modell. */
 function zeichneWunderFeld(f, x, y, s, t) {
   const id = f.wu || f.wb;
-  const bild = sprite('wunder', id);
+  // Neues Format (64x56, wie Distrikte): auf dem Feld wie ein Bezirk, mit Fahne in der Farbe des Besitzers
+  const besitzer = stadt(f.s)?.volk;
+  const bild = sprite('wunder', id, { farbe: volkFarbe(besitzer) });
   if (!bild) return;
+  if (bild.height === 56) {
+    if (f.wu) { male(bild, x - 32 * s, y - 44 * s, s); AN.zeichneWunderAnim(id, x - 20 * s, y - 30 * s, 40 * s, 24 * s, s, t, WUNDER_NACH_ID[id]?.zeitalter || 0); return; }
+    male(bild, x - 32 * s, y - 44 * s, s, 0.45);
+    const bs = sprite('distrikt', 'baustelle', { zeitalter: volk(besitzer)?.zeitalter ?? 0, farbe: volkFarbe(besitzer) });
+    if (bs) male(bs, x - 32 * s, y - 44 * s, s, 0.85);
+    return;
+  }
   const breite = 56 * s, hoehe = bild.height / bild.width * breite;
   const x0 = x - breite / 2, y0 = y + 10 * s - hoehe;
   if (f.wu) { ctx.drawImage(bild, Math.round(x0), Math.round(y0), Math.round(breite), Math.round(hoehe)); AN.zeichneWunderAnim(id, x0, y0, breite, hoehe, s, t, WUNDER_NACH_ID[id]?.zeitalter || 0); return; }

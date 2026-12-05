@@ -1245,3 +1245,6 @@ definiere('distrikt', 'baustelle', {
   w: 64, h: 56, zeitalterVarianten: true, umriss: false,
   zeichne(p, o) { baustelle(p, Math.max(0, Math.min(10, o.zeitalter | 0))); },
 });
+
+// Hilfen für andere Sprite-Dateien im gleichen Stil (Weltwunder als Bezirk).
+export const BEZIRK = { WASSER, bodenWasser, schiff, kran, kiste, fass, teil, quader, satteldach, giebeldach, zeltdach, kuppel, fenster, tuer, fahne, banner, zylinder, ring, kegel, baum, zypresse, busch, haus, toene, s2, bodenLand, flachdach, lichtband, STEIN, GRUEN, BODEN, WEISS, GLAS, STAHL, BETON };

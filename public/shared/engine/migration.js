@@ -1,7 +1,7 @@
 // Versionierte Migration des Spielzustands.
 // Die Live-Welt läuft über alle Updates weiter: Jeder Spielstand mit kleinerer `version` wird beim Laden Schritt für Schritt
 // auf den aktuellen Stand gebracht. Jeder Schritt ist eine eigene Funktion, die genau einmal läuft (danach steigt `version`).
-import { FORSCHUNG, FORSCHUNGEN, ZEITALTER } from '../daten/index.js';
+import { FORSCHUNG, FORSCHUNGEN, ZEITALTER, WUNDER, WUNDER_NACH_ID } from '../daten/index.js';
 import { DISTRIKT_VON_GEBAEUDE } from '../daten/distrikte.js';
 import { CIVICS } from '../daten/civics.js';
 import { GEBAEUDE } from '../daten/gebaeude.js';
@@ -18,7 +18,7 @@ import { EINHEIT } from '../daten/index.js';
 //  - Jeder Schritt hat einen Test mit dem echten Altstand (tests/daten/altstand-v1.json) in tests/migration.test.mjs.
 
 /** Aktuelle Version des Spielzustands. */
-export const ZUSTAND_VERSION = 12;
+export const ZUSTAND_VERSION = 13;
 
 /** Schritte: SCHRITTE[n] hebt einen Zustand von Version n auf n + 1. */
 export const SCHRITTE = {
@@ -288,6 +288,31 @@ export const SCHRITTE = {
       if (!(e.abkling_bis > t)) continue;
       const neu = t + spiel.abklingzeit(e) * 1000;
       if (neu < e.abkling_bis) { e.abkling_bis = neu; spiel.markiere?.('e' + e.id); }
+    }
+  },
+
+  /** 12 -> 13: Neu gilt "ein Weltwunder pro Volk und Zeitalter". Wer schon mehrere eines Zeitalters hat, behält das erste
+   *  (Reihenfolge der Wunderliste) und gibt die anderen ab: Material zurück plus 50 % Bonus, das Wunder ist wieder frei. */
+  12(z, spiel) {
+    const reihe = new Map(WUNDER.map((w, n) => [w.id, n]));
+    const besitz = {}; // volk:zeitalter -> [wid]
+    for (const [wid, w] of Object.entries(z.wunder || {})) {
+      const d = WUNDER_NACH_ID[wid]; if (!w.fertig || !d) continue;
+      (besitz[w.volk + ':' + (d.zeitalter || 0)] ||= []).push(wid);
+    }
+    for (const liste of Object.values(besitz)) {
+      if (liste.length < 2) continue;
+      liste.sort((a, b) => reihe.get(a) - reihe.get(b));
+      for (const wid of liste.slice(1)) {
+        const w = z.wunder[wid], d = WUNDER_NACH_ID[wid], v = z.voelker[w.volk];
+        const kosten = Object.fromEntries(Object.entries(d.kosten || {}).filter(([k]) => k !== 'zeit'));
+        if (spiel?.erstatte) spiel.erstatte(v, kosten, 1.5);
+        else if (v) for (const [gut, x] of Object.entries(kosten)) { const y = Math.floor(x * 1.5); if (gut === 'gold') v.gold += y; else v.lager[gut] = (v.lager[gut] || 0) + y; }
+        if (w.feld != null && z.felder[w.feld]?.wu === wid) { if (spiel?.setzeFeld) spiel.setzeFeld(w.feld, { wu: null }); else delete z.felder[w.feld].wu; }
+        delete z.wunder[wid];
+        spiel?.markiere?.('w' + wid);
+        try { spiel?.meldung?.(w.volk, `Neue Regel: nur ein Weltwunder pro Zeitalter. Du behältst ${WUNDER_NACH_ID[liste[0]].name} und gibst ${d.name} ab – das Material kommt mit 50 % Bonus zurück, das Wunder ist wieder frei.`, { art: 'wunder', wichtig: true }); } catch { /* Meldung ist Beiwerk */ }
+      }
     }
   },
 };

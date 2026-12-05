@@ -1,0 +1,474 @@
+// Weltwunder im Stil der Städte und Distrikte: 64x56, Feldmitte bei (32, 45), Bodenellipse als Fundament,
+// Gebäude aus Quadern mit Seitenfläche nach rechts hinten, Umriss je Teil, Fahne in Spielerfarbe.
+// Ein Wunder ist größer und prächtiger als ein Distrikt, steht aber wie dieser auf seinem Feld.
+import { definiere } from '../sprites.js';
+import { PAL, hell, dunkel, mische } from '../pixel.js';
+import { BEZIRK } from './distrikte.js';
+
+const { teil, quader, giebeldach, satteldach, flachdach, kuppel, fenster, tuer, fahne, zypresse, baum, busch, toene, zylinder, kegel, bodenWasser, schiff, STEIN, WASSER, GLAS, STAHL } = BEZIRK;
+const BX = 32, BY = 45.5;
+
+/** Platz des Wunders: Bodenellipse mit goldenen Randmarken. b = [Rand, Fläche, dunkel]. */
+function platz(p, b, rx = 18, ry = 7) {
+  p.ellipse(BX, BY + 0.5, rx + 1, ry + 1, b[2]);
+  p.ellipse(BX, BY, rx, ry, b[0]);
+  p.ellipse(BX - 1, BY - 0.5, rx - 3, ry - 2, b[1]);
+  for (let i = 0; i < 24; i++) p.px(BX + Math.round(Math.sin(i * 2.3) * rx * 0.8), BY + Math.round(Math.cos(i * 1.7) * ry * 0.65), b[2]);
+  for (let x = BX - rx + 2; x <= BX + rx - 2; x += 3) {
+    const y = Math.round(BY + ry * Math.sqrt(Math.max(0, 1 - ((x - BX) / rx) ** 2))) + 1;
+    p.px(x, y, PAL.gold).px(x + 1, y, PAL.goldD);
+  }
+}
+/** Palme (x/y = Fuß). */
+function palme(p, x, y, h = 7) {
+  for (let j = 0; j < h; j++) p.px(x + (j > h / 2 ? 1 : 0), y - j, j % 2 ? '#8a6a3a' : '#a8844a');
+  const tx = x + 1, ty = y - h;
+  for (const [dx, dy] of [[-3, 1], [3, 1], [-2, -1], [2, -1], [-4, 2], [4, 2]]) p.linie(tx, ty, tx + dx, ty + dy, dx < 0 ? '#5aa84f' : '#3d7f38');
+  p.px(tx, ty, '#2c5a28');
+}
+
+// ---------- Pyramiden ----------
+const SAND = ['#f2dca4', '#e2c584', '#c8a868', '#a08450'];
+function pyramide(q, x0, x1, yb, hoehe, tiefe) {
+  const sx = (x0 + x1) / 2, sy = yb - hoehe;
+  q.poly([[x0, yb], [x1, yb], [sx, sy]], SAND[1]);
+  q.poly([[x1, yb], [x1 + tiefe, yb - Math.ceil(tiefe / 2)], [sx, sy]], SAND[2]);
+  for (let y = Math.round(sy) + 2; y < yb; y += 2) { // Steinlagen
+    const t = (y - sy) / hoehe;
+    q.linie(sx - (sx - x0) * t + 1, y, sx + (x1 - sx) * t - 1, y, SAND[0]);
+    q.linie(sx + (x1 - sx) * t + 1, y, sx + (x1 - sx) * t + tiefe * t - 1, y - Math.ceil(tiefe / 2) * t, SAND[3]);
+  }
+  q.linie(x0, yb, sx, sy, SAND[0]);
+  q.linie(sx, sy, x1, yb, SAND[3]);
+  q.poly([[sx - 1.5, sy + 3], [sx, sy], [sx + 1.5, sy + 3]], PAL.gold); // goldene Spitze
+}
+definiere('wunder', 'pyramiden', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, ['#d8bc80', '#e8d098', '#b89a5c']);
+    teil(p, (q) => pyramide(q, 9, 21, 41, 9, 3));       // kleine hinten links
+    teil(p, (q) => pyramide(q, 17, 41, 46, 19, 6));     // große
+    teil(p, (q) => pyramide(q, 40, 50, 50, 8, 3));      // kleine vorne rechts
+    // Sphinx vorne links
+    teil(p, (q) => {
+      q.rect(11, 47, 9, 3, SAND[1]); q.rect(11, 47, 9, 1, SAND[0]); q.rect(18, 44, 3, 4, SAND[1]); q.px(18, 44, SAND[0]);
+      q.rect(17, 44, 1, 3, '#4a6aa0'); q.px(20, 45, PAL.schwarz); q.rect(19, 50, 3, 1, SAND[2]); q.rect(12, 50, 2, 1, SAND[2]);
+    });
+    // Obelisk und Palmen
+    teil(p, (q) => { q.poly([[46, 42], [48, 42], [47, 31]], STEIN[0]); q.linie(47, 31, 48, 42, STEIN[2]); q.px(47, 30, PAL.gold); });
+    teil(p, (q) => { palme(q, 7, 46, 7); palme(q, 53, 45, 8); palme(q, 24, 52, 5); });
+    teil(p, (q) => fahne(q, 38, 52, 10, 4));
+  },
+});
+
+// ---------- Große Bibliothek ----------
+definiere('wunder', 'grosse_bibliothek', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, ['#c8bc9c', '#d8ceb2', '#a49676']);
+    const MARMOR = '#f4ecdc', MS = '#c4b8a0', DACH = toene('#b5523b');
+    // Seitenflügel hinten rechts mit Sternwarte
+    teil(p, (q) => {
+      quader(q, 38, 41, 11, 7, 4, MARMOR, MS);
+      fenster(q, 38, 41, 11, 7, 4, '#5a4a3a', '#4a3a2a', { dx: 3, oben: 1 });
+      q.rect(38, 34, 11, 1, '#e8dcc0');
+      kuppel(q, 45, 33, 4, 4, toene('#6a8ab0'));
+      q.px(45, 28, PAL.gold);
+    });
+    // Treppe
+    teil(p, (q) => { for (let i = 0; i < 3; i++) { q.rect(13 + i, 50 - i, 28 - 2 * i, 1, i % 2 ? '#d8d0bc' : '#ece4d2'); q.rect(41 - i, 50 - i - 1, 3, 1, MS); } });
+    // Haupthalle: Säulenfront, Giebel mit Ziegeldach
+    teil(p, (q) => {
+      const x = 15, y = 47, w = 24, h = 11, d = 6;
+      quader(q, x, y, w, h, d, '#7a6e5c', MS);
+      for (let k = x; k < x + w; k += 3) { q.rect(k, y - h + 1, 2, h, MARMOR); q.px(k + 1, y - h + 1, '#ddd2bc'); q.rect(k, y, 2, 1, '#ddd2bc'); }
+      for (let r = 0; r < 3; r++) for (let k = x + 2; k < x + w - 1; k += 3) q.rect(k, y - h + 3 + r * 3, 1, 2, ['#efe2be', '#e2d0a0', '#c8a878'][(k + r) % 3]); // Schriftrollen zwischen den Säulen
+      q.rect(x - 1, y - h - 1, w + 2, 2, '#ece4d2'); q.rect(x - 1, y - h - 1, w + 2, 1, '#fffaf0');
+      for (let k = x + 1; k < x + w; k += 4) q.px(k, y - h, '#4f8fe6'); // blauer Fries
+      giebeldach(q, x - 1, y - 1, w + 2, h + 1, d, DACH, MARMOR, MS, 7);
+      q.px(x + 12, y - h - 7, PAL.gold); q.px(x - 1, y - h - 2, PAL.gold); q.px(x + w, y - h - 2, PAL.gold);
+    });
+    // Statue vorne
+    teil(p, (q) => { q.rect(26, 51, 3, 2, STEIN[1]); q.rect(27, 47, 1, 4, '#f4f1ea'); q.px(27, 46, PAL.haut); q.px(28, 48, '#efe2be'); });
+    teil(p, (q) => { zypresse(q, 12, 46, 9); zypresse(q, 44, 50, 7); baum(q, 50, 46, 2); busch(q, 17, 52); });
+    teil(p, (q) => fahne(q, 20, 52, 10, 4));
+  },
+});
+
+// ---------- gemeinsame Hilfen ----------
+const GRAS = ['#6aa84f', '#7cbc5c', '#4d8a3c'];
+const SANDB = ['#d8bc80', '#e8d098', '#b89a5c'];
+const PFLASTER = ['#c8bc9c', '#d8ceb2', '#a49676'];
+const MARMOR = ['#ffffff', '#f4ecdc', '#c4b8a0', '#9a8e78'];
+/** Wasserstreifen vorne am Platz (für Küstenwunder): Fläche unterhalb der Linie y0 innerhalb der Bodenellipse. */
+function wasserVorne(p, y0, rx = 18, ry = 7) {
+  for (let y = y0; y <= BY + ry + 1; y++) for (let x = BX - rx - 1; x <= BX + rx + 1; x++) {
+    const dx = (x - BX) / (rx + 1), dy = (y - BY) / (ry + 1);
+    if (dx * dx + dy * dy > 1) continue;
+    p.px(x, y, (x + y * 3) % 9 === 0 ? WASSER[0] : y === y0 ? WASSER[0] : WASSER[1 + ((y - y0) > 3 ? 1 : 0)]);
+  }
+}
+/** Zwiebelkuppel (Basis yb, halbe Breite r, Höhe h) mit goldener Spitze. */
+function zwiebel(q, cx, yb, r, h, F) {
+  for (let j = 0; j <= h; j++) {
+    const t = j / h, wv = t < 0.55 ? r * Math.sin((0.35 + t / 0.55 * 0.65) * Math.PI / 2 + 0.25) : r * (1 - (t - 0.55) / 0.45) ** 1.4;
+    for (let x = Math.round(cx - wv); x <= Math.round(cx + wv); x++) { const u = (x - cx) / (wv + 0.5); q.px(x, yb - j, u < -0.3 ? F[0] : u > 0.45 ? F[2] : F[1]); }
+  }
+  q.rect(Math.round(cx), yb - h - 2, 1, 2, PAL.gold);
+}
+/** Schlankes Minarett (x = linke Kante, yb = Fuß). */
+function minarett(q, x, yb, h, F = MARMOR, spitze = '#7a8a9a') {
+  zylinder(q, x, yb, 3, h, F, false);
+  q.rect(x - 1, yb - Math.round(h * 0.6), 5, 1, F[2]);
+  q.poly([[x - 0.5, yb - h + 1], [x + 1, yb - h - 4], [x + 2.5, yb - h + 1]], spitze);
+}
+/** Geschwungenes asiatisches Dach (Traufe y, x0..x1, Höhe h). */
+function schwungdach(q, x0, x1, y, h, c, cd) {
+  for (let j = 0; j < h; j++) { const ein = Math.round(j * 1.4); q.rect(x0 + ein, y - j, x1 - x0 - 2 * ein + 1, 1, j === 0 ? cd : j % 2 ? c : hell(c, 0.15)); }
+  q.px(x0 - 1, y - 1, c); q.px(x1 + 1, y - 1, c);
+}
+
+// ---------- Antike ----------
+definiere('wunder', 'stonehenge', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, GRAS);
+    p.ellipse(32, 45, 13, 4.5, '#5a9a45'); p.ellipse(32, 45, 10, 3, '#8ac46a');
+    const sarsen = (q, x, yb, h) => { q.rect(x, yb - h + 1, 3, h, STEIN[1]); q.px(x, yb - h + 1, STEIN[0]); q.rect(x + 2, yb - h + 1, 1, h, STEIN[2]); q.px(x + 1, yb - 2, STEIN[2]); };
+    teil(p, (q) => { for (const x of [17, 22, 27, 32, 37, 42]) sarsen(q, x, 41 + (x === 17 || x === 42 ? 1 : 0), 6); q.rect(16, 35, 30, 2, STEIN[1]); q.rect(16, 35, 30, 1, STEIN[0]); });
+    teil(p, (q) => { q.rect(29, 45, 6, 2, STEIN[2]); q.rect(29, 45, 6, 1, STEIN[1]); });
+    const trilith = (q, x, yb, h) => { sarsen(q, x, yb, h); sarsen(q, x + 5, yb, h); q.rect(x - 1, yb - h - 1, 10, 2, STEIN[1]); q.rect(x - 1, yb - h - 1, 10, 1, STEIN[0]); q.rect(x + 8, yb - h - 1, 1, 2, STEIN[2]); };
+    teil(p, (q) => { trilith(q, 12, 49, 9); trilith(q, 27, 51, 11); trilith(q, 42, 49, 9); });
+    teil(p, (q) => { q.rect(23, 50, 2, 2, '#8a5a2b'); q.px(23, 48, '#ff8a2a').px(24, 49, '#ffd23a').px(23, 49, '#ffb84a'); });
+    teil(p, (q) => fahne(q, 49, 51, 10, 4));
+  },
+});
+
+definiere('wunder', 'haengende_gaerten', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, SANDB);
+    const LEHM = '#c99a5a', LEHMS = '#9c7040';
+    const terr = (q, x, y, w, h, d) => {
+      quader(q, x, y, w, h, d, LEHM, LEHMS);
+      for (let k = x + 2; k < x + w - 1; k += 3) q.rect(k, y - h + 3, 1, h - 3, '#7a5230');
+      flachdach(q, x, y, w, h, d, GRAS[0], GRAS[1]);
+      for (let k = x; k < x + w; k += 2) { const l = 1 + ((k * 7) % 3); q.rect(k, y - h + 1, 1, l, GRAS[2]); if (l > 2) q.px(k, y - h + l, '#e86a8a'); }
+    };
+    teil(p, (q) => terr(q, 13, 50, 30, 7, 7));
+    teil(p, (q) => terr(q, 17, 42, 22, 6, 6));
+    teil(p, (q) => terr(q, 21, 35, 14, 6, 5));
+    teil(p, (q) => { palme(q, 24, 27, 6); palme(q, 32, 26, 7); for (const x of [19, 37]) busch(q, x, 34); });
+    teil(p, (q) => { for (let y = 29; y < 50; y++) q.px(40 + (y > 36 ? 2 : 0) + (y > 43 ? 2 : 0), y, y % 3 ? WASSER[0] : '#ffffff'); q.ellipse(45, 51, 3, 1, WASSER[1]); });
+    teil(p, (q) => { palme(q, 8, 47, 7); palme(q, 54, 46, 8); });
+    teil(p, (q) => fahne(q, 49, 52, 10, 4));
+  },
+});
+
+// ---------- Klassik ----------
+definiere('wunder', 'koloss', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    bodenWasser(p, 1);
+    const B = ['#e8b868', '#c8913e', '#8a5a22', '#6a4418'];
+    // Molen links und rechts
+    teil(p, (q) => { quader(q, 13, 46, 9, 4, 3, STEIN[1], STEIN[2]); flachdach(q, 13, 46, 9, 4, 3, STEIN[0], '#e8e2d6'); quader(q, 40, 45, 9, 4, 3, STEIN[1], STEIN[2]); flachdach(q, 40, 45, 9, 4, 3, STEIN[0], '#e8e2d6'); });
+    teil(p, (q) => {
+      // Beine gespreizt auf den Molen
+      q.poly([[16, 41], [19, 41], [30, 27], [27, 26]], B[1]); q.linie(16, 41, 27, 26, B[0]);
+      q.poly([[44, 40], [47, 40], [37, 26], [34, 27]], B[2]);
+      q.rect(15, 40, 5, 2, B[2]); q.rect(43, 39, 5, 2, B[3]);
+      // Lendentuch und Rumpf
+      q.poly([[26, 25], [37, 25], [38, 30], [25, 30]], '#e8dcc0'); q.linie(26, 25, 25, 30, '#fff6e0');
+      q.poly([[26, 25], [37, 25], [38, 14], [25, 14]], B[1]); q.rect(25, 14, 3, 11, B[0]); q.rect(35, 14, 3, 11, B[2]);
+      q.linie(31, 16, 31, 23, B[2]); q.px(28, 18, B[2]).px(34, 18, B[2]);
+      // Arme: links hängend, rechts mit Fackel
+      q.poly([[24, 15], [26, 15], [23, 27], [21, 26]], B[1]); q.linie(24, 15, 21, 26, B[0]);
+      q.poly([[37, 15], [39, 14], [43, 8], [41, 7]], B[2]); q.rect(42, 4, 2, 3, B[3]); q.px(42, 2, '#ff8a2a').px(43, 2, '#ffd23a').px(42, 3, '#ffb84a').px(43, 3, '#ff8a2a');
+      // Kopf mit Strahlenkrone
+      q.rect(30, 11, 3, 3, B[1]); q.kreis(31, 8, 2.5, B[1]); q.px(30, 7, B[0]).px(32, 8, B[3]);
+      for (const [dx, dy] of [[-3, -2], [-2, -4], [0, -4], [2, -4], [3, -2]]) q.px(31 + dx, 8 + dy, PAL.gold);
+    });
+    teil(p, (q) => schiff(q, 25, 51, 1));
+    teil(p, (q) => fahne(q, 46, 41, 9, 4));
+  },
+});
+
+definiere('wunder', 'leuchtturm_alexandria', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, SANDB);
+    wasserVorne(p, 48);
+    teil(p, (q) => { quader(q, 16, 47, 24, 3, 5, MARMOR[2], MARMOR[3]); flachdach(q, 16, 47, 24, 3, 5, MARMOR[1], MARMOR[0]); });
+    teil(p, (q) => {
+      quader(q, 21, 43, 12, 15, 5, MARMOR[1], MARMOR[2]);
+      for (let y = 32; y < 42; y += 3) q.rect(26, y, 2, 1, '#4a3a2a');
+      flachdach(q, 21, 43, 12, 15, 5, MARMOR[0], '#fffaf0');
+      quader(q, 23, 27, 8, 9, 4, MARMOR[1], MARMOR[2]); q.rect(26, 21, 2, 1, '#4a3a2a');
+      flachdach(q, 23, 27, 8, 9, 4, MARMOR[0], '#fffaf0');
+      zylinder(q, 25, 17, 5, 5, MARMOR, true);
+      q.rect(25, 11, 5, 1, PAL.gold);
+      q.kreis(27, 9, 2, '#ff8a2a'); q.px(27, 9, '#ffe066').px(26, 8, '#ffd23a');
+      q.px(27, 5, PAL.gold); q.rect(27, 6, 1, 1, PAL.goldD);
+    });
+    teil(p, (q) => schiff(q, 38, 52, 1));
+    teil(p, (q) => { palme(q, 10, 46, 7); palme(q, 50, 44, 7); });
+    teil(p, (q) => fahne(q, 18, 47, 10, 4));
+  },
+});
+
+// ---------- Mittelalter ----------
+definiere('wunder', 'grosse_mauer', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, GRAS);
+    p.ellipse(18, 44, 10, 5, '#5a9a45'); p.ellipse(44, 42, 12, 5, '#5a9a45');
+    const W = STEIN[1], WS = STEIN[2];
+    // Mauerzug von vorne links nach hinten rechts, mit Zinnen
+    const seg = (q, x, y) => { quader(q, x, y, 6, 5, 2, W, WS); flachdach(q, x, y, 6, 5, 2, STEIN[0], STEIN[0]); q.px(x, y - 5, W).px(x + 2, y - 5, W).px(x + 4, y - 5, W); q.px(x, y - 6, STEIN[0]).px(x + 2, y - 6, STEIN[0]).px(x + 4, y - 6, STEIN[0]); };
+    teil(p, (q) => { for (let k = 6; k >= 0; k--) seg(q, 13 + k * 5, 51 - k * 2); });
+    const turm = (q, x, y) => { quader(q, x, y, 8, 12, 3, W, WS); q.rect(x + 3, y - 8, 2, 3, '#3a3040'); flachdach(q, x, y, 8, 12, 3, STEIN[0], '#e8e2d6'); for (let k = 0; k < 8; k += 2) { q.rect(x + k, y - 13, 1, 2, W); q.px(x + k, y - 13, STEIN[0]); } q.rect(x + 8, y - 14, 1, 2, WS); q.rect(x + 10, y - 15, 1, 2, WS); };
+    teil(p, (q) => turm(q, 40, 42));
+    teil(p, (q) => turm(q, 16, 50));
+    teil(p, (q) => { baum(q, 10, 43, 2); baum(q, 52, 50, 2); busch(q, 30, 52); busch(q, 46, 38); });
+    teil(p, (q) => fahne(q, 43, 30, 7, 4));
+  },
+});
+
+definiere('wunder', 'hagia_sophia', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, PFLASTER);
+    const W = '#e8b4a0', WS = '#b88470', K = toene('#9aa8b4');
+    teil(p, (q) => minarett(q, 12, 46, 22));
+    teil(p, (q) => minarett(q, 48, 44, 22));
+    teil(p, (q) => {
+      quader(q, 17, 48, 28, 10, 6, W, WS);
+      for (let x = 19; x < 44; x += 3) { q.rect(x, 42, 1, 4, '#3a3040'); q.px(x, 41, hell(W, 0.2)); }
+      flachdach(q, 17, 48, 28, 10, 6, WS, hell(W, 0.15));
+      kuppel(q, 22, 37, 5, 3.5, K); kuppel(q, 42, 36, 5, 3.5, K);
+      quader(q, 24, 37, 16, 5, 4, W, WS); for (let x = 25; x < 39; x += 2) q.px(x, 34, '#3a3040');
+      kuppel(q, 33, 31, 9, 8, K);
+      q.rect(33, 21, 1, 2, PAL.gold); q.px(33, 20, PAL.gold);
+    });
+    teil(p, (q) => { zypresse(q, 15, 52, 6); zypresse(q, 50, 51, 6); });
+    teil(p, (q) => fahne(q, 26, 53, 9, 4));
+  },
+});
+
+definiere('wunder', 'angkor_wat', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, GRAS);
+    wasserVorne(p, 49);
+    const S = ['#e0d0b0', '#c8b898', '#9a8a6a', '#6a5a3a'];
+    teil(p, (q) => { quader(q, 13, 48, 32, 3, 6, S[1], S[2]); flachdach(q, 13, 48, 32, 3, 6, S[0], S[0]); quader(q, 17, 44, 24, 3, 5, S[1], S[2]); flachdach(q, 17, 44, 24, 3, 5, S[0], S[0]); for (let x = 15; x < 44; x += 3) q.px(x, 47, S[3]); });
+    const lotus = (q, cx, yb, h, r) => {
+      for (let j = 0; j < h; j++) { const t = j / h, hw = Math.max(0.5, r * (1 - t * t * 0.9)); for (let x = Math.round(cx - hw); x <= Math.round(cx + hw); x++) q.px(x, yb - j, j % 3 === 0 ? S[2] : x < cx - hw / 3 ? S[0] : x > cx + hw / 3 ? S[2] : S[1]); }
+      q.px(cx, yb - h, S[0]);
+    };
+    teil(p, (q) => { lotus(q, 20, 39, 10, 3); lotus(q, 46, 37, 10, 3); });
+    teil(p, (q) => { lotus(q, 25, 40, 13, 3.5); lotus(q, 41, 39, 13, 3.5); });
+    teil(p, (q) => lotus(q, 33, 39, 22, 5));
+    teil(p, (q) => { palme(q, 8, 46, 7); palme(q, 55, 45, 8); });
+    teil(p, (q) => fahne(q, 15, 46, 9, 4));
+  },
+});
+
+// ---------- Renaissance ----------
+definiere('wunder', 'taj_mahal', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, ['#d8d0c0', '#e8e2d6', '#b8b0a0']);
+    // Wasserbecken vorne mit Zypressen
+    p.rect(28, 47, 8, 6, WASSER[1]); p.rect(28, 47, 8, 1, WASSER[0]);
+    teil(p, (q) => { quader(q, 13, 46, 36, 3, 4, MARMOR[2], MARMOR[3]); flachdach(q, 13, 46, 36, 3, 4, MARMOR[1], MARMOR[0]); });
+    teil(p, (q) => { minarett(q, 13, 43, 18, MARMOR, PAL.gold); minarett(q, 48, 41, 18, MARMOR, PAL.gold); });
+    teil(p, (q) => {
+      quader(q, 20, 43, 22, 12, 5, MARMOR[1], MARMOR[2]);
+      q.rect(27, 33, 8, 10, MARMOR[2]); q.rect(28, 35, 6, 8, '#3a3a4a'); q.px(28, 35, MARMOR[1]).px(33, 35, MARMOR[1]);
+      for (const x of [22, 37]) { q.rect(x, 35, 3, 3, '#3a3a4a'); q.rect(x, 39, 3, 3, '#3a3a4a'); }
+      flachdach(q, 20, 43, 22, 12, 5, MARMOR[0], '#ffffff');
+      zwiebel(q, 23, 30, 2, 4, MARMOR); zwiebel(q, 40, 29, 2, 4, MARMOR);
+      zwiebel(q, 33, 29, 7, 14, MARMOR);
+    });
+    teil(p, (q) => { zypresse(q, 26, 53, 6); zypresse(q, 38, 53, 6); });
+    teil(p, (q) => fahne(q, 46, 52, 9, 4));
+  },
+});
+
+definiere('wunder', 'petersdom', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, ['#d8d0c0', '#e8e2d6', '#b8b0a0']);
+    const W = '#efe6d0', WS = '#c8bca0';
+    // Kolonnaden-Bögen links und rechts vorne
+    teil(p, (q) => { for (let i = 0; i < 6; i++) { q.rect(10 + i * 2, 49 - i, 2, 4, MARMOR[1]); q.px(11 + i * 2, 49 - i, MARMOR[2]); q.rect(52 - i * 2, 49 - i, 2, 4, MARMOR[1]); q.px(53 - i * 2, 49 - i, MARMOR[2]); } });
+    teil(p, (q) => {
+      quader(q, 18, 46, 26, 12, 6, W, WS);
+      for (let k = 19; k < 43; k += 3) { q.rect(k, 37, 2, 9, MARMOR[0]); q.px(k + 1, 37, MARMOR[2]); }
+      q.rect(29, 41, 4, 5, '#3a3040');
+      q.rect(17, 34, 28, 2, MARMOR[1]); q.rect(17, 34, 28, 1, '#fffaf0');
+      flachdach(q, 18, 46 - 0, 26, 12, 6, WS, MARMOR[0]);
+      for (const x of [19, 25, 31, 37, 43]) q.rect(x, 32, 1, 2, MARMOR[1]);
+      quader(q, 25, 33, 12, 4, 4, W, WS); for (let x = 26; x < 36; x += 2) q.px(x, 31, '#3a3040');
+      kuppel(q, 32, 28, 8, 9, toene('#8aa4b8'));
+      for (const dx of [-5, -2, 2, 5]) q.linie(32 + dx * 0.3, 20, 32 + dx, 27, dunkel('#8aa4b8', 0.15));
+      q.rect(31, 16, 3, 4, W); q.px(32, 15, PAL.gold); q.rect(32, 13, 1, 2, PAL.gold);
+    });
+    teil(p, (q) => { q.poly([[31, 52], [33, 52], [32, 44]], MARMOR[1]); q.linie(32, 44, 33, 52, MARMOR[2]); });
+    teil(p, (q) => fahne(q, 47, 47, 9, 4));
+  },
+});
+
+definiere('wunder', 'verbotene_stadt', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, ['#c8b898', '#d8caa8', '#a89878']);
+    const ROT = '#b83a2a', ROTS = '#8a2018', GELB = '#f4cc4a', GELBD = '#c89a1a';
+    // Umfassungsmauer vorne
+    teil(p, (q) => { quader(q, 12, 51, 38, 3, 4, ROT, ROTS); flachdach(q, 12, 51, 38, 3, 4, GELB, GELBD); q.rect(28, 49, 5, 3, '#5a1a14'); });
+    // Terrasse
+    teil(p, (q) => { quader(q, 15, 46, 32, 3, 6, MARMOR[1], MARMOR[2]); flachdach(q, 15, 46, 32, 3, 6, MARMOR[0], MARMOR[0]); });
+    // Halle mit Doppeldach
+    teil(p, (q) => {
+      quader(q, 19, 43, 24, 8, 5, ROT, ROTS);
+      for (let x = 20; x < 42; x += 3) q.rect(x, 36, 1, 8, ROTS);
+      q.rect(19, 36, 24, 1, '#2a6a5a');
+      schwungdach(q, 16, 47, 35, 5, GELB, GELBD);
+      quader(q, 23, 30, 16, 3, 4, ROT, ROTS);
+      schwungdach(q, 20, 43, 27, 5, GELB, GELBD);
+      q.rect(30, 21, 3, 2, PAL.gold);
+    });
+    teil(p, (q) => { q.rect(14, 44, 2, 3, '#7a7a7a'); q.kreis(15, 43, 1.5, '#9a9a9a'); q.rect(47, 42, 2, 3, '#7a7a7a'); q.kreis(48, 41, 1.5, '#9a9a9a'); });
+    teil(p, (q) => fahne(q, 50, 49, 10, 4));
+  },
+});
+
+// ---------- Industrie ----------
+definiere('wunder', 'kristallpalast', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, GRAS);
+    const G = ['#eef9ff', '#b6dcec', '#80b6ce', '#4f87a2'], E = '#e8eef2';
+    const halle = (q, x, y, w, h, d, rb) => {
+      quader(q, x, y, w, h, d, G[1], G[2]);
+      for (let k = x; k < x + w; k += 2) q.rect(k, y - h + 1, 1, h, E);
+      for (let j = y - h + 3; j < y; j += 3) q.rect(x, j, w, 1, E);
+      // Tonnengewölbe aus Glas
+      for (let k = 0; k <= rb; k++) { const yy = y - h - k, ein = Math.round(rb - Math.sqrt(rb * rb - k * k)); q.rect(x + ein, yy, w - ein * 2 + d - 1, 1, k % 2 ? G[0] : G[1]); }
+    };
+    teil(p, (q) => halle(q, 11, 47, 40, 7, 6, 3));
+    teil(p, (q) => { halle(q, 25, 47, 12, 12, 6, 5); q.rect(30, 29, 1, 2, E); q.px(30, 28, '#c0392b'); });
+    teil(p, (q) => { q.ellipse(32, 52, 3, 1, WASSER[1]); q.rect(31, 49, 2, 3, STEIN[1]); q.px(31, 48, WASSER[0]).px(32, 47, '#ffffff'); });
+    teil(p, (q) => { baum(q, 9, 50, 2); baum(q, 55, 47, 2); baum(q, 20, 53, 1.5); busch(q, 43, 52); });
+    teil(p, (q) => fahne(q, 48, 39, 8, 4, '#5a5e60'));
+  },
+});
+
+definiere('wunder', 'eiffelturm', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, GRAS);
+    p.ellipse(32, 47, 12, 3.5, '#d8ceb2');
+    const c = '#8a6a4a', ch = '#b08a62', cd = '#5a4430';
+    teil(p, (q) => {
+      for (let y = 26; y <= 48; y++) {
+        const t = (y - 26) / 22, sp = 2 + t * t * 13;
+        q.px(Math.round(32 - sp), y, ch); q.px(Math.round(32 - sp + 1), y, c); q.px(Math.round(32 + sp), y, cd); q.px(Math.round(32 + sp - 1), y, c);
+        if (y % 3 === 0) { q.linie(32 - sp + 1, y, 32 + sp - 1, y - 2, c); q.linie(32 - sp + 1, y - 2, 32 + sp - 1, y, cd); }
+      }
+      for (let x = -8; x <= 8; x++) q.px(32 + x, 46 - Math.round(Math.sqrt(Math.max(0, 64 - x * x)) / 2.5), c);
+      q.rect(20, 41, 25, 2, cd); q.rect(20, 41, 25, 1, ch); q.rect(26, 33, 13, 2, cd); q.rect(26, 33, 13, 1, ch);
+      for (let y = 6; y < 26; y++) { const sp = 1 + (y - 6) / 20 * 2; q.px(Math.round(32 - sp), y, ch); q.px(Math.round(32 + sp), y, cd); if (y % 2) q.px(32, y, c); }
+      q.rect(30, 17, 5, 1, cd); q.rect(32, 2, 1, 4, cd); q.px(32, 1, '#ff4a4a');
+    });
+    teil(p, (q) => { baum(q, 12, 49, 2); baum(q, 52, 48, 2); baum(q, 18, 53, 1.5); baum(q, 46, 53, 1.5); });
+    teil(p, (q) => fahne(q, 42, 52, 8, 4, '#5a5e60'));
+  },
+});
+
+definiere('wunder', 'big_ben', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, PFLASTER);
+    wasserVorne(p, 49);
+    const W = '#d8c08a', WS = '#a8905a';
+    teil(p, (q) => {
+      quader(q, 10, 48, 34, 7, 5, W, WS);
+      for (let x = 11; x < 43; x += 2) q.rect(x, 43, 1, 4, '#5a4a3a');
+      flachdach(q, 10, 48, 34, 7, 5, toene('#5a6a7a')[1], toene('#5a6a7a')[0]);
+      for (let x = 11; x < 44; x += 4) q.poly([[x, 41], [x + 1, 38], [x + 2, 41]], W);
+    });
+    teil(p, (q) => {
+      quader(q, 42, 48, 8, 26, 3, W, WS);
+      for (let y = 28; y < 46; y += 4) q.rect(44, y, 3, 2, '#5a4a3a');
+      q.rect(42, 19, 8, 6, hell(W, 0.1));
+      q.kreis(46, 22, 2.5, PAL.gold); q.kreis(46, 22, 1.8, '#f4f1ea'); q.px(46, 21, PAL.schwarz).px(47, 22, PAL.schwarz);
+      q.poly([[41, 19], [47, 6], [53, 17]], '#4a5a6a'); q.linie(41, 19, 47, 6, '#6a7a8a'); q.px(47, 5, PAL.gold);
+    });
+    teil(p, (q) => { q.rect(8, 50, 20, 1, STEIN[2]); for (let x = 10; x < 28; x += 4) q.rect(x, 51, 1, 2, STEIN[2]); });
+    teil(p, (q) => fahne(q, 14, 41, 8, 4, '#5a5e60'));
+  },
+});
+
+// ---------- Moderne ----------
+definiere('wunder', 'freiheitsstatue', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    bodenWasser(p, 5);
+    const K = ['#9ad4bc', '#6fb39a', '#3f7f6a', '#2a5a4a'];
+    // sternförmige Insel mit Sockel
+    teil(p, (q) => { q.poly([[18, 47], [32, 41], [46, 47], [32, 52]], '#c8c0a8'); q.poly([[22, 47], [32, 43], [42, 47], [32, 50]], '#a8a088'); });
+    teil(p, (q) => { quader(q, 28, 46, 8, 8, 3, '#d8ccb0', '#a89a7c'); q.rect(28, 41, 8, 1, '#b8ac90'); quader(q, 29, 38, 6, 5, 3, '#d8ccb0', '#a89a7c'); });
+    teil(p, (q) => {
+      q.poly([[29, 33], [35, 33], [34, 18], [30, 18]], K[1]); q.rect(29, 18, 2, 15, K[0]); q.rect(33, 18, 2, 15, K[2]);
+      q.linie(31, 22, 30, 32, K[2]);
+      q.rect(28, 21, 2, 6, K[1]); q.px(27, 26, '#c8b07a'); // Tafel
+      q.poly([[34, 19], [36, 18], [37, 9], [35, 9]], K[1]); q.rect(35, 6, 2, 3, K[2]);
+      q.px(35, 4, '#ff8a2a').px(36, 4, PAL.gold).px(35, 5, PAL.gold).px(36, 5, '#ffb84a');
+      q.kreis(32, 16, 2, K[1]); q.px(31, 15, K[0]);
+      for (const [dx, dy] of [[-3, -1], [-2, -3], [0, -4], [2, -3], [3, -1]]) q.px(32 + dx, 15 + dy, K[0]);
+    });
+    teil(p, (q) => schiff(q, 41, 52, 5));
+    teil(p, (q) => fahne(q, 20, 47, 8, 4, '#5a5e60'));
+  },
+});
+
+definiere('wunder', 'panamakanal', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, GRAS);
+    const B = ['#c4c8ca', '#a8acae', '#86898c', '#6a6e70'];
+    // Kanal mit zwei Schleusenstufen, diagonal durch das Feld
+    teil(p, (q) => {
+      quader(q, 12, 52, 40, 4, 4, B[2], B[3]);
+      q.rect(13, 47, 18, 4, WASSER[1]); q.rect(13, 47, 18, 1, WASSER[0]);
+      q.rect(33, 45, 18, 6, WASSER[1]); q.rect(33, 45, 18, 1, WASSER[0]);
+      q.rect(31, 44, 2, 8, B[1]); q.rect(31, 44, 2, 1, B[0]);
+      for (let x = 12; x < 52; x += 4) q.px(x, 52, B[0]);
+    });
+    teil(p, (q) => { // Frachter mit Containern
+      q.poly([[34, 47], [50, 47], [48, 50], [36, 50]], '#c0392b'); q.rect(34, 46, 16, 1, '#2a3a4a');
+      for (let i = 0; i < 4; i++) q.rect(36 + i * 3, 43 - (i % 2), 3, 3, ['#e8a23a', '#3a7ac0', '#4ab04a', '#e8e8e8'][i]);
+      q.rect(46, 40, 3, 6, '#f4f1ea'); q.rect(46, 41, 3, 1, PAL.glasD);
+    });
+    teil(p, (q) => { quader(q, 17, 43, 8, 6, 3, '#e8e2d6', '#b8b0a0'); fenster(q, 17, 43, 8, 6, 3, PAL.glasD, '#4a6a8a', { dx: 2, oben: 1 }); satteldach(q, 17, 43, 8, 6, 3, 3, toene('#b5523b'), '#86392a'); });
+    teil(p, (q) => { q.rect(27, 41, 4, 3, '#e8c040'); q.rect(28, 40, 2, 1, '#e8c040'); q.px(27, 44, PAL.schwarz).px(30, 44, PAL.schwarz); });
+    teil(p, (q) => { baum(q, 10, 44, 2); baum(q, 51, 40, 2.5); baum(q, 44, 38, 2); });
+    teil(p, (q) => fahne(q, 54, 51, 8, 4, '#5a5e60'));
+  },
+});
+
+definiere('wunder', 'empire_state_building', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, ['#8a8e92', '#9a9ea2', '#6a6e72']);
+    const W = '#d8d0c0', WS = '#a8a090';
+    const stufe = (q, x, y, w, h, d) => { quader(q, x, y, w, h, d, W, WS); for (let j = y - h + 2; j < y; j += 2) for (let i = x + 1; i < x + w - 1; i += 2) q.px(i, j, (i * 3 + j) % 7 ? '#4a5a6a' : '#f4e08a'); for (let j = y - h + 2; j < y; j += 2) for (let k = 1; k < d; k += 2) q.px(x + w + k, j - Math.floor((k + 1) / 2), '#3a4a5a'); flachdach(q, x, y, w, h, d, WS, hell(W, 0.15)); };
+    teil(p, (q) => { stufe(q, 11, 49, 9, 9, 3); stufe(q, 45, 47, 8, 12, 3); });
+    teil(p, (q) => { stufe(q, 22, 49, 18, 8, 5); stufe(q, 25, 41, 12, 18, 4); stufe(q, 27, 23, 8, 6, 3); stufe(q, 29, 17, 4, 4, 2); q.rect(30, 6, 2, 7, STAHL[1]); q.px(30, 5, '#ff4a4a'); });
+    teil(p, (q) => { q.rect(20, 52, 4, 2, '#e8c040'); q.px(20, 54, PAL.schwarz).px(23, 54, PAL.schwarz); baum(q, 42, 53, 1.5); });
+    teil(p, (q) => fahne(q, 39, 32, 6, 4, '#5a5e60'));
+  },
+});

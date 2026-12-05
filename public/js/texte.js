@@ -226,7 +226,7 @@ T.lexikon = {
     regel: 'Die Spielregeln, einfach erklärt.',
     einheit: 'Alle Einheiten: Werte, Kosten und Fähigkeiten.',
     gebaeude: 'Stadtgebäude und was sie bewirken.',
-    wunder: 'Jedes Weltwunder gibt es nur einmal auf der ganzen Welt.',
+    wunder: 'Jedes Weltwunder gibt es nur einmal auf der ganzen Welt, und jedes Volk kann pro Zeitalter nur eins haben.',
     forschung: 'Der große Forschungsbaum.',
     rohstoff: 'Was auf den Feldern liegt und wofür man es braucht.',
     gelaende: 'Landschaften: Erträge, Bewegung, Verteidigung.',
@@ -503,6 +503,7 @@ T.lexikon = {
     ] },
     { id: 'wunder', titel: 'Weltwunder', sym: 'wunder', absaetze: () => [
       'Jedes [[kat:wunder|Weltwunder]] gibt es **nur einmal auf der ganzen Welt**. Wer es zuerst fertig baut, bekommt es – mit einem großen Vorteil für das ganze Reich.',
+      'Pro Zeitalter gibt es 2 bis 3 Wunder, aber **jedes Volk kann pro Zeitalter nur eins haben** (fertig oder im Bau). Wähle also, welches am besten zu dir passt – die anderen bleiben für die Mitspieler. Bis zur Atomzeit sind es echte Bauwerke, ab dem KI-Zeitalter erdachte Anlagen der Zukunft.',
       'Alle sehen, wer gerade welches Wunder baut (außer du baust es geheim). Verlierst du das Rennen, bekommst du dein Material zurück.',
     ] },
     { id: 'zeitalter', titel: 'Zeitalter und Optik', sym: 'zeitalter', absaetze: () => [
@@ -570,7 +571,7 @@ T.hilfe = {
     lager: { titel: 'Barbarenlager in der Nähe', text: 'Ein Barbarenlager liegt nahe an deinen Städten. Schicke eine Militäreinheit hinein: Das Lager wird zerstört, und du bekommst Gold.', knopf: 'Hinspringen' },
     schutz: (rest) => ({ titel: 'Dein Neulingsschutz endet bald', text: `Nur noch ${rest}. Danach können dich andere Spieler angreifen, wenn du online bist. Ein paar Krieger und eine Mauer helfen.`, knopf: 'Mehr dazu' }),
     erkunden: { titel: 'Erkunde die Welt', text: 'Hinter dem Nebel warten Rohstoffe, Stadtstaaten und andere Völker. Späher erkunden automatisch.', knopf: 'Regeln: Bewegung' },
-    wunder: { titel: 'Baue ein Weltwunder', text: 'Wunder gibt es nur einmal auf der Welt und sie geben große Vorteile. Schau im Lexikon, welche es gibt.', knopf: 'Wunder ansehen' },
+    wunder: { titel: 'Baue ein Weltwunder', text: 'Wunder gibt es nur einmal auf der Welt, und du kannst pro Zeitalter eins bauen. Sie geben große Vorteile. Schau im Lexikon, welche es gibt.', knopf: 'Wunder ansehen' },
     rangliste: { titel: 'Wie stehst du da?', text: 'In der Rangliste vergleichst du dich mit anderen Spielern und den KI-Völkern.', knopf: 'Rangliste' },
     regeln: { titel: 'Lies die Regeln', text: 'Im Lexikon ist alles einfach erklärt: Kampf, Handel, Schutz und mehr.', knopf: 'Lexikon öffnen' },
   },

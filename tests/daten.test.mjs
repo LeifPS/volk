@@ -19,7 +19,7 @@ const BEF_WIRKUNG = ['staerke', 'fern', 'reichweite', 'tempo', 'sicht', 'heilung
 const GEB_KATEGORIEN = ['nahrung', 'wissen', 'gold', 'produktion', 'kultur', 'zufriedenheit', 'militaer', 'verteidigung', 'see', 'luft', 'infrastruktur'];
 const GEB_WIRKUNG = ['nahrung', 'produktion', 'gold', 'wissenschaft', 'kultur', 'zufriedenheit', 'nahrung_prozent', 'produktion_prozent', 'gold_prozent', 'wissenschaft_prozent', 'kultur_prozent', 'pro_einwohner', 'wachstum_behalt', 'verteidigung', 'stadt_hp', 'stadt_reichweite', 'heilung', 'lager', 'bauplaetze', 'erfahrung', 'luft_plaetze', 'handelsrouten', 'grenzwachstum_prozent', 'einheit_bauzeit_prozent', 'material', 'sicht', 'unterhalt_frei'];
 const PRO_EINWOHNER = ['w', 'g', 'k', 'p'];
-const BONUS = ['wissenschaft_prozent', 'gold_prozent', 'produktion_prozent', 'kultur_prozent', 'nahrung_prozent', 'zufriedenheit', 'tempo_land', 'tempo_see', 'heilung_prozent', 'stadt_staerke', 'stadt_hp', 'lager', 'unterhalt_rabatt', 'sicht', 'handel_gold_prozent', 'grenzwachstum_prozent', 'bauzeit_prozent', 'arbeiter_tempo', 'erfahrung_prozent', 'bauplaetze', 'handelsrouten'];
+const BONUS = ['einheit_bauzeit_prozent', 'wissenschaft_prozent', 'gold_prozent', 'produktion_prozent', 'kultur_prozent', 'nahrung_prozent', 'zufriedenheit', 'tempo_land', 'tempo_see', 'heilung_prozent', 'stadt_staerke', 'stadt_hp', 'lager', 'unterhalt_rabatt', 'sicht', 'handel_gold_prozent', 'grenzwachstum_prozent', 'bauzeit_prozent', 'arbeiter_tempo', 'erfahrung_prozent', 'bauplaetze', 'handelsrouten'];
 const OPTIONEN = ['krieg', 'frieden', 'offene_grenzen', 'buendnis', 'forschungsabkommen', 'tribut', 'tausch', 'karten_tausch', 'stadtstaat_buendnis', 'aufruesten', 'bauplatz_2', 'bauplatz_3', 'einschiffen', 'tiefsee_einschiffen', 'pluendern', 'luftlandung', 'atomschlag', 'handelsabkommen', 'embargo'];
 const ZWEIGE = ['wirtschaft', 'militaer', 'see', 'wissen', 'staat', 'industrie', 'luft', 'raumfahrt'];
 const FREI_ARTEN = ['einheit', 'gebaeude', 'wunder', 'verbesserung', 'rohstoff', 'option', 'bonus', 'distrikt'];
@@ -95,7 +95,7 @@ test('Mindestanzahlen', () => {
   assert.ok(FORSCHUNGEN.length >= 225, `Forschungen: ${FORSCHUNGEN.length}`);
   assert.ok(EINHEITEN.length >= 72, `Einheiten: ${EINHEITEN.length}`);
   assert.ok(GEBAEUDE.length >= 64, `Gebäude: ${GEBAEUDE.length}`);
-  assert.equal(WUNDER.length, 8 + (NZ - 7), 'je neuem Zeitalter genau 1 Wunder dazu');
+  assert.ok(WUNDER.length >= 2 * NZ, `Wunder: ${WUNDER.length}`);
   assert.ok(BEFOERDERUNGEN.length >= 80, `Beförderungen: ${BEFOERDERUNGEN.length}`);
   assert.ok(ROHSTOFFE.length >= 35, `Rohstoffe: ${ROHSTOFFE.length}`);
   assert.ok(GELAENDE.length >= 16, `Gelände: ${GELAENDE.length}`);
@@ -287,7 +287,7 @@ test('Gebäude: Felder, Kosten, Wirkungen, Ketten', () => {
   assert.ok(mitBauplatz.length <= 2 + (NZ - 7), 'bauplaetze nur bei wenigen späten Gebäuden');
 });
 
-test('Wunder: je Zeitalter 1-2, Marmor, reich-Boni', () => {
+test('Wunder: je Zeitalter 2-3, Marmor, reich-Boni', () => {
   const jeZeitalter = new Array(NZ).fill(0);
   for (const w of WUNDER) {
     const wo = `Wunder ${w.id}`;
@@ -301,8 +301,7 @@ test('Wunder: je Zeitalter 1-2, Marmor, reich-Boni', () => {
     pruefeGebWirkung(w.wirkung, wo);
     for (const b of w.benoetigt || []) assert.ok(GEB[b], `${wo}: benoetigt ${b}`);
   }
-  for (let z = 0; z < NZ; z++) assert.ok(jeZeitalter[z] >= 1 && jeZeitalter[z] <= 2, `Zeitalter ${z}: ${jeZeitalter[z]} Wunder`);
-  for (let z = ATOM; z < NZ; z++) assert.equal(jeZeitalter[z], 1, `Zeitalter ${z}: genau 1 Wunder`);
+  for (let z = 0; z < NZ; z++) assert.ok(jeZeitalter[z] >= 2 && jeZeitalter[z] <= 3, `Zeitalter ${z}: ${jeZeitalter[z]} Wunder`);
 });
 
 test('Rohstoffe: Zweck, Verbesserungsketten, Sichtbarkeit', () => {

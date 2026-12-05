@@ -72,6 +72,11 @@ export const bau = {
     if (art === 'wunder') {
       if (this.z.wunder[id]?.fertig) return `Dieses Wunder hat bereits ${this.volk(this.z.wunder[id].volk)?.name || 'jemand'} gebaut.`;
       for (const st of this.staedteVon(v.id)) if ([...(st.bau || []), ...(st.schlange || [])].some((b) => b.art === 'wunder' && b.id === id)) return `Dieses Wunder wird schon in ${st.name} gebaut.`;
+      // Pro Volk und Zeitalter nur ein Weltwunder (fertig oder im Bau)
+      const za = d.zeitalter || 0;
+      const eigenes = this.wunderDesZeitalters(v.id, za);
+      if (eigenes) return `Du hast schon ein Weltwunder dieses Zeitalters: ${WUNDER_NACH_ID[eigenes]?.name}. Pro Zeitalter ist nur eins möglich.`;
+      for (const st of this.staedteVon(v.id)) for (const b of [...(st.bau || []), ...(st.schlange || [])]) if (b.art === 'wunder' && b.id !== id && (WUNDER_NACH_ID[b.id]?.zeitalter || 0) === za) return `In ${st.name} entsteht schon ein Weltwunder dieses Zeitalters (${WUNDER_NACH_ID[b.id]?.name}). Pro Zeitalter ist nur eins möglich.`;
       for (const n of d.benoetigt || []) if (!this.hatGebaeude(s, n)) return `Zuerst wird "${GEB[n]?.name || n}" gebraucht.`;
       if (!this.wunderPlaetze(s, id).length) return `Im Gebiet der Stadt gibt es kein passendes Feld: ${d.name} steht ${d.platz?.text || 'auf einem Landfeld'}.`;
     }
@@ -221,6 +226,7 @@ export const bau = {
         if (d.wirkung?.sicht) this.erkunde(v.id, s.feld, 2 + d.wirkung.sicht);
       } else if (b.art === 'wunder') {
         if (this.z.wunder[b.id]?.fertig) { this.wunderBaustelleWeg(b); this.erstatte(v, b.bezahlt, 1); continue; }
+        if (this.wunderDesZeitalters(v.id, d.zeitalter || 0)) { this.wunderBaustelleWeg(b); this.erstatte(v, b.bezahlt, 1); this.meldung(v.id, `${s.name}: ${d.name} wurde abgebrochen – du hast schon ein Weltwunder dieses Zeitalters. Das Material wurde erstattet.`, { art: 'warnung', feld: s.feld }); continue; }
         this.z.wunder[b.id] = { volk: v.id, stadt: s.id, fertig: true, t: this.t };
         this.markiere('w' + b.id);
         this.wunderAufFeld(b.id, b.feld ?? this.wunderPlatzAutomatisch(s, b.id));
@@ -246,6 +252,12 @@ export const bau = {
     delete this._raten[s.volk];
     this.markiere('s' + sid);
     this.bauSchlangeWeiter(sid);
+  },
+
+  /** Fertiges Weltwunder des Volkes aus diesem Zeitalter (ID) oder null. */
+  wunderDesZeitalters(vid, za) {
+    for (const [wid, w] of Object.entries(this.z.wunder || {})) if (w.fertig && w.volk === vid && (WUNDER_NACH_ID[wid]?.zeitalter || 0) === za) return wid;
+    return null;
   },
 
   wunderRennenVerloren(wid, gewinner) {
