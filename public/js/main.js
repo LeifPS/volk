@@ -16,19 +16,25 @@ import { tonStarten, ton, musikZeitalter, einstellungenSetzen } from './audio.js
 const params = new URLSearchParams(location.search);
 let spielAufgebaut = false;
 
+const laden = (text, anteil) => window.volkLaden?.status(text, anteil);
+
 async function start() {
+  laden('Die Welt wird geformt …', 0.12);
+  await new Promise((r) => setTimeout(r, 30)); // Ladebildschirm einmal zeichnen lassen
   karte(); // Karte einmal erzeugen (deterministisch aus dem Seed)
   render.init(document.getElementById('karte'));
+  laden(null, 0.3);
   if (params.get('demo')) { const demo = await import('./demo.js'); await demo.starteDemo(params); return; }
   const token = netz.gespeichertesToken();
   if (token) {
-    zeigeStart(el('p', { text: T.verbinde }));
+    laden('Verbinde mit der Welt …', 0.4);
     try { await verbindenMit(token); return; } catch (e) { netz.tokenSpeichern(null); }
   }
   anmeldeMaske();
 }
 
 function zeigeStart(...inhalt) {
+  window.volkLaden?.verstecken();
   let s = document.getElementById('start');
   if (!s) { s = el('div#start'); document.body.append(s); }
   s.classList.remove('versteckt');
@@ -47,6 +53,7 @@ function anmeldeMaske(modus = 'anmelden', fehlertext = '') {
     const r = modus === 'anmelden' ? await netz.anmelden(name.value.trim(), pw.value) : await netz.registrieren(name.value.trim(), pw.value);
     if (!r.ok) { meld.textContent = r.fehler; return; }
     netz.tokenSpeichern(r.token);
+    window.volkLaden?.zeigen('Verbinde mit der Welt …');
     try { await verbindenMit(r.token); } catch (e) { meld.textContent = e.message; }
   };
   const form = el('form', { onsubmit: los },
@@ -91,6 +98,7 @@ function volkMaske(belegt, fehlertext = '') {
     const r = await netz.volkGruenden(name.value.trim(), gewaehlt);
     if (!r.ok) { meld.textContent = r.fehler; return; }
     Z.volk = r.volk;
+    window.volkLaden?.zeigen('Dein Volk betritt die Welt …');
     warteAufAnsicht(true);
   };
   zeigeStart(el('h2', { text: T.volkGruenden }), el('form', { onsubmit: los },
@@ -101,15 +109,31 @@ function volkMaske(belegt, fehlertext = '') {
 }
 
 function warteAufAnsicht(neu = false) {
+  laden('Lade Spielstand …', 0.55);
   if (Z.ansicht && Z.ansicht.du) return spielAufbauen(neu);
   const weg = an('aenderung', () => { if (Z.ansicht?.du) { weg(); spielAufbauen(neu); } });
   netz.vollAnfordern();
+}
+
+/** Ladebildschirm stehen lassen, bis die Karte fertig gezeichnet ist (höchstens 15 s). */
+function ladenBisKarteFertig() {
+  if (!window.volkLaden) return;
+  laden('Zeichne die Welt …', 0.7);
+  const t0 = performance.now();
+  const pruefen = () => {
+    const dt = performance.now() - t0;
+    laden(null, Math.min(0.97, 0.7 + dt / 6000));
+    if ((render.istBereit() && dt > 500) || dt > 15000) window.volkLaden.weg();
+    else setTimeout(pruefen, 120);
+  };
+  setTimeout(pruefen, 120);
 }
 
 export function spielAufbauen(neu = false) {
   if (spielAufgebaut) return;
   spielAufgebaut = true;
   startWeg();
+  ladenBisKarteFertig();
   Z.volk = Z.volk || du().id;
   hud.aufbauen();
   starteZeitalterAnimation();

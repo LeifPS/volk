@@ -135,6 +135,7 @@ function schleife(t) {
   const t0 = performance.now();
   zeichne(t);
   if (chunksFehlen) schmutzig = true; // noch nicht gebaute Chunks im nächsten Bild nachholen
+  if (Z.ansicht) { fertigeBilder = chunksFehlen ? 0 : fertigeBilder + 1; }
   const dauer = performance.now() - t0;
   leistung.ms = leistung.ms ? leistung.ms * 0.95 + dauer * 0.05 : dauer; leistung.bilder++;
   if (Z.ansicht) nachbearbeiten(cv, { zeitalter: Z.ansicht.du?.zeitalter || 0, ebene: aktiveEbene(), nacht: optionen.tagnacht && aktiveEbene() === 0 ? nachtAnteil() : 0, msBild: leistung.ms, beiAbschaltung: () => melde('shader_aus') });
@@ -148,7 +149,9 @@ function sichtbereich() {
   return { wx0, wy0, wx1, wy1, z0, z1, s0, s1 };
 }
 
-let chunksFehlen = false, chunksFehltenZuletzt = false;
+let chunksFehlen = false, chunksFehltenZuletzt = false, fertigeBilder = 0;
+/** Ist die Karte fertig gezeichnet (alle sichtbaren Chunks gebaut, einige Bilder in Folge)? Für den Ladebildschirm. */
+export function istBereit() { return fertigeBilder >= 3; }
 function ersatzChunks(liste, s) {
   const k = karte();
   for (const [cx, cy] of liste) {
@@ -345,9 +348,9 @@ function zeichneNaturwunder(nw, s, t) {
 function kranAnimation(z, x0, y0, s, t, saat) {
   const p = Math.max(1, Math.round(s));
   const px = (x, y, c, w = 1, h = 1) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x0 + x * s), Math.round(y0 + y * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))); };
-  const ph = (t / 4200 + hash01(Math.round(saat) & 1023, 7)) % 1;
+  const ph = (t / (z <= 3 ? 4200 : 9000) + hash01(Math.round(saat) & 1023, 7)) % 1; // Turmdrehkran gemächlicher
   const hub = 0.5 - 0.5 * Math.cos(ph * Math.PI * 2);           // 0 oben ... 1 unten
-  const pendel = Math.round(Math.sin(t / 650 + saat) * 0.8);
+  const pendel = Math.round(Math.sin(t / (z <= 3 ? 650 : 1300) + saat) * 0.8);
   if (z <= 3) { // Tretradkran aus Holz
     const len = 3 + Math.round(hub * 7);
     for (let j = 0; j < len; j++) px(46, 25 + j, '#d8d0bc');
