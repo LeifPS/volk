@@ -393,7 +393,7 @@ test('Forschungen: Schlüssel, Dauern, Zeitalter-Umfang', () => {
     const liste = FORSCHUNGEN.filter((f) => f.zeitalter === z);
     // Vollwertige Zeitalter (bis Atomzeit sowie das ausgebaute KI- und Fusionszeitalter) 25-42 Forschungen;
     // die übrigen Endgame-Zeitalter 20-24 plus die 5 Zukunftstechnologien im letzten.
-    const voll = z <= ATOM + 2;
+    const voll = true; // alle Zeitalter sind inzwischen vollwertig ausgebaut
     const [mi, ma] = !voll ? [20, 24 + (z === NZ - 1 ? 5 : 0)] : [25, 42];
     assert.ok(liste.length >= mi && liste.length <= ma, `Zeitalter ${z}: ${liste.length} Forschungen`);
     const [lo, hi] = DAUER_BEREICH[z];

@@ -900,3 +900,193 @@ einheit('landformer', (p) => {
   p.umriss();
   p.px(15, 7, '#d8d8d8').px(16, 5, '#e8e8e8').px(17, 3, '#f4f4f4');
 });
+
+// ================================================================ Weltraum- und Interstellares Zeitalter: neue Linien
+// Paletten mit denselben Namen wie FU/KI, damit die Formen der Fusions-/KI-Einheiten in den Farben der späteren Zeitalter dienen.
+const WR_FU = { weiss: WR.anzug, creme: WR.anzugD, grauD: WR.metallD, dunkel: WR.gitter, orange: WR.violett, glut: WR.violettH, kern: '#ffffff', rot: WR.visier };
+const ST_FU = { weiss: ST.kristall, creme: ST.eis, grauD: ST.eisD, dunkel: ST.tiefD, orange: ST.violett, glut: ST.cyan, kern: ST.kern, rot: ST.violettH };
+const WR_KI = { weiss: WR.anzug, grau: WR.anzugD, grauD: WR.anzugDD, carbon: WR.gitter, carbonH: WR.metallD, glas: WR.visier, glasD: WR.visierD, glasH: WR.visierH, blau: WR.violett, licht: WR.violettH };
+const ST_KI = { weiss: ST.kristall, grau: ST.eis, grauD: ST.eisD, carbon: ST.tiefD, carbonH: ST.tief, glas: ST.cyan, glasD: ST.cyanD, glasH: ST.kern, blau: ST.violett, licht: ST.violettH };
+
+// Railgun-Schützen: Raumanzug-Soldat mit Magnetgewehr (Form wie Plasmawerfer, Weltraumfarben).
+einheit('railgun_schuetzen', (p) => {
+  ruestling(p, { platte: WR_FU.weiss, gelenk: WR_FU.dunkel, pose: 'schritt', handHinten: [10, 21] });
+  p.rect(12, 22, 7, 1, WR_FU.orange);
+  lage(p, (q) => { q.rect(14, 14, 6, 4, WR_FU.weiss); q.rect(15, 13, 4, 1, WR_FU.weiss); }, { schatten: 0.15 });
+  p.rect(15, 15, 4, 1, S).px(19, 15, SD);
+  helm(p, 13, 7, 'fusion');
+  lage(p, (q) => { rohr(q, 15, 19, 11, 28, 3, WR_FU.creme, WR_FU.weiss); q.rect(14, 19, 4, 4, WR_FU.grauD); }, { schatten: 0.12, rand: true });
+  p.px(17, 17, WR_FU.orange).px(20, 15, WR_FU.orange).px(23, 14, WR_FU.glut);
+  strich(p, 16, 17, 18, 20, WR_FU.weiss, 2, true);
+  p.umriss();
+  p.kreis(28, 9, 1.5, WR_FU.glut); p.px(28, 9, WR_FU.kern).px(27, 9, WR_FU.kern);
+  schein(p, 28, 9, 3, WR_FU.orange);
+  p.px(26, 11, WR_FU.orange).px(25, 12, WR_FU.orange);
+});
+
+// Titan-Mech: Kampfläufer in Raumanzug-Weiß mit violettem Kern.
+einheit('titanmech', (p) => {
+  const w = WR_FU.weiss, cr = WR_FU.creme, d = WR_FU.dunkel;
+  // Beine
+  lage(p, (q) => {
+    q.rect(8, 21, 4, 6, cr); q.rect(6, 27, 7, 3, d);
+    q.rect(17, 21, 4, 6, w); q.rect(16, 27, 8, 3, d);
+    q.rect(9, 24, 2, 1, d); q.rect(18, 24, 2, 1, d);
+  }, { schatten: 0.12 });
+  // Rumpf
+  lage(p, (q) => { q.poly([[5, 11], [22, 10], [25, 14], [24, 21], [6, 21], [4, 16]], w); }, { schatten: 0.2, rand: true });
+  p.rect(7, 18, 15, 2, S).rect(7, 18, 15, 1, SH);
+  p.kreis(14, 14, 2.6, WR_FU.dunkel); p.kreis(14, 14, 1.8, WR_FU.orange); p.px(14, 14, WR_FU.kern).px(13, 13, WR_FU.glut);
+  // Kopf
+  lage(p, (q) => { q.rect(10, 6, 7, 5, cr); }, { schatten: 0.15, rand: true });
+  p.rect(12, 8, 5, 1, d).px(15, 8, WR_FU.glut).px(16, 8, WR_FU.orange);
+  // Schulterkanone
+  lage(p, (q) => { q.rect(17, 7, 7, 4, cr); q.rect(24, 8, 7, 2, WR_FU.grauD); }, { schatten: 0.15, rand: true });
+  p.rect(18, 8, 5, 1, WR_FU.orange);
+  // Arm mit Faust
+  lage(p, (q) => { q.rect(23, 14, 3, 7, cr); q.rect(23, 21, 4, 3, d); }, { schatten: 0.15, rand: true });
+  p.umriss();
+  p.px(31, 8, WR_FU.glut).px(31, 9, WR_FU.orange);
+});
+
+// Medidrohnen-Staffel.
+einheit('medidrohnen', (p) => {
+  const w = WR_KI.weiss, c = WR_KI.carbon;
+  // Ausleger und Rotoren
+  lage(p, (q) => {
+    q.linie(8, 12, 14, 14, c); q.linie(8, 13, 14, 15, c); q.linie(24, 12, 18, 14, c); q.linie(24, 13, 18, 15, c);
+    q.rect(5, 10, 6, 2, WR_KI.grauD); q.rect(21, 10, 6, 2, WR_KI.grauD);
+  }, { schatten: 0 });
+  // Rumpf
+  lage(p, (q) => {
+    q.ellipse(16, 15, 7, 4, w); q.rect(12, 19, 8, 2, WR_KI.grau);
+  }, { schatten: 0.2, rand: true });
+  // rotes Kreuz
+  p.rect(14, 12, 5, 7, '#ffffff'); p.rect(15, 13, 3, 5, KREUZ); p.rect(14, 14, 5, 3, KREUZ);
+  p.rect(9, 15, 4, 2, S).rect(20, 15, 4, 2, S).px(9, 15, SH).px(20, 15, SH);
+  // Greifer mit Verbandskasten
+  p.linie(13, 21, 12, 23, c).linie(19, 21, 20, 23, c);
+  lage(p, (q) => { q.rect(13, 22, 7, 4, '#ffffff'); }, { schatten: 0.15, rand: true });
+  p.rect(16, 23, 1, 2, KREUZ).rect(15, 23, 3, 1, KREUZ);
+  p.px(10, 14, WR_KI.glas).px(22, 14, WR_KI.glas);
+  p.umriss();
+  // Rotorscheiben (verwischt) und Scanlicht
+  for (let x = 3; x <= 12; x++) p.px(x, 9, x % 2 ? '#d8e2ec' : '#a8b4c2');
+  for (let x = 19; x <= 28; x++) p.px(x, 9, x % 2 ? '#a8b4c2' : '#d8e2ec');
+  for (let y = 27; y <= 29; y++) raster(p, 10 + (29 - y), y, 13 - 2 * (29 - y), 1, '#8ff0c8', 0);
+  for (let x = 11; x <= 21; x++) leerPx(p, x, 30, '#1c2226');
+});
+
+// Plasmamörser: selbstfahrendes Geschütz in Weltraumfarben.
+einheit('plasmamoerser', (p) => {
+  const w = WR_KI.weiss, g = WR_KI.grau, c = WR_KI.carbon;
+  // Geschützrohr (zuerst, damit der Turm es überdeckt)
+  lage(p, (q) => { rohr(q, 15, 15, 16, 32, 2, g, w); q.rect(27, 6, 3, 2, c); }, { schatten: 0, rand: true });
+  lage(p, (q) => {
+    q.poly([[1, 19], [25, 19], [30, 22], [30, 25], [1, 25]], w);
+    q.rect(1, 24, 29, 1, g);
+  }, { schatten: 0.18 });
+  p.rect(3, 21, 11, 2, S).rect(3, 21, 11, 1, SH);
+  p.rect(18, 21, 8, 1, WR_KI.blau).px(29, 23, WR_KI.licht);
+  for (const x of [5, 13, 24]) { p.kreis(x, 27, 2.6, '#22262c'); p.kreis(x, 27, 1, WR_KI.grau); }
+  // flacher Turm mit Rohrwiege
+  lage(p, (q) => { q.poly([[6, 19], [8, 14], [19, 13], [21, 19]], g); q.rect(16, 13, 4, 4, c); }, { schatten: 0.18, rand: true });
+  p.rect(9, 15, 7, 1, w).rect(10, 16, 5, 1, S);
+  // Sensorkuppel und Antenne
+  lage(p, (q) => { q.kreis(4, 16, 2, c); }, { schatten: 0, rand: true });
+  p.px(5, 16, WR_KI.glas).px(4, 15, WR_KI.glasH).px(5, 15, WR_KI.glas);
+  p.linie(10, 13, 10, 9, c);
+  p.umriss();
+  p.px(10, 8, WR_KI.licht);
+});
+
+// Strahlenkanonier: kristallweiße Rüstung, Teilchenstrahl-Gewehr.
+einheit('strahlenkanonier', (p) => {
+  ruestling(p, { platte: ST_FU.weiss, gelenk: ST_FU.dunkel, pose: 'schritt', handHinten: [10, 21] });
+  p.rect(12, 22, 7, 1, ST_FU.orange);
+  lage(p, (q) => { q.rect(14, 14, 6, 4, ST_FU.weiss); q.rect(15, 13, 4, 1, ST_FU.weiss); }, { schatten: 0.15 });
+  p.rect(15, 15, 4, 1, S).px(19, 15, SD);
+  helm(p, 13, 7, 'fusion');
+  lage(p, (q) => { rohr(q, 15, 19, 11, 28, 3, ST_FU.creme, ST_FU.weiss); q.rect(14, 19, 4, 4, ST_FU.grauD); }, { schatten: 0.12, rand: true });
+  p.px(17, 17, ST_FU.orange).px(20, 15, ST_FU.orange).px(23, 14, ST_FU.glut);
+  strich(p, 16, 17, 18, 20, ST_FU.weiss, 2, true);
+  p.umriss();
+  p.kreis(28, 9, 1.5, ST_FU.glut); p.px(28, 9, ST_FU.kern).px(27, 9, ST_FU.kern);
+  schein(p, 28, 9, 3, ST_FU.orange);
+  p.px(26, 11, ST_FU.orange).px(25, 12, ST_FU.orange);
+});
+
+// Kolossmech: kristalliner Läufer mit Antimaterie-Herz.
+einheit('kolossmech', (p) => {
+  const w = ST_FU.weiss, cr = ST_FU.creme, d = ST_FU.dunkel;
+  // Beine
+  lage(p, (q) => {
+    q.rect(8, 21, 4, 6, cr); q.rect(6, 27, 7, 3, d);
+    q.rect(17, 21, 4, 6, w); q.rect(16, 27, 8, 3, d);
+    q.rect(9, 24, 2, 1, d); q.rect(18, 24, 2, 1, d);
+  }, { schatten: 0.12 });
+  // Rumpf
+  lage(p, (q) => { q.poly([[5, 11], [22, 10], [25, 14], [24, 21], [6, 21], [4, 16]], w); }, { schatten: 0.2, rand: true });
+  p.rect(7, 18, 15, 2, S).rect(7, 18, 15, 1, SH);
+  p.kreis(14, 14, 2.6, ST_FU.dunkel); p.kreis(14, 14, 1.8, ST_FU.orange); p.px(14, 14, ST_FU.kern).px(13, 13, ST_FU.glut);
+  // Kopf
+  lage(p, (q) => { q.rect(10, 6, 7, 5, cr); }, { schatten: 0.15, rand: true });
+  p.rect(12, 8, 5, 1, d).px(15, 8, ST_FU.glut).px(16, 8, ST_FU.orange);
+  // Schulterkanone
+  lage(p, (q) => { q.rect(17, 7, 7, 4, cr); q.rect(24, 8, 7, 2, ST_FU.grauD); }, { schatten: 0.15, rand: true });
+  p.rect(18, 8, 5, 1, ST_FU.orange);
+  // Arm mit Faust
+  lage(p, (q) => { q.rect(23, 14, 3, 7, cr); q.rect(23, 21, 4, 3, d); }, { schatten: 0.15, rand: true });
+  p.umriss();
+  p.px(31, 8, ST_FU.glut).px(31, 9, ST_FU.orange);
+});
+
+// Regenerator: schwebende Klinik.
+einheit('regenerator', (p) => {
+  const w = ST_KI.weiss, c = ST_KI.carbon;
+  // Ausleger und Rotoren
+  lage(p, (q) => {
+    q.linie(8, 12, 14, 14, c); q.linie(8, 13, 14, 15, c); q.linie(24, 12, 18, 14, c); q.linie(24, 13, 18, 15, c);
+    q.rect(5, 10, 6, 2, ST_KI.grauD); q.rect(21, 10, 6, 2, ST_KI.grauD);
+  }, { schatten: 0 });
+  // Rumpf
+  lage(p, (q) => {
+    q.ellipse(16, 15, 7, 4, w); q.rect(12, 19, 8, 2, ST_KI.grau);
+  }, { schatten: 0.2, rand: true });
+  // rotes Kreuz
+  p.rect(14, 12, 5, 7, '#ffffff'); p.rect(15, 13, 3, 5, KREUZ); p.rect(14, 14, 5, 3, KREUZ);
+  p.rect(9, 15, 4, 2, S).rect(20, 15, 4, 2, S).px(9, 15, SH).px(20, 15, SH);
+  // Greifer mit Verbandskasten
+  p.linie(13, 21, 12, 23, c).linie(19, 21, 20, 23, c);
+  lage(p, (q) => { q.rect(13, 22, 7, 4, '#ffffff'); }, { schatten: 0.15, rand: true });
+  p.rect(16, 23, 1, 2, KREUZ).rect(15, 23, 3, 1, KREUZ);
+  p.px(10, 14, ST_KI.glas).px(22, 14, ST_KI.glas);
+  p.umriss();
+  // Rotorscheiben (verwischt) und Scanlicht
+  for (let x = 3; x <= 12; x++) p.px(x, 9, x % 2 ? '#d8e2ec' : '#a8b4c2');
+  for (let x = 19; x <= 28; x++) p.px(x, 9, x % 2 ? '#a8b4c2' : '#d8e2ec');
+  for (let y = 27; y <= 29; y++) raster(p, 10 + (29 - y), y, 13 - 2 * (29 - y), 1, '#8ff0c8', 0);
+  for (let x = 11; x <= 21; x++) leerPx(p, x, 30, '#1c2226');
+});
+
+// Nanoformer: Umbaumaschine in Kristallweiß.
+einheit('nanoformer', (p) => {
+  const w = ST_FU.weiss, cr = ST_FU.creme, d = ST_FU.dunkel;
+  lage(p, (q) => {
+    q.rect(2, 25, 22, 5, d); q.ellipse(3, 27, 2, 2, d); q.ellipse(23, 27, 2, 2, d);
+    for (let i = 0; i < 5; i++) q.kreis(5 + i * 4, 27, 1.5, ST_FU.grauD);
+  }, { schatten: 0.12 });
+  lage(p, (q) => { q.poly([[2, 14], [19, 13], [23, 17], [23, 25], [2, 25]], w); }, { schatten: 0.2 });
+  p.rect(3, 21, 19, 2, S).rect(3, 21, 19, 1, SH);
+  p.rect(3, 18, 19, 1, ST_FU.orange);
+  p.rect(14, 15, 6, 3, '#9ad0e8').px(14, 15, '#ffffff');
+  // Bohrkopf vorne
+  lage(p, (q) => { q.poly([[23, 17], [27, 18], [31, 21], [27, 24], [23, 25]], cr); }, { schatten: 0.15, rand: true });
+  for (let x = 24; x < 30; x += 2) p.linie(x, 18 + (x - 23) * 0.5, x + 1, 24 - (x - 23) * 0.5, ST_FU.grauD);
+  // Dachgarten mit Keimling und Kamin
+  lage(p, (q) => { q.rect(4, 11, 8, 3, '#7a5a3a'); }, { schatten: 0.1, rand: true });
+  p.px(6, 10, '#4fb84a').px(7, 9, '#4fb84a').px(8, 10, '#7ad86a').px(7, 8, '#7ad86a').px(10, 10, '#4fb84a').px(10, 9, '#7ad86a');
+  p.rect(15, 9, 2, 4, ST_FU.grauD);
+  p.umriss();
+  p.px(15, 7, '#d8d8d8').px(16, 5, '#e8e8e8').px(17, 3, '#f4f4f4');
+});

@@ -25,8 +25,8 @@ export const DAUER_JE_SPALTE = [
   55 * STD, 57 * STD, 59 * STD, 61 * STD, 63 * STD, 65 * STD, 67 * STD, // Atomzeit: 2 bis 4 Tage (per Balance-Simulation eingestellt)
   67 * STD, 68 * STD, 69 * STD, 70 * STD, 71 * STD, 72 * STD, // KI-Zeitalter (vollwertig ausgebaut: mehr, dafür kürzere Forschungen)
   73 * STD, 74 * STD, 75 * STD, 76 * STD, 77 * STD, 78 * STD, // Fusionszeitalter (vollwertig ausgebaut: mehr, dafür kürzere Forschungen)
-  94 * STD, 96 * STD, 98 * STD, 100 * STD, 102 * STD, 104 * STD, // Weltraumzeitalter
-  106 * STD, 108 * STD, 110 * STD, 112 * STD, 114 * STD, 116 * STD, // Interstellares Zeitalter
+  84 * STD, 85 * STD, 86 * STD, 87 * STD, 88 * STD, 89 * STD, // Weltraumzeitalter (vollwertig ausgebaut)
+  96 * STD, 97 * STD, 98 * STD, 99 * STD, 100 * STD, 101 * STD, // Interstellares Zeitalter (vollwertig ausgebaut)
   120 * STD, // Zukunftstechnologien
 ];
 
@@ -418,24 +418,36 @@ const ROH = [
   ['orbitalbau', 'Orbitalbau', 'raumfahrt', 56, ['orbitalraketen', 'supraleiter'], ['g:raumhafen', 'e:raumsonde', 'r:titan'], 'Werften und Häfen im Orbit: der Beginn eines neuen Zeitalters.'],
   ['leichtbau_titan', 'Titanlegierungen', 'industrie', 56, ['supraleiter', 'seltene_erden_abbau'], ['b:produktion_prozent=3'], 'Leicht wie Aluminium, hart wie Stahl: Titan für Raumschiffe und Türme.'],
   ['raumfahrtmedizin', 'Raumfahrtmedizin', 'wissen', 56, ['nanomedizin'], ['b:heilung_prozent=10'], 'Der Körper lernt, monatelang in der Schwerelosigkeit zu leben.'],
+  ['magnetbeschleuniger', 'Magnetbeschleuniger', 'militaer', 56, ['schienenkanonen', 'plasmawerfer_technik'], ['e:railgun_schuetzen', 'e:plasmamoerser'], 'Magnetfelder schleudern Geschosse schneller als jedes Pulver.'],
+  ['supraleiterschiffe', 'Supraleiterschiffe', 'see', 56, ['supraleiter', 'fusionsflotte'], ['e:supraleiter_fregatte', 'e:tiefseekreuzer'], 'Schiffe ohne Schraube: Supraleiter treiben sie lautlos voran.'],
   // Spalte 57
   ['orbitalwerften', 'Orbitalwerften', 'raumfahrt', 57, ['orbitalbau', 'fusionsflotte'], ['w:orbitalwerft_gross', 'g:orbitalwerft'], 'Schiffe, die nie den Boden berühren, werden direkt im All gebaut.'],
   ['raumjaeger_technik', 'Raumjäger', 'luft', 57, ['orbitalbau', 'hyperschalltechnik', 'hyperschalljaeger_technik'], ['e:raumjaeger'], 'Wendige Jäger kämpfen zwischen Erde und Mond.'],
   ['orbitale_solarkraft', 'Orbitale Solarkraft', 'industrie', 57, ['orbitalbau', 'energienetz_global'], ['g:orbitalkraftwerk'], 'Riesige Sonnensegel im All schicken Energie zur Erde.'],
   ['raumanzug_infanterie', 'Raumlandetruppen', 'militaer', 57, ['orbitalbau', 'plasmawaffen', 'plasmawerfer_technik'], ['e:raumlandetruppe'], 'Soldaten in Raumanzügen landen dort, wo es keine Luft gibt.'],
   ['mondlandung', 'Mondbasis', 'raumfahrt', 57, ['orbitalbau', 'raumfahrtmedizin'], ['d:kuppelviertel', 'e:kolonist', 'v:mondmine', 'v:kuppelfarm'], 'Die ersten Menschen bleiben auf dem Mond: Kolonisten gründen Kuppelstädte im All.'],
+  ['titanmechs', 'Titan-Mechs', 'militaer', 57, ['kampfmechs', 'leichtbau_titan'], ['e:titanmech'], 'Kampfläufer aus Titan halten sogar der Kälte des Mondes stand.'],
+  ['orbitalmedizin', 'Orbitalmedizin', 'wissen', 57, ['raumfahrtmedizin', 'nanomedizin'], ['e:medidrohnen', 'g:orbitalklinik'], 'In der Schwerelosigkeit heilen Wunden schneller als je zuvor.'],
+  ['titanverhuettung', 'Titanverhüttung', 'industrie', 59, ['orbitalbau', 'leichtbau_titan'], ['g:titanschmelze'], 'Titan wird so billig wie früher Stahl.'],
+  ['kosmisches_erbe', 'Kosmisches Erbe', 'staat', 60, ['orbitalbau', 'kreative_maschinen'], ['g:museum_menschheit'], 'Vom Blick aus dem All erscheint die ganze Geschichte der Menschheit in neuem Licht.'],
+  ['tiefseebergbau', 'Tiefseebergbau', 'industrie', 57, ['supraleiterschiffe', 'deuteriumgewinnung'], ['v:tiefseeplattform'], 'Auch der Meeresgrund gibt seine Schätze her.'],
   // Spalte 58
   ['helium3_abbau', 'Helium-3-Abbau', 'industrie', 58, ['mondlandung', 'kernfusion'], ['r:helium3', 'v:heliumextraktor'], 'Der Mondstaub enthält den saubersten Brennstoff der Fusion.'],
   ['orbitalabwehr_technik', 'Orbitalabwehr', 'militaer', 58, ['raumjaeger_technik', 'energieschilde'], ['w:asteroidenschild', 'g:orbitalabwehr', 'e:orbitalflak'], 'Geschütze, die bis in den Orbit reichen.'],
   ['orbitalbomber_technik', 'Orbitalbomber', 'luft', 58, ['raumjaeger_technik', 'hyperschallraketen'], ['e:orbitalbomber'], 'Bomber, die aus dem All angreifen.'],
   ['asteroidenbergbau', 'Asteroidenbergbau', 'industrie', 58, ['mondlandung', 'leichtbau_titan', 'landgestaltung'], ['d:bergbaudistrikt', 'v:asteroidenbohrer', 'b:produktion_prozent=3'], 'Ein einziger Felsbrocken im All enthält mehr Metall als ein ganzes Gebirge.'],
   ['raumfrachter_technik', 'Raumfrachter', 'wirtschaft', 58, ['orbitalbau', 'drohnenlogistik', 'magnetfracht'], ['e:raumfrachter', 'e:orbitalfaehre', 'b:handel_gold_prozent=10'], 'Frachter pendeln zwischen Erde, Mond und Stationen.'],
+  ['schwebeflotte', 'Schwebeflotte', 'see', 58, ['supraleiterschiffe', 'orbitalwerften'], ['e:schwebetraeger', 'e:railgun_schlachtschiff'], 'Riesige Schiffe gleiten auf Magnetfeldern über die Wellen.'],
+  ['astronautenausbildung', 'Astronautenausbildung', 'militaer', 58, ['raumanzug_infanterie', 'raumfahrtmedizin'], ['g:raumfahrtakademie'], 'Soldaten lernen, auf dem Mond zu kämpfen.'],
+  ['bahnberechnung', 'Bahnberechnung', 'wissen', 58, ['orbitalbau', 'quantencomputer_bau'], ['g:missionskontrolle'], 'Jede Sonde fliegt auf den Meter genau ans Ziel.'],
+  ['mondlandwirtschaft', 'Mondlandwirtschaft', 'wirtschaft', 58, ['mondlandung', 'algenzucht'], ['v:mondgewaechshaus'], 'Gemüse wächst im Mondstaub unter Glas.'],
   // Spalte 59
   ['marsmission', 'Marskolonie', 'raumfahrt', 59, ['mondlandung', 'raumfahrtmedizin', 'wetterkontrolle_technik'], ['d:forschungskuppel', 'v:marsmine', 'v:eisfoerderung', 'r:wassereis', 'b:sicht=1'], 'Der rote Planet wird zur zweiten Heimat.'],
   ['biokuppeln', 'Biokuppeln', 'wirtschaft', 59, ['mondlandung', 'vertikale_landwirtschaft', 'algenzucht'], ['g:biokuppel', 'b:nahrung_prozent=5'], 'Gärten unter Glas, auf der Erde wie im All.'],
   ['kinetische_waffen', 'Kinetische Orbitalwaffen', 'militaer', 59, ['orbitalabwehr_technik', 'schienenkanonen'], ['e:kinetischer_stab'], 'Ein Metallstab aus dem Orbit trifft mit der Wucht eines Meteoriten.'],
   ['schwerelosigkeitstaktik', 'Schwerelosigkeits-Taktik', 'militaer', 59, ['raumanzug_infanterie', 'gefechts_ki', 'kampfmechs'], ['e:mondpanzer', 'b:erfahrung_prozent=10'], 'Kämpfen, wo oben und unten nichts mehr bedeuten.'],
   ['raumstationsnetz', 'Raumstationsnetz', 'wissen', 59, ['orbitalwerften', 'quantencomputer_bau'], ['b:wissenschaft_prozent=5'], 'Ein Ring aus Laboren umkreist die Erde.'],
+  ['interplanetarer_handel', 'Interplanetarer Handel', 'wirtschaft', 60, ['raumfrachter_technik', 'biokuppeln'], ['g:weltraumboerse'], 'Mond, Mars und Erde treiben Handel miteinander.'],
   // Spalte 60
   ['weltraumaufzug_technik', 'Weltraumaufzug', 'raumfahrt', 60, ['leichtbau_titan', 'raumstationsnetz'], ['w:weltraumaufzug'], 'Ein Seil bis in den Himmel: Fracht fährt mit dem Aufzug ins All.'],
   ['weltraumrecht', 'Weltraumrecht', 'staat', 60, ['raumstationsnetz', 'fusionsstaedte', 'arkologien'], ['b:zufriedenheit=2', 'b:unterhalt_rabatt=10'], 'Gesetze für Kolonien, Bergwerke und Raumstationen.'],
@@ -446,32 +458,45 @@ const ROH = [
   // ======================= INTERSTELLARES ZEITALTER (10) =======================
   // Spalte 62
   ['sternenantrieb', 'Sternenantrieb', 'raumfahrt', 62, ['antimaterie_physik', 'helium3_abbau'], ['b:wissenschaft_prozent=5'], 'Ein Antrieb für die Reise zu fremden Sternen: der Beginn eines neuen Zeitalters.'],
-  ['exotische_werkstoffe', 'Exotische Werkstoffe', 'industrie', 62, ['antimaterie_physik', 'leichtbau_titan'], ['b:produktion_prozent=5'], 'Stoffe, die es in der Natur nicht gibt: leichter als Luft, härter als Diamant.'],
+  ['exotische_werkstoffe', 'Exotische Werkstoffe', 'industrie', 62, ['antimaterie_physik', 'leichtbau_titan', 'titanverhuettung'], ['b:produktion_prozent=5'], 'Stoffe, die es in der Natur nicht gibt: leichter als Luft, härter als Diamant.'],
   ['gravitationsphysik', 'Gravitationsphysik', 'wissen', 62, ['antimaterie_physik', 'quantencomputer_bau'], ['b:wissenschaft_prozent=3'], 'Die Schwerkraft wird zum Werkzeug.'],
   // Spalte 63
   ['antimaterie_erzeugung', 'Antimaterie-Erzeugung', 'industrie', 63, ['sternenantrieb', 'exotische_werkstoffe'], ['g:antimateriefabrik'], 'Fabriken stellen den kostbarsten Stoff des Universums her.'],
   ['sternenhafen_bau', 'Sternenhäfen', 'raumfahrt', 63, ['sternenantrieb', 'orbitalwerften'], ['g:sternenhafen', 'g:sternenwerft', 'e:sternensonde'], 'Häfen für Schiffe, die zwischen den Sternen reisen.'],
-  ['materiewandlung', 'Materiewandlung', 'industrie', 63, ['exotische_werkstoffe', 'autonome_fertigung'], ['g:materiewandler'], 'Aus Staub wird Stein, aus Stein wird Eisen.'],
-  ['nanoschwaerme', 'Nanoschwärme', 'militaer', 63, ['exotische_werkstoffe', 'schwerelosigkeitstaktik'], ['e:nanoschwarm'], 'Milliarden winziger Maschinen formen sich zu Kriegern.'],
+  ['materiewandlung', 'Materiewandlung', 'industrie', 63, ['exotische_werkstoffe', 'autonome_fertigung', 'tiefseebergbau'], ['g:materiewandler'], 'Aus Staub wird Stein, aus Stein wird Eisen.'],
+  ['nanoschwaerme', 'Nanoschwärme', 'militaer', 63, ['exotische_werkstoffe', 'schwerelosigkeitstaktik', 'astronautenausbildung'], ['e:nanoschwarm'], 'Milliarden winziger Maschinen formen sich zu Kriegern.'],
+  ['strahlenwaffen', 'Strahlenwaffen', 'militaer', 63, ['magnetbeschleuniger', 'gravitationsphysik'], ['e:strahlenkanonier'], 'Teilchenstrahlen ersetzen Kugeln und Granaten.'],
+  ['kolossmechs', 'Kolossmechs', 'militaer', 63, ['titanmechs', 'exotische_werkstoffe'], ['e:kolossmech'], 'Turmhohe Läufer mit einem Herz aus Antimaterie.'],
+  ['regenerationsmedizin', 'Regenerationsmedizin', 'wissen', 63, ['orbitalmedizin', 'gravitationsphysik'], ['e:regenerator'], 'Verlorenes Gewebe wächst in Minuten nach.'],
+  ['phasenschiffe', 'Phasenschiffe', 'see', 63, ['schwebeflotte', 'gravitationsphysik'], ['e:phasenfregatte', 'e:phasen_u_boot'], 'Schiffe, die für einen Augenblick aus der Wirklichkeit verschwinden.'],
+  ['nanoformung', 'Nanoformung', 'industrie', 63, ['exotische_werkstoffe', 'tiefseebergbau'], ['e:nanoformer'], 'Wolken aus Nanomaschinen bauen Land in Stunden um.'],
+  ['galaktischer_handel', 'Galaktischer Handel', 'wirtschaft', 64, ['interplanetarer_handel', 'sternenantrieb'], ['g:galaktische_boerse'], 'Der Handel greift nach den Sternen.'],
+  ['holodecks', 'Holodecks', 'staat', 64, ['kosmisches_erbe', 'gravitationsphysik'], ['g:holodeck'], 'Räume, in denen jede Welt Wirklichkeit wird.'],
   // Spalte 64
-  ['sternenobservatorien', 'Sternenobservatorien', 'wissen', 64, ['gravitationsphysik', 'raumstationsnetz'], ['w:leuchtfeuer', 'g:sternenobservatorium', 'b:sicht=1'], 'Teleskope so groß wie Städte blicken bis an den Rand des Alls.'],
-  ['gravitationswaffen', 'Gravitationswaffen', 'militaer', 64, ['gravitationsphysik', 'kinetische_waffen'], ['e:gravitationswerfer'], 'Waffen, die Mauern unter ihrem eigenen Gewicht zerbrechen lassen.'],
+  ['sternenobservatorien', 'Sternenobservatorien', 'wissen', 64, ['gravitationsphysik', 'raumstationsnetz', 'bahnberechnung'], ['w:leuchtfeuer', 'g:sternenobservatorium', 'b:sicht=1'], 'Teleskope so groß wie Städte blicken bis an den Rand des Alls.'],
+  ['gravitationswaffen', 'Gravitationswaffen', 'militaer', 64, ['gravitationsphysik', 'kinetische_waffen', 'magnetbeschleuniger'], ['e:gravitationswerfer'], 'Waffen, die Mauern unter ihrem eigenen Gewicht zerbrechen lassen.'],
   ['sternenjaeger_technik', 'Sternenjäger', 'luft', 64, ['sternenhafen_bau', 'raumjaeger_technik'], ['e:sternenjaeger'], 'Jäger mit kristallinen Flügeln und Antimaterie-Antrieb.'],
+  ['sternenfaehren', 'Sternenfähren', 'raumfahrt', 64, ['sternenhafen_bau', 'supraleiterschiffe'], ['e:sternenfaehre'], 'Fähren pendeln zwischen Erde, Mond und Mars.'],
+  ['sternenakademie_technik', 'Sternenakademie', 'militaer', 64, ['astronautenausbildung', 'nanoschwaerme'], ['g:sternenakademie'], 'Die besten Soldaten der Galaxis werden hier ausgebildet.'],
+  ['dysonspiegel_technik', 'Dyson-Spiegel', 'raumfahrt', 65, ['sternenhafen_bau', 'orbitale_solarkraft'], ['v:dysonspiegel'], 'Riesige Spiegel im All fangen das Licht der Sonne ein.'],
   ['planetarer_schild_technik', 'Planetarer Schild', 'militaer', 64, ['gravitationsphysik', 'energieschilde', 'orbitalabwehr_technik'], ['g:planetarer_schild'], 'Ein Schild, der ganze Städte vor allem schützt.'],
-  ['antimaterie_panzerung', 'Antimaterie-Panzerung', 'militaer', 64, ['antimaterie_erzeugung', 'nanoschwaerme'], ['e:antimaterie_panzer'], 'Panzer mit einem Herz aus gebändigter Antimaterie.'],
+  ['antimaterie_panzerung', 'Antimaterie-Panzerung', 'militaer', 64, ['antimaterie_erzeugung', 'nanoschwaerme', 'kolossmechs'], ['e:antimaterie_panzer'], 'Panzer mit einem Herz aus gebändigter Antimaterie.'],
   // Spalte 65
-  ['phasentechnik', 'Phasentechnik', 'militaer', 65, ['planetarer_schild_technik', 'nanoschwaerme'], ['e:phasenflak'], 'Abwehrfelder, die zwischen den Dimensionen schwingen.'],
-  ['sternenbomber_technik', 'Sternenbomber', 'luft', 65, ['sternenjaeger_technik', 'orbitalbomber_technik'], ['e:sternenbomber'], 'Gewaltige Bomber, die aus dem Sternenlicht angreifen.'],
-  ['gravitationsschiffe', 'Gravitationsschiffe', 'see', 65, ['antimaterie_erzeugung', 'plasmaschiffe'], ['e:gravitationskreuzer'], 'Schiffe schweben über den Wellen, getragen von Gravitationsringen.'],
-  ['terraforming', 'Terraforming', 'wirtschaft', 65, ['biokuppeln', 'antimaterie_erzeugung'], ['g:terraformer', 'b:nahrung_prozent=5'], 'Wüsten werden grün, kalte Welten werden warm.'],
-  ['welterbe_archiv', 'Welterbe-Archiv', 'staat', 65, ['kolonialverwaltung', 'virtuelle_welten'], ['g:weltarchiv', 'b:kultur_prozent=5'], 'Alles, was die Völker je geschaffen haben, wird für immer bewahrt.'],
+  ['phasentechnik', 'Phasentechnik', 'militaer', 65, ['planetarer_schild_technik', 'nanoschwaerme', 'sternenakademie_technik'], ['e:phasenflak'], 'Abwehrfelder, die zwischen den Dimensionen schwingen.'],
+  ['quantennetz', 'Quantennetz', 'wissen', 65, ['sternenobservatorien', 'quantencomputer_bau'], ['g:quantenknoten'], 'Verschränkte Teilchen übertragen Nachrichten, die niemand abhören kann.'],
+  ['sternenbomber_technik', 'Sternenbomber', 'luft', 65, ['sternenjaeger_technik', 'orbitalbomber_technik', 'sternenfaehren'], ['e:sternenbomber'], 'Gewaltige Bomber, die aus dem Sternenlicht angreifen.'],
+  ['gravitationsschiffe', 'Gravitationsschiffe', 'see', 65, ['antimaterie_erzeugung', 'plasmaschiffe', 'schwebeflotte'], ['e:gravitationskreuzer'], 'Schiffe schweben über den Wellen, getragen von Gravitationsringen.'],
+  ['terraforming', 'Terraforming', 'wirtschaft', 65, ['biokuppeln', 'antimaterie_erzeugung', 'mondlandwirtschaft'], ['g:terraformer', 'b:nahrung_prozent=5'], 'Wüsten werden grün, kalte Welten werden warm.'],
+  ['welterbe_archiv', 'Welterbe-Archiv', 'staat', 65, ['kolonialverwaltung', 'virtuelle_welten', 'holodecks'], ['g:weltarchiv', 'b:kultur_prozent=5'], 'Alles, was die Völker je geschaffen haben, wird für immer bewahrt.'],
   // Spalte 66
-  ['antimaterie_waffen', 'Antimaterie-Waffen', 'militaer', 66, ['antimaterie_panzerung', 'gravitationswaffen'], ['e:antimaterie_rakete'], 'Eine Rakete mit Antimaterie: ein Ziel, eine Explosion, kein Entkommen.'],
-  ['sternenlogistik', 'Sternenlogistik', 'wirtschaft', 66, ['sternenhafen_bau', 'raumfrachter_technik'], ['e:sternenfrachter', 'b:handel_gold_prozent=10', 'b:handelsrouten=1'], 'Handelswege reichen nun über die ganze Welt und bis ins All.'],
-  ['stellare_kultur', 'Stellare Kultur', 'staat', 66, ['terraforming', 'welterbe_archiv'], ['b:zufriedenheit=3', 'b:kultur_prozent=5'], 'Kunst, die vom Leben zwischen den Sternen erzählt.'],
+  ['antimaterie_waffen', 'Antimaterie-Waffen', 'militaer', 66, ['antimaterie_panzerung', 'gravitationswaffen', 'strahlenwaffen'], ['e:antimaterie_rakete'], 'Eine Rakete mit Antimaterie: ein Ziel, eine Explosion, kein Entkommen.'],
+  ['sternenlogistik', 'Sternenlogistik', 'wirtschaft', 66, ['sternenhafen_bau', 'raumfrachter_technik', 'galaktischer_handel'], ['e:sternenfrachter', 'b:handel_gold_prozent=10', 'b:handelsrouten=1'], 'Handelswege reichen nun über die ganze Welt und bis ins All.'],
+  ['gravitationstraeger_technik', 'Gravitationsträger', 'see', 66, ['phasenschiffe', 'gravitationsschiffe'], ['e:gravitationstraeger', 'g:gravitationswerft'], 'Schwebende Träger mit eigenem Schwerefeld.'],
+  ['oekosphaeren', 'Ökosphären', 'wirtschaft', 66, ['terraforming', 'mondlandwirtschaft', 'nanoformung'], ['g:oekosphaere', 'v:stadtinsel'], 'Ganze kleine Welten unter Kuppeln und auf dem Meer.'],
+  ['stellare_kultur', 'Stellare Kultur', 'staat', 66, ['terraforming', 'welterbe_archiv', 'regenerationsmedizin'], ['b:zufriedenheit=3', 'b:kultur_prozent=5'], 'Kunst, die vom Leben zwischen den Sternen erzählt.'],
   // Spalte 67
   ['arche_technik', 'Generationenschiff', 'raumfahrt', 67, ['sternenlogistik', 'terraforming', 'sternenobservatorien'], ['w:sternenarche'], 'Ein Schiff, in dem Generationen geboren werden und sterben, bevor es ankommt.'],
-  ['sternenfrieden', 'Sternenfrieden', 'staat', 67, ['stellare_kultur', 'antimaterie_waffen'], ['b:zufriedenheit=2', 'b:stadt_staerke=3'], 'Die Völker schwören, die Sterne gemeinsam zu teilen.'],
+  ['sternenfrieden', 'Sternenfrieden', 'staat', 67, ['stellare_kultur', 'antimaterie_waffen', 'gravitationstraeger_technik'], ['b:zufriedenheit=2', 'b:stadt_staerke=3'], 'Die Völker schwören, die Sterne gemeinsam zu teilen.'],
 
   // ======================= ZUKUNFT (wiederholbar, am Ende des letzten Zeitalters) =======================
   ['zukunft_wissen', 'Zukunftstechnologie: Wissen', 'wissen', 68, ['sternenobservatorien', 'arche_technik', 'weltgehirn_technik'], ['b:wissenschaft_prozent=2'], 'Jede Antwort wirft neue Fragen auf. Beliebig oft erforschbar.'],

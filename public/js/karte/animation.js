@@ -189,6 +189,10 @@ const ANIM_VERBESSERUNG = {
   entsalzung(ox, oy, s, t, i) { const p = welle(t, 2400, hash01(i, 14)); r(ox, oy, s, 8 + p * 9, 21, 2, 1, `rgba(220,245,255,${0.7 * Math.sin(p * Math.PI)})`); },
   geothermie(ox, oy, s, t, i) { for (let k = 0; k < 3; k++) { const p = welle(t, 2600, k / 3 + hash01(i, 15)); r(ox, oy, s, 30 + k, 8 - p * 8, 2, 2, `rgba(235,235,235,${0.6 * (1 - p)})`); } },
   algenfarm(...a) { ANIM_VERBESSERUNG.fischerboote(...a); },
+  tiefseeplattform(ox, oy, s, t, i) { if (Math.floor(t / 600 + i) % 2) r(ox, oy, s, 29, 3, 1, 1, '#ff4a4a'); ANIM_VERBESSERUNG.fischerboote(ox, oy, s, t, i); },
+  stadtinsel(ox, oy, s, t, i) { ANIM_VERBESSERUNG.fischerboote(ox, oy, s, t, i); },
+  mondgewaechshaus(ox, oy, s, t, i) { if (Math.floor(t / 900 + i) % 2) r(ox, oy, s, 41, 16, 1, 1, '#c2b4f0'); },
+  dysonspiegel(ox, oy, s, t, i) { const p = welle(t, 2600, hash01(i, 16)); r(ox, oy, s, 12 + p * 26, 8 - p * 3, 2, 1, `rgba(255,255,255,${0.8 * Math.sin(p * Math.PI)})`); },
 };
 const KETTE_ALIAS = { holzfaeller: 'holzfaeller', deuterium: 'deuterium', observatorium: 'observatorium', leuchtturm: 'leuchtturm', aussenposten: 'aussenposten' };
 

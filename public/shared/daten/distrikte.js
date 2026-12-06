@@ -156,14 +156,14 @@ export const DISTRIKTE = [
 
 /** Gebäude, die in einen Distrikt gehören (alles andere bleibt im Stadtzentrum). */
 export const GEBAEUDE_DISTRIKT = {
-  campus: ['bibliothek', 'campus', 'universitaet', 'sternwarte', 'akademie', 'schule', 'forschungslabor', 'rechenzentrum', 'raumfahrtzentrum', 'startplatz', 'weltraumobservatorium', 'ki_labor', 'quantenrechner', 'teilchenbeschleuniger', 'sternenobservatorium'],
+  campus: ['bibliothek', 'campus', 'universitaet', 'sternwarte', 'akademie', 'schule', 'forschungslabor', 'rechenzentrum', 'raumfahrtzentrum', 'startplatz', 'weltraumobservatorium', 'ki_labor', 'quantenrechner', 'teilchenbeschleuniger', 'missionskontrolle', 'sternenobservatorium'],
   heiligtum: ['schrein', 'tempel', 'kathedrale'],
-  handelsplatz: ['markt', 'muenzpraegeanstalt', 'karawanserei', 'bank', 'handelskompanie', 'boerse', 'einkaufszentrum', 'digitalbank', 'weltmarkt'],
-  industriezone: ['werkstatt', 'manufaktur', 'fabrik', 'robotfabrik', 'autonome_fabrik', 'molekularfabrik', 'materiewandler', 'kraftwerk', 'kernkraftwerk', 'fusionsreaktor', 'deuterium_raffinerie', 'stahlwerk', 'raffinerie', 'solarkraftwerk', 'orbitalkraftwerk', 'intelligentes_stromnetz', 'antimateriefabrik'],
-  theaterplatz: ['theater', 'opernhaus', 'museum', 'rundfunkhaus', 'medienzentrum', 'virtuelles_forum', 'weltarchiv', 'kolosseum', 'stadion', 'holo_arena', 'zoo'],
-  hafen: ['werft', 'leuchtturm', 'hafen', 'trockendock', 'grosshafen', 'containerhafen', 'drohnenhafen', 'fusionswerft'],
-  militaerlager: ['kaserne', 'stall', 'waffenkammer', 'gestuet', 'pulvermuehle', 'militaerakademie', 'kommandozentrale', 'plasmaschmiede', 'orbitalwerft', 'sternenwerft'],
-  stadtviertel: ['badehaus', 'schlossgarten', 'co2_waescher', 'arkologie'],
+  handelsplatz: ['markt', 'muenzpraegeanstalt', 'karawanserei', 'bank', 'handelskompanie', 'boerse', 'einkaufszentrum', 'digitalbank', 'weltmarkt', 'weltraumboerse', 'galaktische_boerse'],
+  industriezone: ['werkstatt', 'manufaktur', 'fabrik', 'robotfabrik', 'autonome_fabrik', 'molekularfabrik', 'materiewandler', 'kraftwerk', 'kernkraftwerk', 'fusionsreaktor', 'deuterium_raffinerie', 'titanschmelze', 'stahlwerk', 'raffinerie', 'solarkraftwerk', 'orbitalkraftwerk', 'intelligentes_stromnetz', 'antimateriefabrik'],
+  theaterplatz: ['theater', 'opernhaus', 'museum', 'rundfunkhaus', 'medienzentrum', 'virtuelles_forum', 'weltarchiv', 'museum_menschheit', 'holodeck', 'kolosseum', 'stadion', 'holo_arena', 'zoo'],
+  hafen: ['werft', 'leuchtturm', 'hafen', 'trockendock', 'grosshafen', 'containerhafen', 'drohnenhafen', 'fusionswerft', 'gravitationswerft'],
+  militaerlager: ['kaserne', 'stall', 'waffenkammer', 'gestuet', 'pulvermuehle', 'militaerakademie', 'kommandozentrale', 'raumfahrtakademie', 'sternenakademie', 'plasmaschmiede', 'orbitalwerft', 'sternenwerft'],
+  stadtviertel: ['badehaus', 'schlossgarten', 'co2_waescher', 'arkologie', 'orbitalklinik', 'oekosphaere'],
 };
 /** Gebäude-ID -> Distrikt-ID. */
 export const DISTRIKT_VON_GEBAEUDE = Object.fromEntries(Object.entries(GEBAEUDE_DISTRIKT).flatMap(([d, l]) => l.map((g) => [g, d])));

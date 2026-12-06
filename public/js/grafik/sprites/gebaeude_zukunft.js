@@ -965,3 +965,110 @@ g('deuterium_raffinerie', (p) => {
   p.rect(7, 18, 2, 1, FU.weissDD); p.rect(13, 22, 3, 1, FU.weissDD);
   gluehkugel(p, 22, 15, 2.4, '#5ae4ff');
 });
+
+// ===================== Weltraumzeitalter: neue Gebäude =====================
+g('orbitalklinik', (p) => {
+  boden(p, 1, 28, 30, WR.rumpfD);
+  box(p, 5, 29, 20, 10, 3, WR.rumpf, { seite: WR.rumpfD });
+  for (let x = 7; x < 24; x += 4) p.rect(x, 22, 2, 3, WR.glas);
+  glattkuppel(p, 15, 19, 7, 5, ['#ffffff', WR.rumpf, WR.rumpfD, WR.dunkelH]);
+  p.rect(14, 12, 3, 7, '#e0303a'); p.rect(12, 14, 7, 3, '#e0303a'); p.rect(14, 13, 1, 5, '#ff8a8a');
+  tuer(p, 13, 29, 4, 3, WR.dunkel);
+  p.rect(27, 14, 1, 14, WR.rumpfD); p.ellipse(27, 13, 2.5, 1, WR.akzentH); funkeln(p, 27, 9, WR.glow);
+});
+g('raumfahrtakademie', (p) => {
+  boden(p, 1, 28, 30, WR.rumpfD);
+  const B = box(p, 3, 29, 18, 11, 3, WR.rumpf, { seite: WR.rumpfD });
+  p.rect(3, B.top + 2, 18, 1, WR.akzent);
+  for (let x = 5; x < 20; x += 3) p.rect(x, B.top + 4, 2, 3, WR.glas);
+  tuer(p, 10, 29, 4, 4, WR.dunkel);
+  // Übungsrakete und Zentrifuge
+  p.rect(24, 10, 4, 18, WR.rumpf); p.rect(24, 10, 1, 18, '#ffffff'); p.poly([[24, 10], [26, 5], [28, 10]], WR.rumpf); p.rect(24, 15, 4, 1, WR.akzent); p.rect(23, 26, 6, 2, WR.dunkelH);
+  p.ellipse(11, B.top - 3, 7, 1.5, WR.rumpfD); p.rect(10, B.top - 3, 3, 3, WR.dunkelH); p.px(4, B.top - 3, WR.akzentH).px(18, B.top - 3, WR.akzentH);
+  fahne(p, 2, B.top, 7, 4);
+});
+g('missionskontrolle', (p) => {
+  boden(p, 1, 28, 30, WR.rumpfD);
+  const B = box(p, 4, 29, 22, 9, 3, WR.rumpf, { seite: WR.rumpfD });
+  glasfront(p, 5, B.top + 1, 20, 4, { etage: 5, pfosten: 4, reflex: [2] });
+  p.rect(4, B.top + 6, 22, 1, WR.akzent);
+  // drei Antennenschüsseln
+  for (const [x, r] of [[8, 4], [17, 5], [26, 3]]) { p.rect(x, B.top - r - 1, 1, r + 1, WR.rumpfD); p.ellipse(x, B.top - r - 2, r, r * 0.6, WR.rumpf); p.ellipse(x + 0.5, B.top - r - 2, r - 1.2, r * 0.35, WR.rumpfD); p.px(x, B.top - r * 2 - 1, WR.akzentH); }
+  funkeln(p, 3, 4, WR.glow); funkeln(p, 22, 3, '#ffffff');
+});
+g('titanschmelze', (p) => {
+  boden(p, 1, 28, 30, WR.dunkelH);
+  box(p, 3, 29, 16, 12, 3, WR.rumpfD, { seite: WR.dunkelH });
+  p.rect(5, 21, 12, 3, '#ff9a3a'); p.rect(6, 22, 10, 1, '#ffe08a');
+  for (const x of [6, 13]) { p.rect(x, 9, 3, 9, WR.rumpf); p.rect(x, 9, 1, 9, '#ffffff'); p.px(x + 1, 7, '#d8d8d8').px(x + 2, 5, '#ececec'); }
+  // Titanbarren gestapelt
+  for (const [x, y] of [[21, 26], [25, 26], [23, 24]]) { p.rect(x, y, 4, 2, '#b8c4d4'); p.rect(x, y, 4, 1, '#e4ecf6'); }
+  p.rect(20, 20, 8, 1, WR.akzent);
+});
+g('weltraumboerse', (p) => {
+  boden(p, 1, 28, 30, WR.rumpfD);
+  const B = box(p, 9, 29, 12, 22, 4, WR.glas, { seite: WR.glasD });
+  glasfront(p, 9, B.top, 12, 22, { reflex: [2, 7] });
+  p.rect(9, B.top, 12, 1, WR.rumpf);
+  p.kreis(15, 14, 3.2, PAL.goldD); p.kreis(15, 14, 2.3, PAL.gold); p.px(14, 13, '#fff3a0');
+  p.ellipse(15, 14, 6, 1.6, WR.akzentH); p.px(9, 14, WR.akzent).px(21, 14, WR.akzent);
+  box(p, 2, 29, 7, 7, 2, WR.rumpf, { seite: WR.rumpfD }); box(p, 23, 29, 7, 6, 2, WR.rumpf, { seite: WR.rumpfD });
+  p.rect(16, B.top - 5, 1, 5, WR.rumpfD); p.px(16, B.top - 6, WR.glow);
+});
+g('museum_menschheit', (p) => {
+  boden(p, 1, 28, 30, WR.rumpfD);
+  // Säulenhalle mit Glaskuppel, davor ein Raketenmodell und eine Steinsäule
+  box(p, 4, 29, 22, 9, 3, WR.rumpf, { seite: WR.rumpfD });
+  for (let x = 6; x < 25; x += 3) p.rect(x, 21, 1, 7, '#ffffff');
+  p.poly([[3, 20], [15, 14], [27, 20]], WR.rumpf); p.linie(3, 20, 15, 14, '#ffffff');
+  glattkuppel(p, 15, 14, 4, 4, [WR.glas, WR.glas, WR.glasD, WR.dunkelH]);
+  p.rect(1, 22, 2, 6, '#c8bca8'); p.rect(0, 21, 4, 1, '#ddd2c0');
+  p.rect(28, 18, 2, 10, '#ffffff'); p.poly([[28, 18], [29, 15], [30, 18]], '#ffffff'); p.px(29, 22, WR.akzent);
+});
+
+// ===================== Interstellares Zeitalter: neue Gebäude =====================
+g('gravitationswerft', (p) => {
+  wasser(p, 0, 27, 32, 5);
+  schwebe(p, 13, 22, 11);
+  p.poly([[4, 20], [21, 20], [24, 16], [6, 16]], ST.kristall); p.rect(6, 16, 18, 1, '#ffffff'); p.rect(8, 18, 12, 1, ST.violett);
+  for (const x of [2, 24]) { kristall(p, x + 1.5, 26, 3, 18, { glow: ST.glow }); }
+  p.rect(4, 7, 22, 1, ST.glow); p.rect(4, 6, 22, 1, ST.kristallM);
+  gluehkugel(p, 28, 22, 2, ST.glow);
+});
+g('sternenakademie', (p) => {
+  kristallsockel(p, 2, 28);
+  kristall(p, 16, 27, 10, 22, { glow: ST.glow });
+  kristall(p, 7, 27, 6, 13, { glow: ST.violett });
+  kristall(p, 25, 27, 6, 15, { glow: ST.violett });
+  p.rect(14, 9, 4, 2, ST.violett); funkeln(p, 16, 3, ST.glowH);
+  fahne(p, 28, 12, 6, 4);
+});
+g('galaktische_boerse', (p) => {
+  kristallsockel(p, 1, 30);
+  schwebe(p, 16, 14, 9);
+  p.kreis(16, 9, 4, PAL.goldD); p.kreis(16, 9, 3, PAL.gold); p.px(15, 8, '#fff3a0').px(16, 8, '#fff3a0');
+  p.ellipse(16, 9, 8, 2, ST.glow); p.px(8, 9, ST.glowH).px(24, 9, ST.glowH);
+  kristall(p, 7, 27, 6, 10, { glow: PAL.gold }); kristall(p, 25, 27, 6, 10, { glow: PAL.gold }); kristall(p, 16, 27, 8, 8, { glow: ST.glow });
+});
+g('holodeck', (p) => {
+  kristallsockel(p, 2, 28);
+  box(p, 5, 27, 22, 13, 3, ST.kristallD, { seite: ST.kristallDD });
+  // leuchtendes Raster mit Hologramm-Landschaft (Berg, Sonne)
+  p.rect(7, 16, 18, 9, '#1a2240');
+  for (let x = 7; x < 25; x += 3) p.rect(x, 16, 1, 9, '#2a3a6a'); for (let y = 16; y < 25; y += 3) p.rect(7, y, 18, 1, '#2a3a6a');
+  p.poly([[8, 24], [13, 18], [17, 22], [20, 19], [24, 24]], '#3ad88a'); p.kreis(21, 18, 1.5, '#ffd27a');
+  funkeln(p, 10, 12, ST.glowH); funkeln(p, 24, 11, ST.violett);
+});
+g('oekosphaere', (p) => {
+  kristallsockel(p, 1, 30);
+  p.ellipse(16, 27, 14, 2, '#3d8f3a');
+  for (const [x, h] of [[8, 6], [13, 9], [19, 7], [24, 5]]) { p.rect(x, 27 - h, 1, h, '#6a4a2a'); p.kreis(x, 27 - h, 2.5, '#4fb84a'); p.px(x - 1, 26 - h, '#7ad86a'); }
+  p.ellipse(16, 14, 3, 1, '#4ab8e8');
+  schutzfeld(p, 16, 27, 14, 15, ST.glow, ST.glowH);
+});
+g('quantenknoten', (p) => {
+  kristallsockel(p, 3, 26);
+  kristall(p, 16, 27, 8, 20, { glow: ST.glow });
+  for (const [x, y] of [[6, 10], [26, 12], [8, 20], [24, 21]]) { p.kreis(x, y, 1.6, ST.violett); p.px(x, y, '#ffffff'); p.linie(x, y, 16, 14, ST.glowD); }
+  gluehkugel(p, 16, 7, 2, ST.glow);
+});

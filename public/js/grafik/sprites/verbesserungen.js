@@ -1266,3 +1266,27 @@ def('algenfarm', (p) => {
   obj(p, (q) => { for (const [x, y] of [[4, 22], [42, 18], [18, 28]]) q.rect(x, y, 2, 2, PAL.weiss).px(x, y, '#f2a33a'); });
   obj(p, (q) => { q.rect(38, 21, 7, 3, '#dfe6ea'); q.rect(38, 21, 7, 1, '#ffffff'); q.px(41, 20, '#f2a33a'); });
 });
+
+// Weltraum- und Interstellares Zeitalter
+def('tiefseeplattform', (p) => {
+  wellen(p, [[2, 10, 6], [38, 28, 7]]);
+  obj(p, (q) => { for (const x of [12, 34]) q.rect(x, 18, 2, 10, '#6b7682'); q.rect(9, 14, 30, 5, '#dfe6ea'); q.rect(9, 14, 30, 1, '#ffffff'); q.rect(9, 18, 30, 1, '#9aa4ae'); });
+  obj(p, (q) => { q.rect(14, 7, 8, 7, '#eef2f4'); q.rect(14, 7, 8, 1, '#ffffff'); q.rect(16, 9, 4, 2, '#7ec4f0'); q.rect(28, 4, 2, 10, '#c0392b'); for (let y = 5; y < 14; y += 3) q.linie(28, y, 30, y + 2, '#8a2a20'); });
+  obj(p, (q) => { q.ellipse(34, 12, 3, 1.2, '#f2c43a'); q.px(34, 11, '#ffffff'); });
+});
+def('stadtinsel', (p) => {
+  wellen(p, [[2, 26, 6], [40, 10, 6]]);
+  obj(p, (q) => { q.ellipse(24, 22, 19, 6, '#c8d0d8'); q.ellipse(24, 21, 18, 5, '#e8eef2'); q.ellipse(14, 20, 5, 2, '#4fa84a'); q.ellipse(33, 23, 4, 1.5, '#4fa84a'); });
+  obj(p, (q) => { for (const [x, h] of [[20, 12], [26, 16], [31, 10]]) { q.rect(x, 21 - h, 5, h, '#f4f6f8'); q.rect(x + 4, 21 - h, 1, h, '#b4bec8'); for (let y = 23 - h; y < 20; y += 3) q.rect(x + 1, y, 3, 1, '#7ec4f0'); q.rect(x, 21 - h, 5, 1, '#4fb84a'); } });
+});
+def('mondgewaechshaus', (p) => {
+  fleck(p, 24, 24, 20, 6, '#9a9aa4');
+  obj(p, (q) => { q.ellipse(16, 22, 9, 6, '#cfe8ff'); q.ellipse(16, 23, 8, 4, '#4fa84a'); for (let x = 10; x < 23; x += 3) q.px(x, 21, '#7ad86a'); q.ellipse(14, 19, 3, 1.5, '#ffffff'); });
+  obj(p, (q) => { q.ellipse(34, 24, 6, 4, '#cfe8ff'); q.ellipse(34, 25, 5, 2.5, '#4fa84a'); q.px(33, 22, '#ffffff'); });
+  obj(p, (q) => { q.rect(24, 24, 5, 2, '#a8b0b8'); q.rect(40, 18, 2, 8, '#d8d8e0'); q.px(41, 17, '#8e7cc3'); });
+});
+def('dysonspiegel', (p) => {
+  fleck(p, 24, 26, 18, 5, '#8a8a96');
+  obj(p, (q) => { q.rect(23, 18, 2, 9, '#a8b0b8'); q.poly([[10, 8], [38, 4], [40, 16], [12, 20]], '#e8f0ff'); for (let i = 0; i < 5; i++) q.linie(12 + i * 6, 7 - i, 14 + i * 6, 19 - i, '#a6c4f0'); q.linie(10, 8, 38, 4, '#ffffff'); });
+  obj(p, (q) => { q.kreis(6, 6, 2.5, '#ffd27a'); q.px(6, 6, '#ffffff'); q.linie(8, 7, 14, 10, '#fff2b0'); });
+});
