@@ -421,11 +421,12 @@ const LEIF_NAMEN = [
       ['Henry', 'Mjodvik'],
     ];
 
-/** Höchstes Zeitalter, das ein Stadtstaat erreichen darf: das des stärksten Spielers, höchstens 4. */
+/** Höchstes Zeitalter, das ein Stadtstaat erreichen darf: eins hinter dem stärksten Spieler (mindestens Antike),
+ *  höchstens das KI-Zeitalter. Früher fest höchstens 4 – dann waren Stadtstaaten im Spätspiel nur noch Krieger-Lager. */
 export function stadtstaatGrenze(z) {
   let max = 0;
   for (const v of Object.values(z.voelker || {})) if (v.art === 'spieler') max = Math.max(max, v.zeitalter || 0);
-  return Math.min(4, max);
+  return Math.max(0, Math.min(7, max - 1));
 }
 function hsl(h, s, l) {
   const f = (n) => { const k = (n + h / 30) % 12; const a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };

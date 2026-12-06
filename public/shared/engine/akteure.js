@@ -36,6 +36,7 @@ export const akteure = {
     ki.denken_um = this.t + intervall + Math.floor(this.zufall() * 10 * MIN / WIRTSCHAFT_TEMPO);
     this.markiere('v' + vid);
     try {
+      if (v.art === 'stadtstaat') this.stadtstaatNachschub(v);
       this.kiForschung(v);
       for (const s of this.staedteVon(vid)) this.kiStadt(v, s);
       this.kiEinheiten(v);
@@ -65,9 +66,15 @@ export const akteure = {
     const mil = eigene.filter((e) => istMilitaer(EINHEIT[e.typ]) && bereichVon(EINHEIT[e.typ]) === 'land');
     const krieg = this.hatKrieg(v.id);
     const wunsch = [];
-    const garnisonSoll = v.art === 'stadtstaat' ? 2 : krieg ? 2 : 1;
-    const hier = mil.filter((e) => abstand(e.feld, s.feld) <= 2).length;
-    if (hier < garnisonSoll) wunsch.push(['einheit', this.kiBesteEinheit(v, s, 'nahkampf')]);
+    // Stadtstaaten verteidigen sich ernsthaft: 3 Einheiten plus eine je zwei Zeitalter, gemischt Nah- und Fernkampf
+    const garnisonSoll = v.art === 'stadtstaat' ? 3 + Math.floor((v.zeitalter || 0) / 2) : krieg ? 2 : 1;
+    const hierL = mil.filter((e) => abstand(e.feld, s.feld) <= 2);
+    const hier = hierL.length;
+    if (hier < garnisonSoll) {
+      const fern = hierL.filter((e) => EINHEIT[e.typ].fern).length;
+      const klasse = v.art === 'stadtstaat' && fern < Math.floor(garnisonSoll / 3) ? 'fernkampf' : 'nahkampf';
+      wunsch.push(['einheit', this.kiBesteEinheit(v, s, klasse) || this.kiBesteEinheit(v, s, 'nahkampf')]);
+    }
     if (krieg && mil.length < this.staedteVon(v.id).length * 3) wunsch.push(['einheit', this.kiBesteEinheit(v, s, this.zufall() < 0.5 ? 'fernkampf' : 'nahkampf')]);
     if (v.art === 'ki' || v.ki.bot) {
       const arbeiter = eigene.filter((e) => EINHEIT[e.typ].faehigkeiten?.includes('arbeiten')).length;
@@ -100,6 +107,13 @@ export const akteure = {
     }
   },
 
+  /** Stadtstaaten handeln laufend mit strategischen Rohstoffen: immer etwas Material für zeitgemäße Truppen. */
+  stadtstaatNachschub(v) {
+    this.aendern(v.id);
+    v.lager = v.lager || {};
+    for (const g of ['pferde', 'eisen', 'salpeter', 'kohle', 'oel', 'aluminium', 'uran', 'seltene_erden']) if ((v.lager[g] || 0) < 3) v.lager[g] = 3;
+  },
+
   kiBesteEinheit(v, s, klasse) {
     const l = EINHEITEN.filter((d) => d.klasse === klasse && !this.bauHindernis(s, 'einheit', d.id) && this.kannBezahlen(v, d.kosten).ok);
     l.sort((a, b) => b.staerke + (b.fern || 0) - (a.staerke + (a.fern || 0)));
@@ -114,6 +128,11 @@ export const akteure = {
       if (d.faehigkeiten?.includes('arbeiten')) { if (e.modus !== 'auto_arbeit') { e.modus = 'auto_arbeit'; this.autoArbeitWeiter(e); } continue; }
       if (d.faehigkeiten?.includes('handel')) continue;
       if (!istMilitaer(d) || bereichVon(d) !== 'land') continue;
+      // Veraltete Einheiten aufrüsten, wenn es geht (Stadtstaaten und KI)
+      if (d.upgrade && !e.umruestung && !e.angriff && this.besitzer(e.feld) === v.id && this.hatOption(v, 'aufruesten') && this.freigeschaltet(v, 'einheit', d.upgrade) && this.kannBezahlen(v, this.aufruestenKosten(e)).ok) {
+        try { this.befehl_aufruesten(v, { einheit: e.id }); continue; } catch (err) { if (!(err instanceof SpielFehler)) throw err; }
+      }
+      if (e.umruestung) continue;
       // Feinde im eigenen Gebiet oder daneben angreifen (nie Spielerstädte)
       let ziel = null;
       for (const i of umkreis(e.feld, Math.max(2, (d.reichweite || 0) + 1))) {
