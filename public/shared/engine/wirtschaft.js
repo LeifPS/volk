@@ -294,6 +294,7 @@ export const wirtschaft = {
     r.p = m(r.p, pz.p) * zf;
     r.g = m(r.g, pz.g) * zf * GOLD_FAKTOR;
     r.w = m(r.w, pz.w) * zf;
+    if (s.netz_sabotiert_bis > this.t) r.w *= SPION_WIRKUNG.netzFaktor; // Spionage: Netz sabotiert
     r.k = m(r.k, pz.k) * zf * F;
     for (const x of Object.keys(r.material)) r.material[x] *= BAUSTOFFE.includes(x) ? F : WIRTSCHAFT_TEMPO; // strategische Güter (Antimaterie, Eisen ...) wie Rohstofflieferungen
     const hauptstadt = s.gebaeude?.palast && this.hatWunder(vid, 'verbotene_stadt');

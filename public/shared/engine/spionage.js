@@ -122,6 +122,8 @@ export const spionage = {
     if (m.id === 'sabotage' && this.distriktGepluendert(s, 'industriezone')) return 'Die Industriezone steht schon still.';
     if (m.id === 'sabotage' && s.distrikte?.industriezone?.feld == null) return 'Die Industriezone hat noch keinen Bauplatz.';
     if (m.id === 'unruhe' && s.unruhe_bis > this.t) return 'In dieser Stadt gärt es schon.';
+    if (m.forschung && !v.forschung?.erforscht?.[m.forschung]) return `Dafür brauchst du die Forschung "${FORSCHUNG[m.forschung]?.name || m.forschung}".`;
+    if (m.id === 'netz_sabotieren' && s.netz_sabotiert_bis > this.t) return 'Die Rechner dieser Stadt sind schon lahmgelegt.';
     return null;
   },
 
@@ -242,6 +244,14 @@ export const spionage = {
       delete this._raten[o.id];
       this.markiere('s' + s.id);
       return `In ${s.name} herrscht Unruhe (-${SW.unruheMalus} Zufriedenheit, 12 Stunden).`;
+    }
+    if (m.id === 'netz_sabotieren') {
+      this.aendern(o.id);
+      s.netz_sabotiert_bis = this.t + SW.netzDauer;
+      this.ablaufPlanen(o.id, s.netz_sabotiert_bis);
+      delete this._raten[o.id];
+      this.markiere('s' + s.id);
+      return `Die Rechner von ${s.name} sind lahmgelegt (halbe Wissenschaft, 12 Stunden).`;
     }
     return '';
   },

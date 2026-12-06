@@ -23,7 +23,7 @@ export const DAUER_JE_SPALTE = [
   16 * STD, 17.5 * STD, 19 * STD, 21 * STD, 23 * STD, 26 * STD, 29 * STD, // Industrie: 12 bis 30 h
   30 * STD, 33 * STD, 37 * STD, 41 * STD, 45 * STD, 49 * STD, 53 * STD, // Moderne: 1 bis 3 Tage (per Balance-Simulation eingestellt)
   55 * STD, 57 * STD, 59 * STD, 61 * STD, 63 * STD, 65 * STD, 67 * STD, // Atomzeit: 2 bis 4 Tage (per Balance-Simulation eingestellt)
-  70 * STD, 72 * STD, 74 * STD, 76 * STD, 78 * STD, 80 * STD, // KI-Zeitalter
+  67 * STD, 68 * STD, 69 * STD, 70 * STD, 71 * STD, 72 * STD, // KI-Zeitalter (vollwertig ausgebaut: mehr, dafür kürzere Forschungen)
   82 * STD, 84 * STD, 86 * STD, 88 * STD, 90 * STD, 92 * STD, // Fusionszeitalter
   94 * STD, 96 * STD, 98 * STD, 100 * STD, 102 * STD, 104 * STD, // Weltraumzeitalter
   106 * STD, 108 * STD, 110 * STD, 112 * STD, 114 * STD, 116 * STD, // Interstellares Zeitalter

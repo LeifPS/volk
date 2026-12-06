@@ -70,6 +70,8 @@ export const SPION_MISSIONEN = [
     text: 'Legt die Industriezone lahm: Sie bringt einige Stunden lang nichts, bis sie repariert ist.' },
   { id: 'unruhe', name: 'Unruhe stiften', ziel: 'fremd', dauer: 3 * STD, basis: 65,
     text: 'Flugblätter und Gerüchte: Die Stadt ist 12 Stunden lang unzufriedener (-3 Zufriedenheit).' },
+  { id: 'netz_sabotieren', name: 'Netz sabotieren', ziel: 'fremd', dauer: 4 * STD, basis: 55, braucht: 'campus', forschung: 'quantenalgorithmen',
+    text: 'Ein Computervirus legt die Rechner der Stadt lahm: 12 Stunden lang nur die halbe Wissenschaft. Braucht die Forschung "Quantenalgorithmen".' },
 ];
 export const SPION_MISSION = Object.assign(Object.create(null), Object.fromEntries(SPION_MISSIONEN.map((m) => [m.id, m])));
 
@@ -77,4 +79,5 @@ export const SPION_MISSION = Object.assign(Object.create(null), Object.fromEntri
 export const SPION_WIRKUNG = {
   goldAnteil: 0.12, goldJeEinwohner: 25, goldMax: 1500,
   unruheMalus: 3, unruheDauer: 12 * STD,
+  netzFaktor: 0.5, netzDauer: 12 * STD,
 };
