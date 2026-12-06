@@ -8,6 +8,8 @@ import { pruefe, SpielFehler } from './spiel.js';
 import { abklingSekunden } from '../abklingzeit.js';
 import { bereichVon, schichtVon, istMilitaer } from './einheiten.js';
 
+/** Luftlandung: Reichweite in Feldern und Pause danach (kein Angriff direkt nach der Landung). */
+const LUFTLANDUNG_REICHWEITE = 6, LUFTLANDUNG_PAUSE = 30 * 60 * 1000;
 const FERN_KLASSEN = new Set(['fernkampf', 'belagerung', 'see_fern', 'flak', 'bomber', 'jaeger', 'rakete']);
 const EROBERER = new Set(['nahkampf', 'reiter', 'see_nah']);
 
@@ -282,6 +284,42 @@ export const kampf = {
   },
 
   /** Führt den Angriff sofort aus (Prüfungen müssen vorher erfolgt sein). */
+  /** Sucht einen bereiten Abfangjäger des Zielvolkes, der das Zielfeld erreicht, und lässt ihn angreifen.
+   *  Liefert ein Ergebnis, wenn der Angreifer dabei fällt (Angriff abgebrochen), sonst null. */
+  abfangen(e, feld, zielVolk) {
+    const d = EINHEIT[e.typ];
+    let best = null, bestWert = -1;
+    for (const f of this.einheitenVon(zielVolk)) {
+      const fd = EINHEIT[f.typ];
+      if (!fd?.faehigkeiten?.includes('abfangen') || f.einsatz || f.umruestung || (f.abkling_bis || 0) > this.t) continue;
+      if (abstand(this.einheitOrt(f), feld) > this.reichweite(f)) continue;
+      const w = this.einheitStaerke(f, 'angriff', 'luft', { einheit: e }).wert;
+      if (w > bestWert) { best = f; bestWert = w; }
+    }
+    if (!best) return null;
+    this.hpAbrechnen(best);
+    const A = this.einheitStaerke(best, 'angriff', 'luft', { einheit: e }).wert;
+    const D = this.einheitStaerke(e, 'verteidigung', 'luft', { einheit: best }).wert;
+    const anBomber = Math.round(schaden(A, D, this.zufall()) * 0.6); // Abfangen schwächt, ein ganzer Luftkampf ist es nicht
+    const anJaeger = Math.round(schaden(D, A, this.zufall()) * 0.5);
+    best.abkling_bis = this.t + this.abklingzeit(best) * 1000;
+    best.hp = Math.max(1, best.hp - anJaeger);
+    e.hp = Math.max(0, e.hp - anBomber);
+    this.markiere('e' + best.id); this.markiere('e' + e.id);
+    this.kampfVermerken(e.volk, zielVolk);
+    this.ausgehend.push({ art: 'kampf', von: this.einheitOrt(best), nach: this.einheitOrt(e), fern: true, schadenA: anJaeger, schadenV: anBomber, t: this.t, typ: best.typ, ae: best.id });
+    const bn = EINHEIT[best.typ].name;
+    if (e.hp <= 0) {
+      this.meldung(e.volk, `Dein ${d.name} wurde von einem ${bn} abgefangen und abgeschossen.`, { art: 'kampf', feld, wichtig: true });
+      this.meldung(zielVolk, `Dein ${bn} hat einen feindlichen ${d.name} abgefangen und abgeschossen.`, { art: 'kampf', feld, wichtig: true });
+      this.einheitEntfernen(e.id);
+      return { abgefangen: true, verloren: true, schadenAnVerteidiger: 0, schadenAnAngreifer: anBomber };
+    }
+    this.meldung(e.volk, `Dein ${d.name} wurde von einem ${bn} abgefangen (−${anBomber} LP), greift aber trotzdem an.`, { art: 'kampf', feld });
+    this.meldung(zielVolk, `Dein ${bn} hat einen feindlichen ${d.name} abgefangen (−${anBomber} LP).`, { art: 'kampf', feld });
+    return null;
+  },
+
   angriffAusfuehren(e, feld) {
     const d = EINHEIT[e.typ];
     const ziel = this.zielAuf(feld, e.volk, e);
@@ -301,8 +339,14 @@ export const kampf = {
       this.lagerZerstoert(ziel.lager, e);
       return { lager: true };
     }
+    const vs0 = this.kampfVorschau(e, feld);
+    pruefe(vs0.ok, vs0.grund || 'Angriff nicht möglich.');
+    // Abfangen: Ein feindlicher Jäger in Reichweite stellt den Bomber, bevor er sein Ziel erreicht.
+    if (bereichVon(d) === 'luft' && d.klasse === 'bomber') {
+      const ab = this.abfangen(e, feld, ziel.volk);
+      if (ab) return ab;
+    }
     const vs = this.kampfVorschau(e, feld);
-    pruefe(vs.ok, vs.grund || 'Angriff nicht möglich.');
     const z1 = this.zufall(), z2 = this.zufall();
     let anVert = schaden(vs.angreifer.wert, vs.verteidiger.wert, z1);
     let anAngr = vs.schadenAnAngreifer > 0 ? Math.round(schaden(vs.verteidiger.wert, vs.angreifer.wert, z2) * (vs.art === 'nah' || vs.art === 'luft' ? 1 : 0.5)) : 0;
@@ -596,8 +640,37 @@ export const kampf = {
     const h = this.kampfHindernis(v.id, ziel.volk);
     pruefe(!h, h);
     pruefe(!(ziel.stadt && this.hatWunder(ziel.stadt.volk, 'asteroidenschild')), 'Der Planetare Asteroidenschild fängt jede Rakete über dieser Stadt ab.');
-    // Kein automatisches Abfangen mehr: Flugzeuge kämpfen nur auf Befehl.
-    return this.angriffAusfuehren(e, feld);
+    const erg = this.angriffAusfuehren(e, feld);
+    // Einmal-Waffen werden beim Einsatz verbraucht
+    if (d.faehigkeiten?.includes('einmalig') && this.z.einheiten[e.id]) this.einheitEntfernen(e.id);
+    return { ...erg, verbraucht: true };
+  },
+  /** Luftlandung: Fallschirmjäger springt aus einer eigenen Stadt mit Flugfeld auf ein erkundetes, freies Landfeld im Umkreis. */
+  befehl_luftlandung(v, b) {
+    const e = this.eigeneEinheit(v, b.einheit);
+    const d = EINHEIT[e.typ];
+    pruefe(d.faehigkeiten?.includes('luftlandung'), 'Nur Fallschirmjäger können abspringen.');
+    pruefe(this.hatOption(v, 'luftlandung'), `Dafür fehlt die Forschung "${this.forschungsName(FREIGESCHALTET_DURCH['option:luftlandung'])}".`);
+    pruefe(!e.pfad?.length && !e.in, 'Die Einheit ist gerade unterwegs.');
+    this.pruefeBereit(e);
+    const s = this.stadtAuf(e.feld);
+    pruefe(s && s.volk === v.id, 'Fallschirmjäger springen aus einer eigenen Stadt ab.');
+    pruefe(this.gebaeudeSumme(s, 'luft_plaetze') > 0, `${s.name} braucht ein Flugfeld oder einen Flughafen.`);
+    const feld = b.ziel | 0;
+    pruefe(feld !== e.feld && abstand(e.feld, feld) <= LUFTLANDUNG_REICHWEITE, `Das Ziel ist zu weit weg (höchstens ${LUFTLANDUNG_REICHWEITE} Felder).`);
+    const g = GELAENDE[karte().gelaende[feld]];
+    pruefe(g && !g.wasser && !g.leer, 'Abspringen geht nur über Land.');
+    pruefe(this.istErkundet(this.nebel(v.id), feld), 'Dieses Gebiet hast du noch nicht erkundet.');
+    pruefe(!this.stadtAuf(feld), 'In eine Stadt kann man nicht abspringen.');
+    pruefe(this.betretbar(v.id, d, feld) && this.platzFrei(v.id, d, feld, e.id), 'Dort ist kein Platz zum Landen.');
+    e.feld = feld; e.pfad = [];
+    e.abkling_bis = this.t + LUFTLANDUNG_PAUSE;
+    if (e.modus === 'befestigt' || e.modus === 'schlafen') e.modus = 'wach';
+    this.aendern(v.id);
+    this.positionenNeu();
+    this.markiere('e' + e.id);
+    this.erkunde(v.id, feld, this.sichtweite(e));
+    return { feld };
   },
   einsatzZurueck(eid) { const e = this.z.einheiten[eid]; if (e) { e.einsatz = null; this.markiere('e' + eid); } },
 

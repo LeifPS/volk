@@ -297,6 +297,11 @@ function einheitAktionen(e) {
     if (e.arbeit || e.strassenbau) k.push(aktKnopf('kreuz', 'Bau abbrechen', () => ausfuehren({ art: 'arbeit_abbrechen', einheit: e.id })));
   }
   if (d.faehigkeiten?.includes('handel')) k.push(aktKnopf('handel', B.handel, () => zielmodus('handel', e), { tip: BT.handel }));
+  if (d.faehigkeiten?.includes('luftlandung')) {
+    const st = stadtAuf(aktuellesFeld(e));
+    const imFlugfeld = st && st.volk === Z.volk && !e.pfad?.length;
+    k.push(aktKnopf('luft', 'Abspringen', () => zielmodus('luftlandung', e), { aus: !imFlugfeld, tip: imFlugfeld ? 'Springt bis zu 6 Felder weit auf ein erkundetes, freies Landfeld ab, auch hinter feindliche Linien. Die Stadt braucht ein Flugfeld oder einen Flughafen. Nach der Landung 30 Minuten Pause, dann zu Fuß zurück in eine Stadt, um erneut zu springen.' : 'Abspringen geht nur aus einer eigenen Stadt mit Flugfeld oder Flughafen.' }));
+  }
   if (d.klasse === 'atom' || d.klasse === 'rakete') {
     // Raketen und Atomwaffen: Einmal-Waffen mit großer Reichweite; bewegen sich wie Flugzeuge (Rechtsklick)
     if (e.pfad?.length) k.push(aktKnopf('kreuz', B.anhalten, () => ausfuehren({ art: 'anhalten', einheit: e.id })));
@@ -469,10 +474,11 @@ export async function wunderPlatzWaehlen(s, id, extra = {}) {
 
 function zielmodus(art, obj) {
   Z.zielmodus = { art, id: obj.id };
-  const texte = { glaubenskampf: 'Wähle die religiöse Einheit, gegen die dein Apostel antritt.', handel: 'Wähle die Zielstadt der Handelsroute (Linksklick auf eine Stadt).', luftangriff: 'Wähle das Ziel des Luftangriffs.', verlegen: 'Wähle die Stadt (oder den Träger), in die das Flugzeug verlegt wird.', atomschlag: 'Wähle das Ziel. Achtung: Wirkung im Umkreis von 2 Feldern!', stadt_angriff: 'Wähle die feindliche Einheit, die beschossen werden soll.' };
+  const texte = { glaubenskampf: 'Wähle die religiöse Einheit, gegen die dein Apostel antritt.', handel: 'Wähle die Zielstadt der Handelsroute (Linksklick auf eine Stadt).', luftangriff: 'Wähle das Ziel des Luftangriffs.', verlegen: 'Wähle die Stadt (oder den Träger), in die das Flugzeug verlegt wird.', atomschlag: 'Wähle das Ziel. Achtung: Wirkung im Umkreis von 2 Feldern!', stadt_angriff: 'Wähle die feindliche Einheit, die beschossen werden soll.', luftlandung: 'Wähle das Feld, auf dem die Fallschirmjäger landen (höchstens 6 Felder weit).' };
   toast(texte[art] + ' Esc bricht ab.', 'info', { symbol: 'reichweite' });
   if (art === 'luftangriff' || art === 'atomschlag') { const e = einheit(obj.id); overlay.reichweite = umkreis(aktuellesFeld(e), EINHEIT[e.typ].reichweite || 6); }
   if (art === 'stadt_angriff') overlay.reichweite = umkreis(obj.feld, obj.reichweite || 2);
+  if (art === 'luftlandung') overlay.reichweite = umkreis(aktuellesFeld(obj), 6);
   neuZeichnen();
 }
 export async function zielGewaehlt(feld) {
@@ -493,6 +499,7 @@ export async function zielGewaehlt(feld) {
   if (zm.art === 'handel') { const s = stadtAuf(feld); if (!s) { fehler('Dort ist keine Stadt.'); return true; } const r = await ausfuehren({ art: 'handelsroute', einheit: zm.id, stadt: s.id }); if (r) toast(`Die Karawane macht sich auf den Weg nach ${s.name}. Ankunft ${uhrzeit(r.ankunft)}.`, 'erfolg'); return true; }
   if (zm.art === 'glaubenskampf') { const ziel = einheitenAuf(feld).find((x) => x.religion && x.volk !== undefined); if (!ziel) { fehler('Dort steht keine religiöse Einheit.'); return true; } const r = await ausfuehren({ art: 'glaubenskampf', einheit: zm.id, ziel: ziel.id }); if (r) toast(r.sieg ? 'Glaubenskampf gewonnen!' : 'Glaubenskampf verloren.', r.sieg ? 'erfolg' : 'warnung'); return true; }
   if (zm.art === 'luftangriff') { await ausfuehren({ art: 'luftangriff', einheit: zm.id, ziel: feld }); return true; }
+  if (zm.art === 'luftlandung') { await ausfuehren({ art: 'luftlandung', einheit: zm.id, ziel: feld }, 'Die Fallschirmjäger sind gelandet.'); return true; }
   if (zm.art === 'atomschlag') { if (await frageJaNein('Atomschlag', 'Wirklich eine Atomwaffe einsetzen? Alles im Umkreis von 2 Feldern wird schwer beschädigt.', 'Einsetzen')) await ausfuehren({ art: 'atomschlag', einheit: zm.id, ziel: feld }); return true; }
   if (zm.art === 'verlegen') { const s = stadtAuf(feld); const tr = einheitenAuf(feld).find((x) => x.volk === Z.volk && EINHEIT[x.typ]?.faehigkeiten?.includes('traeger')); await ausfuehren({ art: 'verlegen', einheit: zm.id, stadt: s?.id, traeger: tr?.id }, 'Das Flugzeug wird verlegt.'); return true; }
   if (zm.art === 'stadt_angriff') { await ausfuehren({ art: 'stadt_angriff', stadt: zm.id, ziel: feld }); return true; }

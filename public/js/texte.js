@@ -277,13 +277,13 @@ T.lexikon = {
   gegen: { reiter: 'Reiter', stadt: 'Städte', nahkampf: 'Nahkämpfer', luft: 'Flugzeuge', see: 'Schiffe', u_boot: 'U-Boote', bomber: 'Bomber', rakete: 'Raketen', fernkampf: 'Fernkämpfer', belagerung: 'Belagerungswaffen' },
   faehigkeitText: {
     gruenden: 'Gründet eine Stadt (wird dabei verbraucht).', arbeiten: 'Baut Verbesserungen auf Landfeldern.', see_arbeiten: 'Baut Verbesserungen auf dem Wasser.',
-    handel: 'Richtet Handelsrouten ein und zieht frei durch fremdes Gebiet (Grenzen gelten für Händler nicht).', transport: 'Trägt bis zu 2 Landeinheiten über das Meer.', traeger: 'Trägt bis zu 3 Flugzeuge.',
-    tarnung: 'Getarnt: nur von Nachbarfeldern aus sichtbar.', abfangen: 'Fängt feindliche Bomber ab.', heilen: 'Benachbarte Einheiten heilen schneller.',
+    handel: 'Richtet Handelsrouten ein und zieht frei durch fremdes Gebiet (Grenzen gelten für Händler nicht).', transport: 'Trägt bis zu 2 Landeinheiten über das Meer.', traeger: 'Trägt Flugzeuge (meist 3, neuere Träger mehr).',
+    tarnung: 'Getarnt: nur von Nachbarfeldern aus sichtbar.', abfangen: 'Fängt feindliche Bomber in Reichweite automatisch ab, bevor sie angreifen (wenn bereit).', heilen: 'Benachbarte Einheiten heilen schneller.',
     einmalig: 'Wird beim Angriff verbraucht.', flaechenschaden: 'Schaden im Umkreis von 2 Feldern.', belagerung: 'Stark gegen Städte, schwach im offenen Feld.',
     kein_gegenschaden: 'Greift aus der Ferne an und nimmt dabei keinen Schaden.', tiefsee: 'Darf auf die Tiefsee.', gelaende_ignorieren: 'Jedes Feld kostet nur 1 Bewegung.',
     raumschiff: 'Fliegt im All (zweite Karte).', raumtauglich: 'Kann über einen Raumhafen ins All starten und auf der Erde landen.',
     missionieren: 'Verbreitet die eigene Religion in einer Stadt (mehrere Ladungen).', glaubenskampf: 'Kann fremde Glaubenseinheiten im Glaubenskampf besiegen.', inquisition: 'Vertreibt fremde Religionen aus einer eigenen Stadt.',
-    gesandtschaft: 'Richtet in einer fremden Stadt eine Botschaft ein und reist auch ohne offene Grenzen.',
+    gesandtschaft: 'Richtet in einer fremden Stadt eine Botschaft ein und reist auch ohne offene Grenzen.', luftlandung: 'Springt aus einer Stadt mit Flugfeld bis zu 6 Felder weit ab.',
     spionage: 'Reist verdeckt in Städte: Horchposten, Missionen und Gegenspionage. Für andere unsichtbar.',
   },
   wirkungText: {
