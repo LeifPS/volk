@@ -662,7 +662,7 @@ export const kampf = {
     pruefe(this.fallschirmFlugzeug(f, v.id), 'Wähle ein eigenes Flugzeug (keine Rakete).');
     pruefe(this.einheitOrt(f) === e.feld && !f.pfad?.length, 'Das Flugzeug muss auf demselben Feld stehen.');
     pruefe(!f.einsatz, 'Das Flugzeug ist gerade im Einsatz.');
-    pruefe(this.ladungBelegt(f) + this.formationGroesse(e) <= this.ladePlaetze(f), `Kein Platz mehr: ${this.ladePlaetze(f)} Fallschirmjäger je ${f.formation ? 'Verband' : 'Flugzeug'} (ein Korps zählt doppelt).`);
+    pruefe(this.ladungBelegt(f) + 1 <= this.ladePlaetze(f), `Kein Platz mehr: ${this.ladePlaetze(f)} Fallschirmjäger je ${f.formation ? 'Verband' : 'Flugzeug'}.`);
     e.in = f.id; e.feld = this.einheitOrt(f); e.angriff = null;
     if (e.modus !== 'wach') e.modus = 'wach';
     this.positionenNeu();

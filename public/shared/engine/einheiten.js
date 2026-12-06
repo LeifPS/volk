@@ -122,10 +122,10 @@ export const einheiten = {
     if (bereichVon(td) === 'luft' && ['jaeger', 'bomber'].includes(td.klasse)) return n;
     return 0;
   },
-  /** Belegte Plätze: jede Einheit an Bord zählt so viel, wie sie groß ist (Korps 2, Armee 3). */
+  /** Belegte Plätze: jede Einheit an Bord zählt einen Platz, auch ein Korps oder eine Armee. */
   ladungBelegt(t, ausser = null) {
     let n = 0;
-    for (const x of this.alleEinheiten()) if (x.in === t.id && x.id !== ausser) n += this.formationGroesse(x);
+    for (const x of this.alleEinheiten()) if (x.in === t.id && x.id !== ausser) n += 1;
     return n;
   },
   /** Restzeit (ms), bis eine Einheit wieder in ein Schiff oder Flugzeug steigen darf: nach einem Angriff erst,
@@ -136,7 +136,7 @@ export const einheiten = {
     if (!d || bereichVon(d) !== 'land' || d.faehigkeiten?.includes('raumschiff')) return null;
     const u = ausser != null ? this.z.einheiten[ausser] : null;
     if (u && this.einsteigenGesperrt(u)) return null; // nach einem Angriff erst wieder einsteigen, wenn bereit
-    const groesse = u ? this.formationGroesse(u) : 1;
+    const groesse = 1;
     for (const t of this.einheitenAuf(i)) {
       const td = EINHEIT[t.typ];
       if (t.volk !== vid || !td?.faehigkeiten?.includes('transport') || bereichVon(td) !== 'see') continue;
