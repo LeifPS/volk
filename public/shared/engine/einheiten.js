@@ -96,7 +96,7 @@ export const einheiten = {
       const s = this.stadtAuf(i);
       if (s && s.volk === vid) return flieger.length < 2 + this.gebaeudeSumme(s, 'luft_plaetze');
       const tr = this.einheitenAuf(i).find((u) => u.volk === vid && EINHEIT[u.typ]?.faehigkeiten?.includes('traeger'));
-      if (tr) return flieger.length < 3 + this.befSumme(tr, 'plaetze');
+      if (tr) return flieger.length < (EINHEIT[tr.typ]?.plaetze || 3) + this.befSumme(tr, 'plaetze');
       return flieger.length === 0;
     }
     for (const u of this.einheitenAuf(i)) {

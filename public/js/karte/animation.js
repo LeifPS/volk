@@ -184,6 +184,11 @@ const ANIM_VERBESSERUNG = {
   pilzzucht(ox, oy, s, t, i) { const p = welle(t, 2500, hash01(i, 10)); r(ox, oy, s, 22 + Math.sin(p * 6) * 3, 22 - p * 14, 1, 1, `rgba(200,255,180,${1 - p})`); },
   irrlichtschrein(ox, oy, s, t, i) { for (let k = 0; k < 3; k++) { const w = t / 900 + k * 2.1 + i; r(ox, oy, s, 22 + Math.cos(w) * 10, 14 + Math.sin(w * 1.3) * 5, 2, 2, `rgba(150,240,255,${0.5 + 0.3 * Math.sin(w * 3)})`); } },
   ferienanlage(ox, oy, s, t, i) { if (welle(t, 2000, hash01(i, 11)) < 0.1) r(ox, oy, s, 26, 24, 2, 2, '#ffffff'); },
+  // KI-/Fusionszeitalter
+  bodenstation(ox, oy, s, t, i) { const p = welle(t, 1600, hash01(i, 13)); r(ox, oy, s, 21 + p * 10, 3 - p * 3, 1, 1, `rgba(140,200,255,${1 - p})`); if (Math.floor(t / 700 + i) % 2) r(ox, oy, s, 25, 3, 1, 1, '#5b8cff'); },
+  entsalzung(ox, oy, s, t, i) { const p = welle(t, 2400, hash01(i, 14)); r(ox, oy, s, 8 + p * 9, 21, 2, 1, `rgba(220,245,255,${0.7 * Math.sin(p * Math.PI)})`); },
+  geothermie(ox, oy, s, t, i) { for (let k = 0; k < 3; k++) { const p = welle(t, 2600, k / 3 + hash01(i, 15)); r(ox, oy, s, 30 + k, 8 - p * 8, 2, 2, `rgba(235,235,235,${0.6 * (1 - p)})`); } },
+  algenfarm(...a) { ANIM_VERBESSERUNG.fischerboote(...a); },
 };
 const KETTE_ALIAS = { holzfaeller: 'holzfaeller', deuterium: 'deuterium', observatorium: 'observatorium', leuchtturm: 'leuchtturm', aussenposten: 'aussenposten' };
 

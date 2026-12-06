@@ -817,3 +817,86 @@ einheit('bauroboter', (p) => {
   p.umriss();
   p.px(8, 6, '#fff2a8').px(11, 6, '#fff2a8'); // Leuchtsignal
 });
+
+// ================================================================ Fusionszeitalter: neue Linien
+
+// Plasmawerfer-Trupp: Soldat in weißer Rüstung, Plasmawerfer schräg nach oben, Kugel fliegt.
+einheit('plasmawerfer_trupp', (p) => {
+  ruestling(p, { platte: FU.weiss, gelenk: FU.dunkel, pose: 'schritt', handHinten: [10, 21] });
+  p.rect(12, 22, 7, 1, FU.orange);
+  lage(p, (q) => { q.rect(14, 14, 6, 4, FU.weiss); q.rect(15, 13, 4, 1, FU.weiss); }, { schatten: 0.15 });
+  p.rect(15, 15, 4, 1, S).px(19, 15, SD);
+  helm(p, 13, 7, 'fusion');
+  lage(p, (q) => { rohr(q, 15, 19, 11, 28, 3, FU.creme, FU.weiss); q.rect(14, 19, 4, 4, FU.grauD); }, { schatten: 0.12, rand: true });
+  p.px(17, 17, FU.orange).px(20, 15, FU.orange).px(23, 14, FU.glut);
+  strich(p, 16, 17, 18, 20, FU.weiss, 2, true);
+  p.umriss();
+  p.kreis(28, 9, 1.5, FU.glut); p.px(28, 9, FU.kern).px(27, 9, FU.kern);
+  schein(p, 28, 9, 3, FU.orange);
+  p.px(26, 11, FU.orange).px(25, 12, FU.orange);
+});
+
+// Plasmalanzen-Trupp: kniender Soldat mit langer Lanze, deren Spitze glüht.
+einheit('plasmalanzen_trupp', (p) => {
+  ruestling(p, { platte: FU.weiss, gelenk: FU.dunkel, pose: 'knien', handHinten: [12, 25] });
+  lage(p, (q) => { q.rect(14, 18, 6, 4, FU.weiss); q.rect(15, 17, 4, 1, FU.weiss); }, { schatten: 0.15 });
+  p.rect(15, 19, 4, 1, S).px(19, 19, SD);
+  lage(p, (q) => {
+    q.rect(3, 15, 22, 3, FU.creme); q.rect(3, 15, 22, 1, FU.weiss); q.rect(3, 17, 22, 1, FU.grauD);
+    q.rect(1, 14, 3, 5, FU.dunkel); q.rect(19, 18, 3, 3, FU.dunkel);
+  }, { schatten: 0.1, rand: true });
+  p.rect(6, 16, 6, 1, FU.orange).px(8, 16, FU.glut);
+  helm(p, 12, 11, 'fusion');
+  strich(p, 17, 21, 21, 18, FU.weiss, 2); p.px(17, 21, '#ffffff');
+  p.umriss();
+  // glühende Lanzenspitze
+  p.rect(25, 15, 3, 3, FU.orange).px(26, 16, FU.kern).px(27, 16, FU.glut).px(28, 16, FU.glut).px(29, 16, FU.orange);
+  schein(p, 27, 16, 3, FU.orange);
+});
+
+// Kampfmech: großer Zweibeiner mit Schulterkanone und Fusionskern in der Brust.
+einheit('kampfmech', (p) => {
+  const w = FU.weiss, cr = FU.creme, d = FU.dunkel;
+  // Beine
+  lage(p, (q) => {
+    q.rect(8, 21, 4, 6, cr); q.rect(6, 27, 7, 3, d);
+    q.rect(17, 21, 4, 6, w); q.rect(16, 27, 8, 3, d);
+    q.rect(9, 24, 2, 1, d); q.rect(18, 24, 2, 1, d);
+  }, { schatten: 0.12 });
+  // Rumpf
+  lage(p, (q) => { q.poly([[5, 11], [22, 10], [25, 14], [24, 21], [6, 21], [4, 16]], w); }, { schatten: 0.2, rand: true });
+  p.rect(7, 18, 15, 2, S).rect(7, 18, 15, 1, SH);
+  p.kreis(14, 14, 2.6, FU.dunkel); p.kreis(14, 14, 1.8, FU.orange); p.px(14, 14, FU.kern).px(13, 13, FU.glut);
+  // Kopf
+  lage(p, (q) => { q.rect(10, 6, 7, 5, cr); }, { schatten: 0.15, rand: true });
+  p.rect(12, 8, 5, 1, d).px(15, 8, FU.glut).px(16, 8, FU.orange);
+  // Schulterkanone
+  lage(p, (q) => { q.rect(17, 7, 7, 4, cr); q.rect(24, 8, 7, 2, FU.grauD); }, { schatten: 0.15, rand: true });
+  p.rect(18, 8, 5, 1, FU.orange);
+  // Arm mit Faust
+  lage(p, (q) => { q.rect(23, 14, 3, 7, cr); q.rect(23, 21, 4, 3, d); }, { schatten: 0.15, rand: true });
+  p.umriss();
+  p.px(31, 8, FU.glut).px(31, 9, FU.orange);
+});
+
+// Landformer: großer Raupenträger mit Bohrkopf vorne und grünem Keimling auf dem Dach.
+einheit('landformer', (p) => {
+  const w = FU.weiss, cr = FU.creme, d = FU.dunkel;
+  lage(p, (q) => {
+    q.rect(2, 25, 22, 5, d); q.ellipse(3, 27, 2, 2, d); q.ellipse(23, 27, 2, 2, d);
+    for (let i = 0; i < 5; i++) q.kreis(5 + i * 4, 27, 1.5, FU.grauD);
+  }, { schatten: 0.12 });
+  lage(p, (q) => { q.poly([[2, 14], [19, 13], [23, 17], [23, 25], [2, 25]], w); }, { schatten: 0.2 });
+  p.rect(3, 21, 19, 2, S).rect(3, 21, 19, 1, SH);
+  p.rect(3, 18, 19, 1, FU.orange);
+  p.rect(14, 15, 6, 3, '#9ad0e8').px(14, 15, '#ffffff');
+  // Bohrkopf vorne
+  lage(p, (q) => { q.poly([[23, 17], [27, 18], [31, 21], [27, 24], [23, 25]], cr); }, { schatten: 0.15, rand: true });
+  for (let x = 24; x < 30; x += 2) p.linie(x, 18 + (x - 23) * 0.5, x + 1, 24 - (x - 23) * 0.5, FU.grauD);
+  // Dachgarten mit Keimling und Kamin
+  lage(p, (q) => { q.rect(4, 11, 8, 3, '#7a5a3a'); }, { schatten: 0.1, rand: true });
+  p.px(6, 10, '#4fb84a').px(7, 9, '#4fb84a').px(8, 10, '#7ad86a').px(7, 8, '#7ad86a').px(10, 10, '#4fb84a').px(10, 9, '#7ad86a');
+  p.rect(15, 9, 2, 4, FU.grauD);
+  p.umriss();
+  p.px(15, 7, '#d8d8d8').px(16, 5, '#e8e8e8').px(17, 3, '#f4f4f4');
+});

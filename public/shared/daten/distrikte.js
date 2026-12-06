@@ -156,14 +156,14 @@ export const DISTRIKTE = [
 
 /** Gebäude, die in einen Distrikt gehören (alles andere bleibt im Stadtzentrum). */
 export const GEBAEUDE_DISTRIKT = {
-  campus: ['bibliothek', 'campus', 'universitaet', 'sternwarte', 'akademie', 'schule', 'forschungslabor', 'rechenzentrum', 'raumfahrtzentrum', 'startplatz', 'weltraumobservatorium', 'ki_labor', 'quantenrechner', 'sternenobservatorium'],
+  campus: ['bibliothek', 'campus', 'universitaet', 'sternwarte', 'akademie', 'schule', 'forschungslabor', 'rechenzentrum', 'raumfahrtzentrum', 'startplatz', 'weltraumobservatorium', 'ki_labor', 'quantenrechner', 'teilchenbeschleuniger', 'sternenobservatorium'],
   heiligtum: ['schrein', 'tempel', 'kathedrale'],
-  handelsplatz: ['markt', 'muenzpraegeanstalt', 'karawanserei', 'bank', 'handelskompanie', 'boerse', 'einkaufszentrum', 'digitalbank'],
-  industriezone: ['werkstatt', 'manufaktur', 'fabrik', 'robotfabrik', 'autonome_fabrik', 'molekularfabrik', 'materiewandler', 'kraftwerk', 'kernkraftwerk', 'fusionsreaktor', 'stahlwerk', 'raffinerie', 'solarkraftwerk', 'orbitalkraftwerk', 'intelligentes_stromnetz', 'antimateriefabrik'],
+  handelsplatz: ['markt', 'muenzpraegeanstalt', 'karawanserei', 'bank', 'handelskompanie', 'boerse', 'einkaufszentrum', 'digitalbank', 'weltmarkt'],
+  industriezone: ['werkstatt', 'manufaktur', 'fabrik', 'robotfabrik', 'autonome_fabrik', 'molekularfabrik', 'materiewandler', 'kraftwerk', 'kernkraftwerk', 'fusionsreaktor', 'deuterium_raffinerie', 'stahlwerk', 'raffinerie', 'solarkraftwerk', 'orbitalkraftwerk', 'intelligentes_stromnetz', 'antimateriefabrik'],
   theaterplatz: ['theater', 'opernhaus', 'museum', 'rundfunkhaus', 'medienzentrum', 'virtuelles_forum', 'weltarchiv', 'kolosseum', 'stadion', 'holo_arena', 'zoo'],
-  hafen: ['werft', 'leuchtturm', 'hafen', 'trockendock', 'grosshafen', 'containerhafen', 'drohnenhafen'],
+  hafen: ['werft', 'leuchtturm', 'hafen', 'trockendock', 'grosshafen', 'containerhafen', 'drohnenhafen', 'fusionswerft'],
   militaerlager: ['kaserne', 'stall', 'waffenkammer', 'gestuet', 'pulvermuehle', 'militaerakademie', 'kommandozentrale', 'plasmaschmiede', 'orbitalwerft', 'sternenwerft'],
-  stadtviertel: ['badehaus', 'schlossgarten', 'co2_waescher'],
+  stadtviertel: ['badehaus', 'schlossgarten', 'co2_waescher', 'arkologie'],
 };
 /** Gebäude-ID -> Distrikt-ID. */
 export const DISTRIKT_VON_GEBAEUDE = Object.fromEntries(Object.entries(GEBAEUDE_DISTRIKT).flatMap(([d, l]) => l.map((g) => [g, d])));

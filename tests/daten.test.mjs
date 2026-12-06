@@ -17,7 +17,7 @@ const FAEHIGKEITEN = ['gruenden', 'arbeiten', 'see_arbeiten', 'handel', 'erkunde
 const GEGEN = [...KLASSEN, 'stadt', 'luft', 'see', 'land'];
 const BEF_WIRKUNG = ['staerke', 'fern', 'reichweite', 'tempo', 'sicht', 'heilung', 'gelaende', 'gegen', 'verteidigung', 'angriff', 'abklingzeit_prozent'];
 const GEB_KATEGORIEN = ['nahrung', 'wissen', 'gold', 'produktion', 'kultur', 'zufriedenheit', 'militaer', 'verteidigung', 'see', 'luft', 'infrastruktur'];
-const GEB_WIRKUNG = ['nahrung', 'produktion', 'gold', 'wissenschaft', 'kultur', 'zufriedenheit', 'nahrung_prozent', 'produktion_prozent', 'gold_prozent', 'wissenschaft_prozent', 'kultur_prozent', 'pro_einwohner', 'wachstum_behalt', 'verteidigung', 'stadt_hp', 'stadt_reichweite', 'heilung', 'lager', 'bauplaetze', 'erfahrung', 'luft_plaetze', 'handelsrouten', 'grenzwachstum_prozent', 'einheit_bauzeit_prozent', 'material', 'sicht', 'unterhalt_frei', 'rakete_bauzeit_prozent', 'naturwunder_aufdecken', 'start_befoerderung', 'spionabwehr'];
+const GEB_WIRKUNG = ['nahrung', 'produktion', 'gold', 'wissenschaft', 'kultur', 'zufriedenheit', 'nahrung_prozent', 'produktion_prozent', 'gold_prozent', 'wissenschaft_prozent', 'kultur_prozent', 'pro_einwohner', 'wachstum_behalt', 'verteidigung', 'stadt_hp', 'stadt_reichweite', 'heilung', 'lager', 'bauplaetze', 'erfahrung', 'luft_plaetze', 'handelsrouten', 'grenzwachstum_prozent', 'einheit_bauzeit_prozent', 'material', 'sicht', 'unterhalt_frei', 'rakete_bauzeit_prozent', 'naturwunder_aufdecken', 'start_befoerderung', 'spionabwehr', 'see_bauzeit_prozent', 'wetterschutz'];
 const PRO_EINWOHNER = ['w', 'g', 'k', 'p'];
 const BONUS = ['einheit_bauzeit_prozent', 'wissenschaft_prozent', 'gold_prozent', 'produktion_prozent', 'kultur_prozent', 'nahrung_prozent', 'zufriedenheit', 'tempo_land', 'tempo_see', 'heilung_prozent', 'stadt_staerke', 'stadt_hp', 'lager', 'unterhalt_rabatt', 'sicht', 'handel_gold_prozent', 'grenzwachstum_prozent', 'bauzeit_prozent', 'arbeiter_tempo', 'erfahrung_prozent', 'bauplaetze', 'handelsrouten'];
 const OPTIONEN = ['krieg', 'frieden', 'offene_grenzen', 'buendnis', 'forschungsabkommen', 'tribut', 'tausch', 'karten_tausch', 'stadtstaat_buendnis', 'aufruesten', 'bauplatz_2', 'bauplatz_3', 'einschiffen', 'tiefsee_einschiffen', 'pluendern', 'luftlandung', 'atomschlag', 'handelsabkommen', 'embargo'];
@@ -391,9 +391,9 @@ test('Forschungen: Schlüssel, Dauern, Zeitalter-Umfang', () => {
   const mediane = [];
   for (let z = 0; z < NZ; z++) {
     const liste = FORSCHUNGEN.filter((f) => f.zeitalter === z);
-    // Vollwertige Zeitalter (bis Atomzeit und das ausgebaute KI-Zeitalter) 25-42 Forschungen;
+    // Vollwertige Zeitalter (bis Atomzeit sowie das ausgebaute KI- und Fusionszeitalter) 25-42 Forschungen;
     // die übrigen Endgame-Zeitalter 20-24 plus die 5 Zukunftstechnologien im letzten.
-    const voll = z <= ATOM || z === ATOM + 1;
+    const voll = z <= ATOM + 2;
     const [mi, ma] = !voll ? [20, 24 + (z === NZ - 1 ? 5 : 0)] : [25, 42];
     assert.ok(liste.length >= mi && liste.length <= ma, `Zeitalter ${z}: ${liste.length} Forschungen`);
     const [lo, hi] = DAUER_BEREICH[z];

@@ -887,3 +887,81 @@ g('cyberabwehrzentrum', (p) => {
   p.rect(9, B.top - 5, 1, 5, KI.metall); p.px(9, B.top - 6, KI.akzentH);
   p.rect(19, B.top - 3, 1, 3, KI.metall); p.px(19, B.top - 4, '#ff4a4a');
 });
+
+// ===================== Fusionszeitalter: neue Gebäude =====================
+g('fusionswerft', (p) => {
+  wasser(p, 0, 27, 32, 5);
+  // Trockendock mit weißem Rumpf im Bau, Portalkran mit orangem Lichtband
+  p.rect(2, 24, 22, 3, FU.weissD); p.rect(2, 24, 22, 1, FU.weiss);
+  p.poly([[4, 23], [20, 23], [23, 19], [6, 19]], FU.weiss); p.rect(6, 19, 17, 1, '#ffffff'); p.rect(5, 22, 16, 1, FU.weissD);
+  p.rect(8, 21, 12, 1, FU.akzent); p.px(12, 21, FU.kern);
+  p.rect(3, 6, 2, 18, FU.weissD); p.rect(21, 6, 2, 18, FU.weissD); p.rect(3, 6, 20, 2, FU.weiss); p.rect(3, 8, 20, 1, FU.akzent);
+  p.rect(11, 9, 3, 2, FU.dunkel); p.rect(12, 11, 1, 6, FU.weissDD);
+  // Reaktorkuppel an Land
+  fusionskuppel(p, 27, 26, 4, 4);
+  p.rect(23, 26, 9, 1, FU.weissDD);
+  fahne(p, 30, 21, 7, 4);
+});
+
+g('weltmarkt', (p) => {
+  boden(p, 1, 28, 30, FU.weissDD);
+  // großer Kuppelbau mit Lichtband, davor Handelsstände mit Waren aus aller Welt
+  fusionskuppel(p, 15.5, 22, 11, 9);
+  box(p, 4, 29, 24, 7, 2, FU.weiss, { seite: FU.weissD });
+  p.rect(4, 23, 24, 1, FU.akzent);
+  for (let x = 6; x < 26; x += 5) { p.rect(x, 25, 3, 4, FU.dunkel); p.rect(x, 25, 3, 1, FU.akzentH); }
+  p.kreis(15.5, 16, 2.5, PAL.goldD); p.kreis(15.5, 16, 1.7, PAL.gold); p.px(15, 15, '#fff3a0');
+  for (const [x, c] of [[1, '#d2603a'], [28, '#3f8fc4']]) { p.rect(x, 24, 3, 5, c); p.rect(x, 24, 3, 1, L(c, 0.3)); }
+  p.rect(15, 5, 1, 4, FU.weissDD); p.px(15, 4, FU.akzentH);
+});
+
+g('arkologie', (p) => {
+  boden(p, 1, 28, 30, FU.weissDD);
+  // hoher, nach oben schmaler werdender Turm mit begrünten Terrassen und Lichtbändern
+  const stufen = [[5, 29, 22, 7], [7, 22, 18, 6], [9, 16, 14, 6], [11, 10, 10, 5]];
+  for (const [x, yb, b, h] of stufen) {
+    box(p, x, yb, b, h, 2, FU.weiss, { seite: FU.weissD });
+    p.rect(x, yb - h + 1, b, 1, KI.gruen); for (let i = x + 1; i < x + b; i += 3) p.px(i, yb - h, KI.gruenH);
+    for (let i = x + 2; i < x + b - 1; i += 3) p.rect(i, yb - h + 3, 2, 2, FU.glas);
+    p.rect(x, yb - 1, b, 1, FU.akzent);
+  }
+  p.rect(15, 2, 1, 4, FU.weissDD); p.px(15, 1, FU.akzentH);
+  tuer(p, 14, 29, 4, 3, FU.dunkel);
+});
+
+g('wetterkontrolle', (p) => {
+  boden(p, 1, 28, 30, FU.weissDD);
+  // schlanker Turm mit Ring, sendet Strahl in eine kleine Wolke
+  p.poly([[11, 28], [14, 10], [17, 10], [20, 28]], FU.weiss);
+  p.poly([[16, 28], [16, 10], [17, 10], [20, 28]], FU.weissD);
+  for (let y = 14; y < 28; y += 4) p.rect(13 + Math.round((28 - y) * -0.1), y, 5, 1, FU.akzent);
+  p.ellipse(15.5, 10, 6, 1.6, FU.weissDD); p.ellipse(15.5, 9, 6, 1.4, FU.weiss); p.rect(10, 9, 12, 1, FU.akzentH);
+  for (let y = 4; y < 8; y++) if (y % 2) p.px(15, y, FU.akzentH).px(16, y, FU.kern);
+  // Wolke mit Regentropfen
+  p.kreis(10, 3, 2.5, '#e8eef5'); p.kreis(14, 2, 2.6, '#ffffff'); p.kreis(18, 3, 2.3, '#e8eef5'); p.rect(8, 3, 12, 2, '#e8eef5');
+  for (const x of [9, 13, 17]) p.px(x, 6, '#7fb2f0');
+  // kleine Felder rund um den Turm
+  for (const x of [2, 23]) { p.rect(x, 25, 6, 3, KI.gruen); p.rect(x, 25, 6, 1, KI.gruenH); }
+});
+
+g('teilchenbeschleuniger', (p) => {
+  // großer Ring im Boden mit leuchtenden Punkten, Laborhalle mit Detektor
+  p.ellipse(15.5, 23, 15, 6, KI.gruenD); p.ellipse(15.5, 23, 14, 5.4, KI.gruen);
+  for (let a = 0; a < 60; a++) { const t = a / 60 * Math.PI * 2; p.px(Math.round(15.5 + Math.cos(t) * 12), Math.round(23 + Math.sin(t) * 4.3), a % 5 ? FU.weissD : FU.akzentH); }
+  const B = box(p, 6, 26, 14, 9, 3, FU.weiss, { seite: FU.weissD });
+  p.rect(6, B.top + 2, 14, 1, FU.akzent);
+  for (let x = 8; x < 19; x += 3) p.rect(x, B.top + 4, 2, 2, FU.glas);
+  // Detektor-Querschnitt
+  p.kreis(24, 14, 5, FU.dunkel); p.kreis(24, 14, 3.8, '#c0392b'); p.kreis(24, 14, 2.6, FU.akzent); p.kreis(24, 14, 1.2, '#9ad0e8'); p.px(24, 14, '#ffffff');
+  p.rect(23, 19, 2, 4, FU.dunkel);
+});
+
+g('deuterium_raffinerie', (p) => {
+  boden(p, 1, 28, 30, FU.weissDD);
+  // Wassertanks, Destillationskolonnen mit cyan Leuchten, Rohrleitungen
+  for (const [x, h] of [[3, 16], [9, 20]]) { p.rect(x, 29 - h, 4, h, FU.weiss); p.rect(x, 29 - h, 1, h, '#ffffff'); p.rect(x + 3, 29 - h, 1, h, FU.weissD); for (let y = 31 - h; y < 28; y += 4) p.rect(x, y, 4, 1, '#8cf0ff'); p.ellipse(x + 1.5, 29 - h, 2, 0.8, FU.weissD); }
+  box(p, 15, 29, 12, 9, 3, FU.weiss, { seite: FU.weissD }); p.rect(15, 22, 12, 1, FU.akzent);
+  for (let x = 17; x < 26; x += 3) p.rect(x, 24, 2, 3, '#5a8ab0');
+  p.rect(7, 18, 2, 1, FU.weissDD); p.rect(13, 22, 3, 1, FU.weissDD);
+  gluehkugel(p, 22, 15, 2.4, '#5ae4ff');
+});

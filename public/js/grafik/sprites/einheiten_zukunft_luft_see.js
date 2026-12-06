@@ -703,3 +703,101 @@ einheit('autonomer_frachter', (p) => {
   p.rect(26, 18, 2, 2, KI.d).px(27, 18, KI_SENSOR);                     // Bugsensor
   wasser(p, 0, 31);
 });
+
+// ================================================================ Fusionszeitalter: neue Linien
+
+einheit('hyperschalljaeger', (p) => {
+  // Deltaflügel-Jäger (Aufsicht), schmale Nase, zwei glühende Triebwerke
+  const f = FU;
+  p.poly([[7, 14], [17, 13], [12, 4], [9, 4]], f.h); p.poly([[7, 14], [17, 15], [12, 24], [9, 24]], f.h);
+  p.linie(17, 13, 12, 4, f.l); p.linie(17, 15, 12, 24, f.d);
+  p.rect(9, 4, 4, 1, S).rect(9, 24, 4, 1, SD).px(9, 4, SH);
+  p.linie(10, 7, 14, 11, FU_GLUT); p.linie(10, 21, 14, 17, FU_GLUT_D);
+  p.poly([[4, 13], [25, 12], [31, 14], [25, 16], [4, 15]], f.h);
+  p.rect(5, 13, 20, 1, f.l).rect(5, 15, 20, 1, f.d).rect(8, 14, 12, 1, S);
+  p.rect(20, 13, 4, 2, '#3c404c').px(21, 13, '#9ad0e8');
+  p.px(30, 14, FU_KERN);
+  strahl(p, 4, 13, 2, 4, GLUT_ORANGE); strahl(p, 4, 15, 2, 4, GLUT_ORANGE);
+  schatten(p, 15, 7);
+});
+
+einheit('hoehenluftschiff', (p) => {
+  // langes weißes Luftschiff mit Solarhaut oben, kleine Gondel, Heckflossen; schwebt hoch (Schatten tief unten)
+  const f = FU;
+  p.ellipse(16, 11, 14, 5, f.h);
+  for (let x = 4; x <= 28; x++) for (let y = 6; y <= 9; y++) if (p.hole(x, y) === f.h) p.px(x, y, (x + y) % 3 ? RA_SOLAR : RA_SOLAR_H);
+  p.ellipse(16, 13, 12, 2, f.d); p.ellipse(16, 12, 13, 2, f.h);
+  p.rect(6, 11, 20, 1, S).px(6, 11, SH);
+  p.poly([[1, 6], [5, 9], [5, 13], [1, 15]], f.d); p.px(1, 6, S).px(1, 15, S);
+  p.rect(13, 16, 7, 3, f.l).rect(13, 18, 7, 1, f.d).rect(14, 17, 5, 1, '#9ad0e8');
+  p.px(30, 11, FU_GLUT_H);
+  schatten(p, 16, 6);
+});
+
+einheit('magnetfrachtzug', (p) => {
+  // schwebender Güterzug: Kopfwagen mit Glasfront, zwei Containerwagen, orange Schwebeleiste
+  const f = FU;
+  p.poly([[20, 15], [27, 15], [31, 19], [31, 23], [20, 23]], f.h);
+  p.rect(20, 15, 7, 1, f.l); p.poly([[26, 16], [30, 19], [26, 19]], '#9ad0e8'); p.px(27, 17, '#ffffff');
+  p.rect(21, 20, 9, 1, S);
+  const farben = ['#d2603a', '#3f8fc4', '#e2b23a'];
+  for (let i = 0; i < 2; i++) {
+    const x = 2 + i * 9;
+    p.rect(x, 17, 8, 6, f.h); p.rect(x, 17, 8, 1, f.l); p.rect(x + 7, 18, 1, 5, f.d);
+    p.rect(x + 1, 13, 6, 4, farben[i]); p.rect(x + 1, 13, 6, 1, hell(farben[i], 0.3)); p.rect(x + 6, 14, 1, 3, dunkel(farben[i], 0.25));
+    p.px(x + 3, 15, '#ffffff').px(x + 4, 15, '#ffffff');
+  }
+  p.rect(1, 23, 31, 1, f.x);
+  for (let x = 2; x < 31; x++) p.px(x, 24, x % 2 ? FU_GLUT : FU_GLUT_H);
+  p.rect(1, 26, 31, 1, f.d); for (let x = 2; x < 31; x += 3) p.px(x, 26, FU_GLUT_D);
+  p.px(31, 21, FU_GLUT_H);
+});
+
+einheit('fusionstraeger', (p) => {
+  // weißer Träger, Flugdeck mit orangem Lichtstreifen, Reaktorinsel, Jäger an Deck
+  const f = FU;
+  rumpf(p, 1, 27, 20, 27, -2, 2, f, 1.2);
+  p.rect(0, 19, 31, 2, f.h); p.rect(0, 19, 31, 1, f.l); p.rect(0, 20, 31, 1, f.d);
+  for (let x = 2; x <= 28; x += 3) p.px(x, 19, FU_GLUT);
+  p.rect(2, 22, 24, 1, S).px(2, 22, SH);
+  p.rect(2, 24, 26, 1, FU_GLUT); for (let x = 5; x <= 25; x += 5) p.px(x, 24, FU_KERN);
+  p.rect(3, 26, 23, 1, f.d);
+  block(p, 18, 12, 6, 7, f);
+  p.ellipse(21, 15, 1.5, 1.5, FU_GLUT_D); p.px(21, 15, FU_KERN);
+  antenne(p, 20, 6, 11, f.x, FU_GLUT_H); p.rect(21, 6, 3, 2, S).px(23, 7, SD).px(21, 6, SH);
+  p.karte(3, 17, ['.ll...', 'lhhhhh', '.ll...'], { l: f.l, h: f.d }); p.karte(10, 17, ['.ll...', 'lhhhhh', '.ll...'], { l: f.l, h: f.d });
+  wasser(p, 0, 31);
+  heckglut(p, 2, 25);
+});
+
+einheit('fusions_u_boot', (p) => {
+  // großes weißes Tauchboot mit Turm, orangem Leuchtband und glühendem Pumpjet
+  const f = { h: '#c8ccd4', d: '#8c929e', l: '#eef0f4' };
+  p.poly([[3, 25], [8, 22], [26, 22], [30, 24], [30, 25], [27, 27], [8, 27]], f.h);
+  p.rect(8, 22, 18, 1, f.l).rect(8, 27, 19, 1, f.d);
+  p.rect(9, 24, 17, 1, FU_GLUT); for (let x = 11; x <= 24; x += 4) p.px(x, 24, FU_KERN);
+  p.rect(9, 23, 16, 1, S).px(9, 23, SH);
+  p.poly([[13, 22], [15, 17], [21, 17], [22, 22]], f.h); p.rect(15, 17, 6, 1, f.l); p.linie(21, 17, 22, 21, f.d);
+  p.rect(16, 19, 4, 1, '#3c404c').px(17, 19, FU_GLUT_H);
+  antenne(p, 18, 14, 16, f.d, FU_GLUT_H);
+  p.rect(1, 23, 3, 5, f.d).rect(2, 24, 1, 3, FU_GLUT).px(2, 25, FU_KERN);
+  eintauchen(p, 25, 27);
+  wasser(p, 0, 31);
+  p.px(1, 28, FU_GLUT).px(0, 28, FU_GLUT_D);
+});
+
+einheit('bodeneffekt_transporter', (p) => {
+  // Ekranoplan: Rumpf mit kurzen Stummelflügeln knapp über dem Wasser, Triebwerke am Bug, Gischt darunter
+  const f = FU;
+  p.poly([[2, 17], [24, 16], [30, 18], [29, 21], [4, 22], [1, 20]], f.h);
+  p.rect(4, 16, 20, 1, f.l).rect(4, 21, 24, 1, f.d);
+  p.rect(5, 18, 18, 1, S).px(5, 18, SH);
+  p.rect(25, 17, 3, 1, '#9ad0e8');
+  for (let x = 8; x <= 20; x += 3) p.px(x, 19, '#3c404c');
+  p.poly([[10, 21], [20, 21], [22, 24], [8, 24]], f.d); p.rect(9, 24, 13, 1, f.x);
+  p.poly([[1, 20], [3, 11], [6, 11], [6, 17]], f.h); p.rect(3, 11, 4, 1, S);
+  p.rect(20, 13, 6, 2, f.h).rect(20, 13, 6, 1, f.l).px(19, 14, FU_GLUT).px(18, 14, FU_GLUT_H);
+  p.rect(1, 18, 3, 1, FU_GLUT_D);
+  wasser(p, 0, 31, 28);
+  for (const x of [9, 13, 17, 21]) p.px(x, 27, SCHAUM).px(x + 1, 27, PAL.wasserH);
+});

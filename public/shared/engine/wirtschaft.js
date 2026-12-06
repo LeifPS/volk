@@ -131,6 +131,7 @@ export const wirtschaft = {
     // Naturereignisse
     for (const ev of this.z.global.ereignisse || []) {
       if (!ev.aktiv || !ev.felder || !ev.betroffen?.includes(v?.id)) continue;
+      if (this.hatWetterschutz(v.id)) break; // Wetterkontrolle schützt das ganze Reich
       this._evSets ||= new Map();
       let fs = this._evSets.get(ev.id);
       if (!fs) { fs = new Set(ev.felder); this._evSets.set(ev.id, fs); }
@@ -312,6 +313,13 @@ export const wirtschaft = {
     return r;
   },
 
+  /** Hat das Volk irgendwo eine Wetterkontrolle (Schutz vor Naturereignissen)? Pro Abrechnung gemerkt. */
+  hatWetterschutz(vid) {
+    this._wetter ||= new Map();
+    const k = vid + ':' + this.t;
+    if (!this._wetter.has(k)) { if (this._wetter.size > 50) this._wetter.clear(); this._wetter.set(k, this.staedteVon(vid).some((st) => st.gebaeude?.wetterkontrolle)); }
+    return this._wetter.get(k);
+  },
   gebaeudeSumme(s, schluessel) {
     let x = 0;
     for (const gid of Object.keys(s.gebaeude || {})) { const did = this.gebaeudeDistrikt(gid); if (did && this.distriktGepluendert(s, did)) continue; x += GEB[gid]?.wirkung?.[schluessel] || 0; }

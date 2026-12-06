@@ -24,7 +24,7 @@ export const DAUER_JE_SPALTE = [
   30 * STD, 33 * STD, 37 * STD, 41 * STD, 45 * STD, 49 * STD, 53 * STD, // Moderne: 1 bis 3 Tage (per Balance-Simulation eingestellt)
   55 * STD, 57 * STD, 59 * STD, 61 * STD, 63 * STD, 65 * STD, 67 * STD, // Atomzeit: 2 bis 4 Tage (per Balance-Simulation eingestellt)
   67 * STD, 68 * STD, 69 * STD, 70 * STD, 71 * STD, 72 * STD, // KI-Zeitalter (vollwertig ausgebaut: mehr, dafür kürzere Forschungen)
-  82 * STD, 84 * STD, 86 * STD, 88 * STD, 90 * STD, 92 * STD, // Fusionszeitalter
+  73 * STD, 74 * STD, 75 * STD, 76 * STD, 77 * STD, 78 * STD, // Fusionszeitalter (vollwertig ausgebaut: mehr, dafür kürzere Forschungen)
   94 * STD, 96 * STD, 98 * STD, 100 * STD, 102 * STD, 104 * STD, // Weltraumzeitalter
   106 * STD, 108 * STD, 110 * STD, 112 * STD, 114 * STD, 116 * STD, // Interstellares Zeitalter
   120 * STD, // Zukunftstechnologien
@@ -376,28 +376,39 @@ const ROH = [
   // Spalte 50
   ['kernfusion', 'Kernfusion', 'raumfahrt', 50, ['fusionsforschung', 'quantenalgorithmen'], ['r:deuterium', 'b:produktion_prozent=5'], 'Die Kraft der Sonne, endlich gezähmt. Ihr Brennstoff Deuterium wird im Meer sichtbar.'],
   ['supraleiter', 'Supraleiter', 'industrie', 50, ['quantenalgorithmen', 'seltene_erden_abbau'], ['b:produktion_prozent=3'], 'Strom fließt ohne jeden Verlust.'],
-  ['plasmaphysik', 'Plasmaphysik', 'raumfahrt', 50, ['fusionsforschung', 'laserabwehr_technik'], ['b:wissenschaft_prozent=3'], 'Der vierte Zustand der Materie wird beherrschbar.'],
+  ['plasmaphysik', 'Plasmaphysik', 'raumfahrt', 50, ['fusionsforschung', 'laserabwehr_technik'], ['b:wissenschaft_prozent=3', 'g:teilchenbeschleuniger'], 'Der vierte Zustand der Materie wird beherrschbar.'],
   // Spalte 51
   ['fusionsreaktor_bau', 'Fusionsreaktor', 'industrie', 51, ['kernfusion', 'supraleiter'], ['g:fusionsreaktor'], 'Eine kleine Sonne in jeder Stadt.'],
-  ['deuteriumgewinnung', 'Deuterium-Gewinnung', 'see', 51, ['kernfusion', 'unterwasserdrohnen_technik'], ['v:deuteriumfabrik'], 'Der Brennstoff der Fusion liegt im Meerwasser.'],
+  ['deuteriumgewinnung', 'Deuterium-Gewinnung', 'see', 51, ['kernfusion', 'unterwasserdrohnen_technik'], ['v:deuteriumfabrik', 'g:deuterium_raffinerie'], 'Der Brennstoff der Fusion liegt im Meerwasser.'],
   ['quantencomputer_bau', 'Quantencomputer', 'wissen', 51, ['kernfusion', 'supraleiter', 'quantenalgorithmen'], ['g:quantenrechner'], 'Rechner, die in Minuten lösen, wofür andere Jahrtausende bräuchten.'],
   ['magnetschwebetechnik', 'Magnetschwebetechnik', 'industrie', 51, ['kernfusion', 'supraleiter', 'bauroboter_technik'], ['v:magnetbahn'], 'Züge schweben lautlos über leuchtenden Schienen.'],
   ['plasmawaffen', 'Plasmawaffen', 'militaer', 51, ['kernfusion', 'plasmaphysik', 'exoskelette'], ['e:plasmagrenadier', 'g:plasmaschmiede'], 'Glühendes Plasma durchschlägt jede Panzerung.'],
+  ['algenzucht', 'Algenzucht', 'wirtschaft', 51, ['kernfusion', 'meerwasserentsalzung'], ['v:algenfarm'], 'Riesige Algenteppiche im Meer liefern Nahrung und Rohstoffe.'],
+  ['stratosphaerenflug', 'Stratosphärenflug', 'luft', 51, ['kernfusion', 'satellitenkonstellation'], ['e:hoehenluftschiff'], 'Luftschiffe mit Solarhaut kreisen monatelang hoch über den Wolken.'],
   // Spalte 52
   ['energienetz_global', 'Weltweites Energienetz', 'wirtschaft', 52, ['fusionsreaktor_bau', 'intelligente_netze', 'meerwasserentsalzung'], ['g:molekularfabrik', 'b:gold_prozent=5', 'b:unterhalt_rabatt=10'], 'Energie im Überfluss, für jede Stadt der Welt.'],
   ['schwebepanzer_technik', 'Schwebepanzer', 'militaer', 52, ['magnetschwebetechnik', 'autonome_panzer_technik'], ['e:schwebepanzer'], 'Panzer gleiten über Sumpf, Sand und Fels.'],
   ['schienenkanonen', 'Schienenkanonen', 'militaer', 52, ['fusionsreaktor_bau', 'supraleiter', 'praezisionswaffen'], ['e:railgun_batterie'], 'Magnetfelder schleudern Geschosse schneller als jeder Knall.'],
   ['energieschilde', 'Energieschilde', 'militaer', 52, ['plasmawaffen', 'laserabwehr_technik'], ['g:energieschild', 'e:schildgenerator'], 'Eine leuchtende Kuppel hält Bomben und Geschosse auf.'],
   ['hyperloop_technik', 'Hyperloop', 'staat', 52, ['magnetschwebetechnik', 'digitale_verwaltung', 'digitalwaehrung'], ['w:kontinentalbahn', 'g:hyperloop_station'], 'Kapseln rasen durch luftleere Röhren von Stadt zu Stadt.'],
+  ['plasmawerfer_technik', 'Plasmawerfer', 'militaer', 52, ['plasmawaffen', 'praezisionswaffen'], ['e:plasmawerfer_trupp', 'e:plasmalanzen_trupp'], 'Plasma passt jetzt in eine Waffe, die ein Soldat tragen kann.'],
+  ['kampfmechs', 'Kampfmechs', 'militaer', 52, ['plasmawaffen', 'kampfroboter_technik'], ['e:kampfmech'], 'Haushohe Kampfläufer mit einem Fusionsherz in der Brust.'],
+  ['bodeneffektfahrzeuge', 'Bodeneffektfahrzeuge', 'see', 52, ['fusionsreaktor_bau', 'autonome_schiffe'], ['e:bodeneffekt_transporter', 'g:fusionswerft'], 'Flugschiffe gleiten auf einem Luftpolster knapp über den Wellen.'],
   // Spalte 53
   ['co2_entzug', 'CO2-Entzug', 'wissen', 53, ['fusionsreaktor_bau', 'klimaforschung'], ['g:co2_waescher', 'b:nahrung_prozent=5', 'b:zufriedenheit=1'], 'Anlagen holen das Treibhausgas zurück aus der Luft.'],
   ['hyperschalltechnik', 'Hyperschalltechnik', 'luft', 53, ['plasmawaffen', 'jagddrohnen'], ['e:hyperschallbomber'], 'Flugzeuge mit glühender Nase und fünffacher Schallgeschwindigkeit.'],
   ['fusionsantrieb_schiffe', 'Fusionsantrieb für Schiffe', 'see', 53, ['fusionsreaktor_bau', 'unterwasserdrohnen_technik', 'drohnentraeger_technik'], ['e:fusionszerstoerer'], 'Kriegsschiffe, die nie wieder tanken müssen.'],
   ['nanomedizin', 'Nanomedizin', 'wissen', 53, ['ki_medizin', 'quantencomputer_bau'], ['e:nanomediziner', 'b:heilung_prozent=10'], 'Winzige Maschinen reparieren den Körper von innen.'],
+  ['magnetfracht', 'Magnetfracht', 'wirtschaft', 53, ['hyperloop_technik', 'digitalwaehrung'], ['e:magnetfrachtzug', 'g:weltmarkt'], 'Güterzüge schweben lautlos von Kontinent zu Kontinent.'],
+  ['arkologien', 'Arkologien', 'staat', 53, ['energienetz_global', 'vertikale_landwirtschaft'], ['g:arkologie'], 'Ganze Stadtteile in einem einzigen Turm: Wohnen, Arbeiten und Felder unter einem Dach.'],
   // Spalte 54
   ['plasmaschiffe', 'Plasma-Kriegsschiffe', 'see', 54, ['fusionsantrieb_schiffe', 'energieschilde'], ['e:plasmakreuzer'], 'Schwimmende Festungen mit Plasma-Geschützen.'],
   ['hyperschallraketen', 'Hyperschallraketen', 'militaer', 54, ['hyperschalltechnik', 'schienenkanonen'], ['e:hyperschallrakete'], 'Raketen, die kein Abwehrsystem mehr rechtzeitig sieht.'],
   ['fusionsstaedte', 'Fusionsstädte', 'staat', 54, ['energienetz_global', 'hyperloop_technik', 'kreative_maschinen'], ['w:farmstadt', 'b:zufriedenheit=2', 'b:kultur_prozent=5'], 'Saubere, helle Städte ohne Rauch und Lärm.'],
+  ['landgestaltung', 'Landgestaltung', 'industrie', 54, ['energienetz_global', 'bauroboter_technik'], ['e:landformer', 'v:geothermiekraftwerk'], 'Maschinen formen Berge, Flüsse und Böden nach unseren Plänen.'],
+  ['wetterkontrolle_technik', 'Wetterkontrolle', 'wissen', 54, ['co2_entzug', 'quantencomputer_bau'], ['g:wetterkontrolle'], 'Dürren, Stürme und Fluten verlieren ihren Schrecken.'],
+  ['fusionsflotte', 'Fusionsflotte', 'see', 54, ['fusionsantrieb_schiffe', 'deuteriumgewinnung', 'bodeneffektfahrzeuge'], ['e:fusionstraeger', 'e:fusions_u_boot'], 'Träger und Tauchboote mit Fusionsreaktor fahren jahrelang ohne Hafen.'],
+  ['hyperschalljaeger_technik', 'Hyperschalljäger', 'luft', 54, ['hyperschalltechnik', 'jagddrohnen', 'stratosphaerenflug'], ['e:hyperschalljaeger'], 'Jäger mit Fusionstriebwerk überholen jede Rakete.'],
   // Spalte 55
   ['kuenstliche_sonne_technik', 'Künstliche Sonne', 'raumfahrt', 55, ['fusionsreaktor_bau', 'energienetz_global', 'quantencomputer_bau'], ['w:kuenstliche_sonne'], 'Ein Stern, gebaut von Menschenhand.'],
   ['orbitalraketen', 'Orbitalraketen', 'raumfahrt', 55, ['hyperschallraketen', 'kernfusion', 'weltraumteleskope'], ['b:sicht=1'], 'Raketen in die Umlaufbahn starten im Stundentakt: Der Weg ins All wird alltäglich.'],
@@ -408,26 +419,26 @@ const ROH = [
   ['leichtbau_titan', 'Titanlegierungen', 'industrie', 56, ['supraleiter', 'seltene_erden_abbau'], ['b:produktion_prozent=3'], 'Leicht wie Aluminium, hart wie Stahl: Titan für Raumschiffe und Türme.'],
   ['raumfahrtmedizin', 'Raumfahrtmedizin', 'wissen', 56, ['nanomedizin'], ['b:heilung_prozent=10'], 'Der Körper lernt, monatelang in der Schwerelosigkeit zu leben.'],
   // Spalte 57
-  ['orbitalwerften', 'Orbitalwerften', 'raumfahrt', 57, ['orbitalbau'], ['w:orbitalwerft_gross', 'g:orbitalwerft'], 'Schiffe, die nie den Boden berühren, werden direkt im All gebaut.'],
-  ['raumjaeger_technik', 'Raumjäger', 'luft', 57, ['orbitalbau', 'hyperschalltechnik'], ['e:raumjaeger'], 'Wendige Jäger kämpfen zwischen Erde und Mond.'],
+  ['orbitalwerften', 'Orbitalwerften', 'raumfahrt', 57, ['orbitalbau', 'fusionsflotte'], ['w:orbitalwerft_gross', 'g:orbitalwerft'], 'Schiffe, die nie den Boden berühren, werden direkt im All gebaut.'],
+  ['raumjaeger_technik', 'Raumjäger', 'luft', 57, ['orbitalbau', 'hyperschalltechnik', 'hyperschalljaeger_technik'], ['e:raumjaeger'], 'Wendige Jäger kämpfen zwischen Erde und Mond.'],
   ['orbitale_solarkraft', 'Orbitale Solarkraft', 'industrie', 57, ['orbitalbau', 'energienetz_global'], ['g:orbitalkraftwerk'], 'Riesige Sonnensegel im All schicken Energie zur Erde.'],
-  ['raumanzug_infanterie', 'Raumlandetruppen', 'militaer', 57, ['orbitalbau', 'plasmawaffen'], ['e:raumlandetruppe'], 'Soldaten in Raumanzügen landen dort, wo es keine Luft gibt.'],
+  ['raumanzug_infanterie', 'Raumlandetruppen', 'militaer', 57, ['orbitalbau', 'plasmawaffen', 'plasmawerfer_technik'], ['e:raumlandetruppe'], 'Soldaten in Raumanzügen landen dort, wo es keine Luft gibt.'],
   ['mondlandung', 'Mondbasis', 'raumfahrt', 57, ['orbitalbau', 'raumfahrtmedizin'], ['d:kuppelviertel', 'e:kolonist', 'v:mondmine', 'v:kuppelfarm'], 'Die ersten Menschen bleiben auf dem Mond: Kolonisten gründen Kuppelstädte im All.'],
   // Spalte 58
   ['helium3_abbau', 'Helium-3-Abbau', 'industrie', 58, ['mondlandung', 'kernfusion'], ['r:helium3', 'v:heliumextraktor'], 'Der Mondstaub enthält den saubersten Brennstoff der Fusion.'],
   ['orbitalabwehr_technik', 'Orbitalabwehr', 'militaer', 58, ['raumjaeger_technik', 'energieschilde'], ['w:asteroidenschild', 'g:orbitalabwehr', 'e:orbitalflak'], 'Geschütze, die bis in den Orbit reichen.'],
   ['orbitalbomber_technik', 'Orbitalbomber', 'luft', 58, ['raumjaeger_technik', 'hyperschallraketen'], ['e:orbitalbomber'], 'Bomber, die aus dem All angreifen.'],
-  ['asteroidenbergbau', 'Asteroidenbergbau', 'industrie', 58, ['mondlandung', 'leichtbau_titan'], ['d:bergbaudistrikt', 'v:asteroidenbohrer', 'b:produktion_prozent=3'], 'Ein einziger Felsbrocken im All enthält mehr Metall als ein ganzes Gebirge.'],
-  ['raumfrachter_technik', 'Raumfrachter', 'wirtschaft', 58, ['orbitalbau', 'drohnenlogistik'], ['e:raumfrachter', 'e:orbitalfaehre', 'b:handel_gold_prozent=10'], 'Frachter pendeln zwischen Erde, Mond und Stationen.'],
+  ['asteroidenbergbau', 'Asteroidenbergbau', 'industrie', 58, ['mondlandung', 'leichtbau_titan', 'landgestaltung'], ['d:bergbaudistrikt', 'v:asteroidenbohrer', 'b:produktion_prozent=3'], 'Ein einziger Felsbrocken im All enthält mehr Metall als ein ganzes Gebirge.'],
+  ['raumfrachter_technik', 'Raumfrachter', 'wirtschaft', 58, ['orbitalbau', 'drohnenlogistik', 'magnetfracht'], ['e:raumfrachter', 'e:orbitalfaehre', 'b:handel_gold_prozent=10'], 'Frachter pendeln zwischen Erde, Mond und Stationen.'],
   // Spalte 59
-  ['marsmission', 'Marskolonie', 'raumfahrt', 59, ['mondlandung', 'raumfahrtmedizin'], ['d:forschungskuppel', 'v:marsmine', 'v:eisfoerderung', 'r:wassereis', 'b:sicht=1'], 'Der rote Planet wird zur zweiten Heimat.'],
-  ['biokuppeln', 'Biokuppeln', 'wirtschaft', 59, ['mondlandung', 'vertikale_landwirtschaft'], ['g:biokuppel', 'b:nahrung_prozent=5'], 'Gärten unter Glas, auf der Erde wie im All.'],
+  ['marsmission', 'Marskolonie', 'raumfahrt', 59, ['mondlandung', 'raumfahrtmedizin', 'wetterkontrolle_technik'], ['d:forschungskuppel', 'v:marsmine', 'v:eisfoerderung', 'r:wassereis', 'b:sicht=1'], 'Der rote Planet wird zur zweiten Heimat.'],
+  ['biokuppeln', 'Biokuppeln', 'wirtschaft', 59, ['mondlandung', 'vertikale_landwirtschaft', 'algenzucht'], ['g:biokuppel', 'b:nahrung_prozent=5'], 'Gärten unter Glas, auf der Erde wie im All.'],
   ['kinetische_waffen', 'Kinetische Orbitalwaffen', 'militaer', 59, ['orbitalabwehr_technik', 'schienenkanonen'], ['e:kinetischer_stab'], 'Ein Metallstab aus dem Orbit trifft mit der Wucht eines Meteoriten.'],
-  ['schwerelosigkeitstaktik', 'Schwerelosigkeits-Taktik', 'militaer', 59, ['raumanzug_infanterie', 'gefechts_ki'], ['e:mondpanzer', 'b:erfahrung_prozent=10'], 'Kämpfen, wo oben und unten nichts mehr bedeuten.'],
+  ['schwerelosigkeitstaktik', 'Schwerelosigkeits-Taktik', 'militaer', 59, ['raumanzug_infanterie', 'gefechts_ki', 'kampfmechs'], ['e:mondpanzer', 'b:erfahrung_prozent=10'], 'Kämpfen, wo oben und unten nichts mehr bedeuten.'],
   ['raumstationsnetz', 'Raumstationsnetz', 'wissen', 59, ['orbitalwerften', 'quantencomputer_bau'], ['b:wissenschaft_prozent=5'], 'Ein Ring aus Laboren umkreist die Erde.'],
   // Spalte 60
   ['weltraumaufzug_technik', 'Weltraumaufzug', 'raumfahrt', 60, ['leichtbau_titan', 'raumstationsnetz'], ['w:weltraumaufzug'], 'Ein Seil bis in den Himmel: Fracht fährt mit dem Aufzug ins All.'],
-  ['weltraumrecht', 'Weltraumrecht', 'staat', 60, ['raumstationsnetz', 'fusionsstaedte'], ['b:zufriedenheit=2', 'b:unterhalt_rabatt=10'], 'Gesetze für Kolonien, Bergwerke und Raumstationen.'],
+  ['weltraumrecht', 'Weltraumrecht', 'staat', 60, ['raumstationsnetz', 'fusionsstaedte', 'arkologien'], ['b:zufriedenheit=2', 'b:unterhalt_rabatt=10'], 'Gesetze für Kolonien, Bergwerke und Raumstationen.'],
   // Spalte 61
   ['kolonialverwaltung', 'Kolonialverwaltung', 'staat', 61, ['marsmission', 'weltraumrecht'], ['b:kultur_prozent=5', 'b:grenzwachstum_prozent=10'], 'Kolonien bekommen eigene Räte und eigene Feste.'],
   ['antimaterie_physik', 'Antimaterie-Physik', 'raumfahrt', 61, ['asteroidenbergbau', 'marsmission', 'kinetische_waffen'], ['b:wissenschaft_prozent=5'], 'Materie und Antimaterie vernichten sich und werden zu reiner Energie.'],

@@ -125,6 +125,7 @@ export const bau = {
     let prozent = r.boni.bauzeit_prozent || 0;
     if (art === 'einheit') prozent += this.gebaeudeSumme(s, 'einheit_bauzeit_prozent') + (r.boni.einheit_bauzeit_prozent || 0);
     if (art === 'einheit' && ['rakete', 'atom'].includes(d.klasse)) prozent += this.gebaeudeSumme(s, 'rakete_bauzeit_prozent');
+    if (art === 'einheit' && ['see_zivil', 'see_nah', 'see_fern', 'u_boot', 'traeger', 'transport'].includes(d.klasse)) prozent += this.gebaeudeSumme(s, 'see_bauzeit_prozent');
     if (art === 'gebaeude') prozent += r.boni.gebaeude_bauzeit_prozent || 0;
     if (art === 'distrikt') prozent += r.boni.distrikt_bauzeit_prozent || 0;
     if (art === 'wunder') prozent += r.boni.wunder_bauzeit_prozent || 0;

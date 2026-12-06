@@ -301,7 +301,7 @@ function einheitAktionen(e) {
     // Raketen und Atomwaffen: Einmal-Waffen mit großer Reichweite; bewegen sich wie Flugzeuge (Rechtsklick)
     if (e.pfad?.length) k.push(aktKnopf('kreuz', B.anhalten, () => ausfuehren({ art: 'anhalten', einheit: e.id })));
     if (d.klasse === 'atom') k.push(aktKnopf('atom', B.atomschlag, () => zielmodus('atomschlag', e), { rot: true }));
-    else k.push(aktKnopf('angriff', B.luftangriff, () => zielmodus('luftangriff', e)));
+    else k.push(aktKnopf('angriff', B.luftangriff, () => zielmodus('luftangriff', e), { tip: `Trifft Ziele bis ${d.reichweite} Felder vom aktuellen Standort. Zum Verlegen: Rechtsklick (am Handy lange drücken) auf ein Feld, eine eigene Stadt oder einen Träger – von dort reicht sie wieder ${d.reichweite} Felder.` }));
   } else if (LUFT.has(d.klasse)) {
     // Flugzeuge: bewegen sich wie andere Einheiten, greifen wie Fernkämpfer an, bilden Staffeln und Geschwader
     if (e.pfad?.length) k.push(aktKnopf('kreuz', B.anhalten, () => ausfuehren({ art: 'anhalten', einheit: e.id })));

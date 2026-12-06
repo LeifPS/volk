@@ -1250,3 +1250,19 @@ def('entsalzungsanlage', (p) => {
   obj(p, (q) => { tank(q, 38, 26, 6, 7, '#dfe6ea'); });
   obj(p, (q) => { busch(q, 8, 28, '#3d8f3a'); busch(q, 14, 29, '#4fa84a'); busch(q, 20, 28, '#3d8f3a'); });
 });
+def('geothermiekraftwerk', (p) => {
+  fleck(p, 24, 24, 19, 6, '#8a7a68');
+  obj(p, (q) => { q.rect(10, 16, 16, 11, '#eef2f4'); q.rect(10, 16, 16, 1, '#ffffff'); q.rect(23, 16, 3, 11, '#b4bec8'); q.rect(12, 19, 9, 1, '#f2a33a'); q.rect(14, 22, 4, 5, '#3a4250'); });
+  obj(p, (q) => { tank(q, 30, 27, 6, 9, '#dfe6ea'); });
+  obj(p, (q) => { q.rect(28, 8, 3, 12, '#c8ccd0'); q.rect(28, 8, 3, 1, '#ffffff'); q.rect(26, 14, 2, 1, '#a8b0b8'); });
+  obj(p, (q) => { q.rect(38, 22, 6, 2, '#a8b0b8'); q.rect(36, 24, 2, 3, '#a8b0b8'); q.rect(6, 24, 4, 2, '#a8b0b8'); });
+  // Dampf
+  for (const [x, y] of [[29, 5], [30, 3], [28, 1]]) p.kreis(x, y, 1.5, '#e8e8e8');
+});
+def('algenfarm', (p) => {
+  wellen(p, [[2, 10, 6], [40, 29, 6]]);
+  const teppich = (cx, cy, rx, ry) => { obj(p, (q) => { q.ellipse(cx, cy, rx, ry, '#2f8f4a'); for (let x = cx - rx + 2; x < cx + rx - 1; x += 3) q.px(x, cy, '#6ad86a').px(x + 1, cy - 1, '#4fb84a'); q.rahmen(Math.round(cx - rx), Math.round(cy - 0.5), 2, 1, '#f39c12'); }); };
+  teppich(13, 18, 9, 3.5); teppich(32, 14, 8, 3); teppich(28, 25, 9, 3.5);
+  obj(p, (q) => { for (const [x, y] of [[4, 22], [42, 18], [18, 28]]) q.rect(x, y, 2, 2, PAL.weiss).px(x, y, '#f2a33a'); });
+  obj(p, (q) => { q.rect(38, 21, 7, 3, '#dfe6ea'); q.rect(38, 21, 7, 1, '#ffffff'); q.px(41, 20, '#f2a33a'); });
+});
