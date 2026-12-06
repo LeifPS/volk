@@ -283,7 +283,7 @@ T.lexikon = {
     kein_gegenschaden: 'Greift aus der Ferne an und nimmt dabei keinen Schaden.', tiefsee: 'Darf auf die Tiefsee.', gelaende_ignorieren: 'Jedes Feld kostet nur 1 Bewegung.',
     raumschiff: 'Fliegt im All (zweite Karte).', raumtauglich: 'Kann über einen Raumhafen ins All starten und auf der Erde landen.',
     missionieren: 'Verbreitet die eigene Religion in einer Stadt (mehrere Ladungen).', glaubenskampf: 'Kann fremde Glaubenseinheiten im Glaubenskampf besiegen.', inquisition: 'Vertreibt fremde Religionen aus einer eigenen Stadt.',
-    gesandtschaft: 'Richtet in einer fremden Stadt eine Botschaft ein und reist auch ohne offene Grenzen.', luftlandung: 'Springt aus einer Stadt mit Flugfeld bis zu 6 Felder weit ab.',
+    gesandtschaft: 'Richtet in einer fremden Stadt eine Botschaft ein und reist auch ohne offene Grenzen.', luftlandung: 'Steigt in ein eigenes Flugzeug (einer je Flugzeug) und springt jederzeit ab. Sofort kampfbereit, Städte erobern erst nach 30 Minuten.',
     spionage: 'Reist verdeckt in Städte: Horchposten, Missionen und Gegenspionage. Für andere unsichtbar.',
   },
   wirkungText: {

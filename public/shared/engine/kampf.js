@@ -8,8 +8,8 @@ import { pruefe, SpielFehler } from './spiel.js';
 import { abklingSekunden } from '../abklingzeit.js';
 import { bereichVon, schichtVon, istMilitaer } from './einheiten.js';
 
-/** Luftlandung: Reichweite in Feldern und Pause danach (kein Angriff direkt nach der Landung). */
-const LUFTLANDUNG_REICHWEITE = 6, LUFTLANDUNG_PAUSE = 30 * 60 * 1000;
+/** Luftlandung: so lange nach dem Absprung kann ein Fallschirmjäger kämpfen, aber noch keine Stadt erobern. */
+const LUFTLANDUNG_SAMMELN = 30 * 60 * 1000;
 const FERN_KLASSEN = new Set(['fernkampf', 'belagerung', 'see_fern', 'flak', 'bomber', 'jaeger', 'rakete']);
 const EROBERER = new Set(['nahkampf', 'reiter', 'see_nah']);
 
@@ -367,11 +367,11 @@ export const kampf = {
     if (ziel.stadt) {
       const s = ziel.stadt;
       this.stadtHpAbrechnen(s);
-      const minHp = this.darfErobern(e.volk, s) ? 0 : 1;
+      const minHp = this.darfErobern(e.volk, s) && !(e.sprung_bis > this.t) ? 0 : 1; // frisch gelandete Fallschirmjäger erobern noch nicht
       s.hp = Math.max(minHp, s.hp - anVert);
       s.angriff_um = this.t;
       this.meldung(s.volk, `${s.name} wird angegriffen! (${Math.round(s.hp)} LP übrig)`, { art: 'kampf', feld: s.feld, wichtig: true });
-      if (s.hp <= 0 && EROBERER.has(d.klasse) && e.hp > 0 && abstand(vonFeld, s.feld) === 1) {
+      if (s.hp <= 0 && EROBERER.has(d.klasse) && e.hp > 0 && abstand(vonFeld, s.feld) === 1 && !(e.sprung_bis > this.t)) {
         this.stadtErobern(s, e);
         ergebnis.erobert = true;
       } else if (e.hp > 0) this.stadtVergeltung(s, e);
@@ -645,27 +645,47 @@ export const kampf = {
     if (d.faehigkeiten?.includes('einmalig') && this.z.einheiten[e.id]) this.einheitEntfernen(e.id);
     return { ...erg, verbraucht: true };
   },
-  /** Luftlandung: Fallschirmjäger springt aus einer eigenen Stadt mit Flugfeld auf ein erkundetes, freies Landfeld im Umkreis. */
+  /** Flugzeug, das einen Fallschirmjäger mitnehmen kann (eigenes Flugzeug, keine Rakete), oder null. */
+  fallschirmFlugzeug(x, vid) {
+    const xd = x && EINHEIT[x.typ];
+    return !!xd && x.volk === vid && bereichVon(xd) === 'luft' && ['jaeger', 'bomber'].includes(xd.klasse);
+  },
+  /** Fallschirmjäger steigt in ein eigenes Flugzeug auf demselben Feld (eins pro Flugzeug). */
+  befehl_fallschirm_einsteigen(v, b) {
+    const e = this.eigeneEinheit(v, b.einheit);
+    const d = EINHEIT[e.typ];
+    pruefe(d.faehigkeiten?.includes('luftlandung'), 'Nur Fallschirmjäger können in Flugzeuge steigen.');
+    pruefe(this.hatOption(v, 'luftlandung'), `Dafür fehlt die Forschung "${this.forschungsName(FREIGESCHALTET_DURCH['option:luftlandung'])}".`);
+    pruefe(!e.pfad?.length && !e.in, 'Die Einheit ist gerade unterwegs oder schon an Bord.');
+    const f = this.z.einheiten[b.flugzeug];
+    pruefe(this.fallschirmFlugzeug(f, v.id), 'Wähle ein eigenes Flugzeug (keine Rakete).');
+    pruefe(this.einheitOrt(f) === e.feld && !f.pfad?.length, 'Das Flugzeug muss auf demselben Feld stehen.');
+    pruefe(!f.einsatz, 'Das Flugzeug ist gerade im Einsatz.');
+    pruefe(!this.alleEinheiten().some((x) => x.in === f.id), 'In diesem Flugzeug sitzt schon ein Fallschirmjäger.');
+    e.in = f.id; e.feld = this.einheitOrt(f); e.angriff = null;
+    if (e.modus !== 'wach') e.modus = 'wach';
+    this.positionenNeu();
+    this.markiere('e' + e.id);
+    return { flugzeug: f.id };
+  },
+  /** Absprung aus dem Flugzeug auf ein freies Landfeld unter oder neben dem Flugzeug. Danach sofort kampfbereit,
+   *  Städte erobern geht aber erst nach einer kurzen Sammelpause. */
   befehl_luftlandung(v, b) {
     const e = this.eigeneEinheit(v, b.einheit);
     const d = EINHEIT[e.typ];
     pruefe(d.faehigkeiten?.includes('luftlandung'), 'Nur Fallschirmjäger können abspringen.');
-    pruefe(this.hatOption(v, 'luftlandung'), `Dafür fehlt die Forschung "${this.forschungsName(FREIGESCHALTET_DURCH['option:luftlandung'])}".`);
-    pruefe(!e.pfad?.length && !e.in, 'Die Einheit ist gerade unterwegs.');
-    this.pruefeBereit(e);
-    const s = this.stadtAuf(e.feld);
-    pruefe(s && s.volk === v.id, 'Fallschirmjäger springen aus einer eigenen Stadt ab.');
-    pruefe(this.gebaeudeSumme(s, 'luft_plaetze') > 0, `${s.name} braucht ein Flugfeld oder einen Flughafen.`);
+    const f = e.in ? this.z.einheiten[e.in] : null;
+    pruefe(this.fallschirmFlugzeug(f, v.id), 'Der Fallschirmjäger sitzt in keinem Flugzeug. Lass ihn erst einsteigen.');
+    pruefe(!f.einsatz, 'Das Flugzeug ist gerade im Einsatz.');
+    const ort = this.einheitOrt(f);
     const feld = b.ziel | 0;
-    pruefe(feld !== e.feld && abstand(e.feld, feld) <= LUFTLANDUNG_REICHWEITE, `Das Ziel ist zu weit weg (höchstens ${LUFTLANDUNG_REICHWEITE} Felder).`);
+    pruefe(abstand(ort, feld) <= 1, 'Abspringen geht nur auf das Feld unter dem Flugzeug oder direkt daneben.');
     const g = GELAENDE[karte().gelaende[feld]];
     pruefe(g && !g.wasser && !g.leer, 'Abspringen geht nur über Land.');
-    pruefe(this.istErkundet(this.nebel(v.id), feld), 'Dieses Gebiet hast du noch nicht erkundet.');
-    pruefe(!this.stadtAuf(feld), 'In eine Stadt kann man nicht abspringen.');
+    pruefe(!this.stadtAuf(feld) || this.stadtAuf(feld).volk === v.id, 'In eine fremde Stadt kann man nicht abspringen.');
     pruefe(this.betretbar(v.id, d, feld) && this.platzFrei(v.id, d, feld, e.id), 'Dort ist kein Platz zum Landen.');
-    e.feld = feld; e.pfad = [];
-    e.abkling_bis = this.t + LUFTLANDUNG_PAUSE;
-    if (e.modus === 'befestigt' || e.modus === 'schlafen') e.modus = 'wach';
+    e.in = null; e.feld = feld; e.pfad = [];
+    e.sprung_bis = this.t + LUFTLANDUNG_SAMMELN;
     this.aendern(v.id);
     this.positionenNeu();
     this.markiere('e' + e.id);

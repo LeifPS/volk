@@ -265,6 +265,7 @@ export const einheiten = {
   befehl_bewegen(v, b) {
     const e = this.eigeneEinheit(v, b.einheit);
     const anBord = e.in;
+    pruefe(!(e.in && bereichVon(EINHEIT[this.z.einheiten[e.in]?.typ]) === 'luft'), 'Fallschirmjäger verlassen das Flugzeug mit „Abspringen“.');
     if (e.in) this.ausladen(e);
     e.angriff = null; e.nach_arbeit = null; e.strassenbau = null;
     if (e.modus === 'erkunden' || e.modus === 'auto_arbeit') e.modus = 'wach';

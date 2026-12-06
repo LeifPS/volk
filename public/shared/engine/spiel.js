@@ -302,7 +302,7 @@ export const BEFEHLE = new Set([
   'krieg_erklaeren', 'diplomatie_angebot', 'angebot_antwort', 'angebot_zurueckziehen', 'tausch_angebot', 'handelsroute',
   'stadtstaat_geschenk', 'pluendern', 'luftangriff', 'verlegen', 'atomschlag', 'stadt_angriff', 'stadt_umbenennen',
   'meldungen_gelesen', 'tutorial', 'neuanfang', 'ping', 'einstellungen', 'tribut_fordern', 'ebene_wechseln', 'distrikt_spez', 'distrikt_reparieren', 'tradition_waehlen', 'civic', 'civic_schlange', 'regierung', 'karten', 'pantheon', 'religion_gruenden', 'religion_verstaerken', 'missionieren', 'glaubenskampf', 'inquisition', 'embargo', 'gesandtschaft',
-  'formation', 'luftlandung', 'strasse_bauen', 'spion_reise', 'spion_mission', 'spion_abbrechen', 'spion_zurueck',
+  'formation', 'luftlandung', 'fallschirm_einsteigen', 'strasse_bauen', 'spion_reise', 'spion_mission', 'spion_abbrechen', 'spion_zurueck',
 ]);
 
 Object.assign(Spiel.prototype, wirtschaft, bau, forschung, einheiten, kampf, diplomatie, akteure, ansicht, start, weltraum, naturwunder, wunderplatz, distrikte, civics, religion, eurekas, beziehungen, korps, spionage);
