@@ -478,9 +478,10 @@ const SEE = new Set(['see_nah', 'see_fern', 'see_zivil', 'u_boot', 'traeger', 't
 const LUFT_K = new Set(['jaeger', 'bomber', 'rakete', 'atom']);
 const ZIVIL_K = new Set(['zivil', 'spaeher', 'haendler']);
 
-/** Aktuelle und ältere Einheiten einer Gruppe: veraltet ist eine Einheit, wenn eine Nachfolgerin baubar ist. */
+/** Aktuelle und ältere Einheiten einer Gruppe: veraltet ist eine Einheit, sobald eine Nachfolgerin aus ihrer Linie
+ *  freigeschaltet ist – auch wenn die Nachfolgerin gerade nicht baubar ist (z. B. fehlendes Gebäude). */
 function aktuellUndAelter(l) {
-  const baubar = new Set(l.filter((x) => !x.grund).map((x) => x.id));
+  const baubar = new Set(l.map((x) => x.id));
   const veraltet = (x) => { let u = EINHEIT[x.id]?.upgrade, n = 0; while (u && n++ < 20) { if (baubar.has(u)) return true; u = EINHEIT[u]?.upgrade; } return false; };
   const sort = (a, b) => (ketteVon(a.id) < ketteVon(b.id) ? -1 : ketteVon(a.id) > ketteVon(b.id) ? 1 : 0) || ((kettenTiefe[b.id] || 0) - (kettenTiefe[a.id] || 0));
   const neu = l.filter((x) => !veraltet(x)).sort((a, b) => (!!a.grund - !!b.grund) || sort(a, b));
