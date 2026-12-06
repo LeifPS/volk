@@ -289,8 +289,12 @@ function einheitAktionen(e) {
   if (d.faehigkeiten?.includes('gruenden')) k.push(aktKnopf('gruenden', B.gruenden, async () => { const r = await ausfuehren({ art: 'stadt_gruenden', einheit: e.id }); if (r) { ton('gruendung'); waehle({ art: 'stadt', id: r.stadt }); fenster_.tutorialEreignis('stadt_gegruendet'); } }, { gold: true, tip: BT.gruenden }));
   if (d.faehigkeiten?.includes('arbeiten') || d.faehigkeiten?.includes('see_arbeiten')) {
     k.push(aktKnopf('arbeiten', B.arbeiten, () => verbesserungWaehlen(e), { tip: BT.arbeiten }));
+    if (d.faehigkeiten?.includes('arbeiten')) {
+      if (e.strassenbau) k.push(el('div.aktion-status', { tip: 'Der Arbeiter baut Feld für Feld eine Straße bis zur Stadt.' }, symbol('ui', 'karte'), el('span', { text: 'Straße nach ' + (stadt(e.strassenbau.ziel)?.name || '?') })));
+      else k.push(aktKnopf('karte', 'Straße bauen', () => strasseZuStadt(e), { tip: 'Baut eine durchgehende Straße bis zu einer deiner Städte – Feld für Feld, ganz von selbst.' }));
+    }
     k.push(aktKnopf('auto_arbeit' in {} ? 'arbeiten' : 'arbeiten', B.auto_arbeit, () => ausfuehren({ art: 'modus', einheit: e.id, modus: 'auto_arbeit' }, 'Der Arbeiter arbeitet jetzt selbstständig.'), { tip: BT.auto_arbeit }));
-    if (e.arbeit) k.push(aktKnopf('kreuz', 'Bau abbrechen', () => ausfuehren({ art: 'arbeit_abbrechen', einheit: e.id })));
+    if (e.arbeit || e.strassenbau) k.push(aktKnopf('kreuz', 'Bau abbrechen', () => ausfuehren({ art: 'arbeit_abbrechen', einheit: e.id })));
   }
   if (d.faehigkeiten?.includes('handel')) k.push(aktKnopf('handel', B.handel, () => zielmodus('handel', e), { tip: BT.handel }));
   if (d.klasse === 'atom' || d.klasse === 'rakete') {
@@ -319,6 +323,20 @@ function einheitAktionen(e) {
   if (e.aufruesten && d.upgrade && hat('option', 'aufruesten') && hat('einheit', d.upgrade)) k.push(aktKnopf('aufruesten', B.aufruesten, () => ausfuehren({ art: 'aufruesten', einheit: e.id }), { tip: `${BT.aufruesten} Zu ${EINHEIT[d.upgrade]?.name}: ` + Object.entries(e.aufruesten).map(([g, n]) => n + ' ' + (LAGER_NAMEN[g] || g)).join(', ') + (e.aufruesten_dauer ? ', Dauer ' + dauerText(e.aufruesten_dauer) : '') }));
   k.push(aktKnopf('aufloesen', B.aufloesen, async () => { if (await frageJaNein('Einheit auflösen?', `${d.name} wird aufgelöst. Du bekommst einen kleinen Teil des Goldes zurück.`, 'Auflösen')) ausfuehren({ art: 'aufloesen', einheit: e.id }); }, { tip: BT.aufloesen }));
   aktionenEl.replaceChildren(...k);
+}
+
+/** Zielstadt für eine durchgehende Straße wählen. */
+function strasseZuStadt(e) {
+  const von = aktuellesFeld(e);
+  const l = eigeneStaedte().filter((s) => s.feld !== von).sort((a, b) => abstand(von, a.feld) - abstand(von, b.feld));
+  const f = fenster('Straße bauen – zu welcher Stadt?', (i) => {
+    i.append(el('p.klein', { text: 'Der Arbeiter baut die beste Wegart, die du kennst, Feld für Feld bis zur Stadt. Felder mit gleich gutem Weg überspringt er. Gebaut wird durch eigenes und herrenloses Gebiet.' }));
+    if (!l.length) i.append(el('p', { text: 'Du brauchst eine zweite Stadt.' }));
+    i.append(el('div.karte-liste', l.map((s) => el('div.eintrag', {
+      onmouseenter: async () => { try { const w = await frage({ art: 'weg', einheit: e.id, ziel: s.feld }); overlay.pfad = w.pfad ? { felder: w.pfad, ok: true } : null; neuZeichnen(); } catch { /* nur Vorschau */ } },
+      onclick: async () => { f.schliessen(); overlay.pfad = null; neuZeichnen(); const r = await ausfuehren({ art: 'strasse_bauen', einheit: e.id, stadt: s.id }); if (r) toast(r.fertig ? `Die Straße nach ${s.name} ist schon fertig.` : `Straße nach ${s.name}: ${r.felder} Felder.`, 'erfolg', { symbol: 'karte' }); },
+    }, symbol('stadt', 'stadt', { farbe: du().farbe, zeitalter: s.zeitalter || 0, px: 40 }), el('div', el('b', { text: s.name }), el('div.klein', { text: `${abstand(von, s.feld)} Felder entfernt` }))))));
+  }, { breite: 'schmal', beiSchliessen: () => { overlay.pfad = null; neuZeichnen(); } });
 }
 
 async function verbesserungWaehlen(e) {

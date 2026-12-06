@@ -315,7 +315,8 @@ export const bau = {
     const vb = VERBESSERUNG[id];
     if (!vb) return 'Unbekannte Verbesserung.';
     if (!this.freigeschaltet(v, 'verbesserung', id)) return `Dafür fehlt die Forschung "${this.forschungsName(FREIGESCHALTET_DURCH['verbesserung:' + id])}".`;
-    if (this.besitzer(i) !== v.id) return 'Arbeiter dürfen nur innerhalb der eigenen Grenzen bauen.';
+    const bes = this.besitzer(i);
+    if (bes !== v.id && !((vb.schicht === 'weg') && bes == null)) return 'Arbeiter dürfen nur innerhalb der eigenen Grenzen bauen (Wege auch auf herrenlosem Land).';
     if (this.stadtAuf(i)) return 'Auf einer Stadt kann man nicht bauen.';
     if (this.naturwunderAuf(i)) return 'Ein Naturwunder bleibt, wie es ist.';
     if (this.z.felder[i]?.wu || this.z.felder[i]?.wb) return 'Hier steht ein Weltwunder.';
@@ -360,6 +361,7 @@ export const bau = {
     pruefe(!e.pfad?.length, 'Die Einheit ist noch unterwegs.');
     const h = this.verbesserungHindernis(v, e.feld, b.verbesserung, e);
     pruefe(!h, h);
+    e.strassenbau = null;
     this.arbeitStarten(e, b.verbesserung);
     if (b.auto) e.modus = 'auto_arbeit';
     else if (e.modus === 'auto_arbeit') e.modus = 'wach';
@@ -373,7 +375,7 @@ export const bau = {
 
   befehl_arbeit_abbrechen(v, b) {
     const e = this.eigeneEinheit(v, b.einheit);
-    e.arbeit = null; if (e.modus === 'auto_arbeit') e.modus = 'wach';
+    e.arbeit = null; e.strassenbau = null; if (e.modus === 'auto_arbeit') e.modus = 'wach';
     this.markiere('e' + e.id);
   },
 
@@ -384,9 +386,9 @@ export const bau = {
     const v = this.z.voelker[e.volk];
     if (e.feld !== a.feld) return;
     const h = this.verbesserungHindernis(v, a.feld, a.id, e);
-    if (h) { this.meldung(v.id, `Bau abgebrochen: ${h}`, { feld: a.feld }); this.autoArbeitWeiter(e); return; }
+    if (h) { if (!e.strassenbau) this.meldung(v.id, `Bau abgebrochen: ${h}`, { feld: a.feld }); this.autoArbeitWeiter(e); return; }
     this.verbesserungSetzen(a.feld, a.id);
-    this.meldung(v.id, `${VERBESSERUNG[a.id].name} fertiggestellt.`, { art: 'bau', feld: a.feld });
+    if (!e.strassenbau) this.meldung(v.id, `${VERBESSERUNG[a.id].name} fertiggestellt.`, { art: 'bau', feld: a.feld });
     this.autoArbeitWeiter(e);
   },
 
@@ -492,7 +494,50 @@ export const bau = {
     return w ? w.felder.filter((i) => i !== b) : null;
   },
 
+  // ---------- Straße zu einer anderen Stadt ----------
+  /** Bester freigeschalteter Wegtyp des Volkes (Pfad, Straße, … Magnetbahn). */
+  besterWeg(v) {
+    for (const wid of ['magnetbahn', 'autobahn', 'eisenbahn', 'pflasterstrasse', 'strasse', 'pfad']) if (this.freigeschaltet(v, 'verbesserung', wid)) return wid;
+    return null;
+  },
+  /** Der Arbeiter baut eine durchgehende Straße von seinem Feld bis zur Zielstadt, Feld für Feld, ganz von selbst. */
+  befehl_strasse_bauen(v, b) {
+    const e = this.eigeneEinheit(v, b.einheit);
+    const d = this.einheitDaten(e);
+    pruefe(d.faehigkeiten?.includes('arbeiten'), 'Nur Arbeiter und Ingenieure bauen Straßen.');
+    this.pruefeNichtEingeschifft(e, 'Straßen bauen');
+    const ziel = this.z.staedte[b.stadt];
+    pruefe(ziel && ziel.volk === v.id, 'Straßen baust du zu deinen eigenen Städten.');
+    pruefe(ziel.feld !== e.feld, 'Der Arbeiter steht schon in dieser Stadt.');
+    const wid = this.besterWeg(v);
+    pruefe(wid, 'Für Wege fehlt noch die Forschung.');
+    const weg = this.landWeg(e.feld, ziel.feld, v.id);
+    pruefe(weg && weg.length, 'Zu dieser Stadt gibt es keinen Landweg durch eigenes oder herrenloses Gebiet.');
+    e.arbeit = null; e.pfad = []; e.nach_arbeit = null;
+    if (e.modus === 'auto_arbeit') e.modus = 'wach';
+    e.strassenbau = { ziel: ziel.id, id: wid, felder: weg };
+    this.markiere('e' + e.id);
+    if (!this.strassenbauWeiter(e)) return { fertig: true };
+    return { felder: weg.length };
+  },
+  /** Nächstes Stück der Straße: zum nächsten Feld ohne (gleich guten) Weg gehen und dort bauen. false, wenn fertig. */
+  strassenbauWeiter(e) {
+    const sb = e.strassenbau; if (!sb) return false;
+    const v = this.z.voelker[e.volk];
+    const ziel = this.z.staedte[sb.ziel];
+    const naechstes = ziel && ziel.volk === e.volk ? sb.felder.find((i) => !this.stadtAuf(i) && !this.verbesserungHindernis(v, i, sb.id, e)) : null;
+    if (naechstes == null) {
+      e.strassenbau = null; this.markiere('e' + e.id);
+      this.meldung(e.volk, ziel ? `Die Straße nach ${ziel.name} ist fertig.` : 'Der Straßenbau wurde beendet.', { art: 'bau', feld: e.feld });
+      return false;
+    }
+    if (naechstes === e.feld) { this.arbeitStarten(e, sb.id); return true; }
+    try { this.bewegeNach(e, naechstes, { still: true }); e.nach_arbeit = sb.id; this.markiere('e' + e.id); return true; }
+    catch { e.strassenbau = null; this.markiere('e' + e.id); this.meldung(e.volk, 'Straßenbau unterbrochen: Der Arbeiter kommt nicht weiter.', { art: 'warnung', feld: e.feld }); return false; }
+  },
+
   autoArbeitWeiter(e) {
+    if (e.strassenbau) { this.strassenbauWeiter(e); return; }
     if (e.modus !== 'auto_arbeit') return;
     const ziel = this.autoArbeitZiel(e);
     if (!ziel) { e.modus = 'wach'; this.meldung(e.volk, 'Ein Arbeiter hat nichts mehr zu tun.', { feld: e.feld }); return; }

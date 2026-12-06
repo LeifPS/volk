@@ -264,7 +264,7 @@ export const einheiten = {
     const e = this.eigeneEinheit(v, b.einheit);
     const anBord = e.in;
     if (e.in) this.ausladen(e);
-    e.angriff = null; e.nach_arbeit = null;
+    e.angriff = null; e.nach_arbeit = null; e.strassenbau = null;
     if (e.modus === 'erkunden' || e.modus === 'auto_arbeit') e.modus = 'wach';
     if (e.route && !b.route) this.routeBeenden(e, 'Die Handelsroute wurde beendet, weil die Karawane einen neuen Befehl bekam.');
     try { this.bewegeNach(e, b.ziel | 0); }
@@ -274,7 +274,7 @@ export const einheiten = {
 
   befehl_anhalten(v, b) {
     const e = this.eigeneEinheit(v, b.einheit);
-    e.pfad = []; e.angriff = null; e.nach_arbeit = null;
+    e.pfad = []; e.angriff = null; e.nach_arbeit = null; e.strassenbau = null;
     if (e.modus === 'erkunden') e.modus = 'wach';
     this.stapelAufloesen(e);
     this.markiere('e' + e.id);

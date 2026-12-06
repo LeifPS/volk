@@ -125,7 +125,7 @@ export const ansicht = {
     if (e.religion) { x.religion = e.religion; x.ladungen = e.ladungen || 0; }
     if (e.flug_bis && e.flug_bis > this.t) x.flug_bis = e.flug_bis; // Start oder Landung läuft noch
     if (eigen) {
-      x.ep = e.ep || 0; x.ep_max = this.epBenoetigt(e); x.stufe = this.einheitStufe(e); x.baum = this.befoerderungsBaum(e); x.abkling_bis = e.abkling_bis || 0; x.arbeit = e.arbeit || null; x.route = e.route || null; x.angriff = e.angriff ?? null;
+      x.ep = e.ep || 0; x.ep_max = this.epBenoetigt(e); x.stufe = this.einheitStufe(e); x.baum = this.befoerderungsBaum(e); x.abkling_bis = e.abkling_bis || 0; x.arbeit = e.arbeit || null; x.strassenbau = e.strassenbau ? { ziel: e.strassenbau.ziel, id: e.strassenbau.id } : null; x.route = e.route || null; x.angriff = e.angriff ?? null;
       x.unterversorgt = !!e.unterversorgt; x.einsatz = e.einsatz || null; x.befoerderbar = this.befoerderungMoeglich(e); x.sicht = this.sichtweite(e);
       x.umruestung = e.umruestung || null;
       if (e.spion) { x.spion = e.spion; x.missionen = this.spionMissionen(e); }
@@ -223,6 +223,7 @@ export const ansicht = {
       pruefe(e && e.volk === vid, 'Das ist nicht deine Einheit.');
       const l = [];
       for (const vb of Object.values(VERBESSERUNG)) {
+        if (vb.schicht === 'weg') continue; // Wege baut man als ganze Straße zu einer Stadt
         const grund = this.verbesserungHindernis(v, e.feld, vb.id, e);
         if (grund && (grund.startsWith('Nicht auf') || grund.startsWith('Das geht nur') || grund.startsWith('Dafür braucht das Feld') || grund.startsWith('Nur Arbeiter') || grund.startsWith('Wasser-Verbesserungen') || grund.includes('schon') || grund.startsWith('Dafür fehlt'))) continue;
         l.push({ id: vb.id, grund, dauer: this.verbesserungDauer(v, vb.id, e) });
