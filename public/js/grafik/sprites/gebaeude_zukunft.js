@@ -783,3 +783,107 @@ g('weltarchiv', (p) => {
   // Umlaufbahn angedeutet
   for (let k = 0; k < 36; k++) { const a = Math.PI * 2 * k / 36; if (k % 2) p.px(Math.round(15.5 + Math.cos(a) * 12), Math.round(13 + Math.sin(a) * 4), ST.kristallM); }
 });
+
+// ===================== KI-Zeitalter: neue Gebäude =====================
+g('startplatz', (p) => {
+  boden(p, 1, 28, 30, KI.metallD);
+  // Startturm (Gitter) und Rakete
+  p.rect(6, 6, 2, 22, '#c0392b'); for (let y = 8; y < 27; y += 3) p.linie(6, y, 8, y + 2, '#8a2a20');
+  p.rect(8, 10, 3, 1, KI.metallD).rect(8, 16, 3, 1, KI.metallD);
+  p.rect(11, 8, 5, 18, KI.rahmen); p.rect(11, 8, 1, 18, '#ffffff'); p.rect(15, 8, 1, 18, KI.rahmenD);
+  p.poly([[11, 8], [13.5, 3], [16, 8]], KI.rahmen); p.px(13, 4, '#ffffff');
+  p.rect(11, 13, 5, 1, KI.akzent).rect(11, 21, 5, 1, 'S');
+  p.rect(10, 25, 7, 2, KI.metallD); p.px(10, 27, KI.dunkel).px(16, 27, KI.dunkel);
+  // Landebeine
+  p.linie(11, 24, 9, 27, KI.metallD).linie(15, 24, 17, 27, KI.metallD);
+  // Kontrollgebäude mit Glasfront
+  const B = box(p, 19, 29, 10, 9, 2, KI.rahmen, { seite: KI.rahmenD });
+  glasfront(p, 20, B.top + 1, 8, 4, { etage: 5, pfosten: 3, reflex: [1] });
+  tuer(p, 22, 29, 3, 3, KI.dunkel);
+  p.rect(25, B.top - 4, 1, 4, KI.metall); p.ellipse(25, B.top - 5, 2.5, 1.2, KI.rahmen); p.px(25, B.top - 7, '#ff4a4a');
+});
+
+g('weltraumobservatorium', (p) => {
+  boden(p, 1, 28, 30, KI.metallD);
+  // Rundbau mit großer Teleskopkuppel (Spalt offen)
+  box(p, 4, 29, 20, 7, 3, KI.rahmen, { seite: KI.rahmenD });
+  for (let x = 6; x < 22; x += 4) p.rect(x, 25, 2, 2, KI.glasD);
+  glattkuppel(p, 14, 21, 9, 8, ['#ffffff', KI.rahmen, KI.rahmenD, KI.metallD]);
+  p.rect(13, 13, 3, 9, KI.dunkel); p.rect(13, 13, 1, 9, KI.akzentD);
+  // Teleskoprohr ragt schräg heraus
+  p.linie(14, 16, 21, 8, KI.metall).linie(15, 16, 22, 8, KI.metallD).linie(14, 15, 21, 7, KI.metall);
+  p.ellipse(22, 7, 1.6, 1.6, KI.glas); p.px(22, 6, KI.glasH);
+  // Sterne und Funkschüssel
+  funkeln(p, 4, 6, KI.akzentH); funkeln(p, 27, 4, '#ffffff'); p.px(9, 3, KI.akzentH);
+  p.rect(27, 22, 1, 6, KI.metallD); p.ellipse(27, 20, 3, 2, KI.rahmen); p.ellipse(27.5, 20, 2, 1.2, KI.rahmenD); p.px(28, 18, KI.akzent);
+});
+
+g('digitalbank', (p) => {
+  boden(p, 1, 28, 30, KI.metallD);
+  // Schlanker Glasturm mit leuchtender Münz-/Datenfassade
+  const B = box(p, 8, 29, 12, 24, 4, KI.glas, { seite: KI.glasD });
+  glasfront(p, 8, B.top, 12, 24, { reflex: [3, 8] });
+  seite(p, B, KI.glasD, D(KI.glasD, 0.25));
+  p.rect(8, B.top, 12, 1, KI.rahmen); p.rect(8, B.top, 1, 24, KI.rahmen);
+  // Goldene Münze mit Schaltkreis auf der Fassade
+  p.kreis(14, 14, 3.5, PAL.goldD); p.kreis(14, 14, 2.6, PAL.gold); p.px(13, 13, '#fff3a0');
+  p.rect(14, 12, 1, 5, PAL.goldD).rect(13, 13, 3, 1, PAL.goldD).rect(13, 15, 3, 1, PAL.goldD);
+  for (const [x, y] of [[9, 10], [19, 18], [10, 20]]) p.px(x, y, KI.akzentH);
+  p.linie(10, 20, 11, 17, KI.akzentH).linie(19, 18, 17, 15, KI.akzentH);
+  // Eingangshalle mit Spielerband
+  box(p, 2, 29, 6, 6, 2, KI.rahmen, { seite: KI.rahmenD }); p.rect(3, 26, 4, 3, KI.glasD); p.rect(2, 24, 6, 1, 'S');
+  box(p, 23, 29, 6, 5, 2, KI.rahmen, { seite: KI.rahmenD }); p.rect(24, 26, 4, 2, KI.glasD);
+  p.rect(13, 29 - 3, 3, 3, KI.dunkel);
+  // Antenne mit Datensignal
+  p.rect(16, B.top - 6, 1, 6, KI.metall); p.px(16, B.top - 7, KI.akzent);
+});
+
+g('holo_arena', (p) => {
+  // Ovale Arena, darüber ein leuchtendes Hologramm (Tänzer/Figur aus Licht) und Lichtstrahlen
+  p.ellipse(15.5, 25, 15, 5, KI.metallD);
+  p.ellipse(15.5, 24, 14, 4.5, KI.rahmenD);
+  p.ellipse(15.5, 22.5, 14, 4, KI.rahmen);
+  for (let x = 3; x < 29; x += 3) p.px(x, 24 + (x % 2), 'S');
+  p.ellipse(15.5, 22, 9, 2.4, KI.dunkel);
+  p.ellipse(15.5, 22, 7, 1.6, KI.led); p.ellipse(15.5, 22, 4, 0.8, KI.ledH);
+  // Lichtstrahlen von den Rändern
+  for (const [x0, x1] of [[3, 11], [28, 20]]) p.linie(x0, 20, x1, 6, mische(KI.akzentH, '#ffffff', 0.3));
+  // Hologrammfigur (Sternform aus Licht)
+  const cx = 15.5, cy = 12;
+  for (let a = 0; a < 5; a++) { const t = -Math.PI / 2 + a * Math.PI * 2 / 5; p.linie(cx, cy, Math.round(cx + Math.cos(t) * 6), Math.round(cy + Math.sin(t) * 6), KI.ledH); }
+  p.kreis(cx, cy, 2.5, KI.led); p.kreis(cx, cy, 1.4, KI.ledH); p.px(Math.round(cx), cy, '#ffffff');
+  funkeln(p, 6, 8, KI.ledH); funkeln(p, 26, 10, KI.akzentH);
+  // Lichtmasten
+  for (const x of [1, 29]) { p.rect(x, 12, 2, 12, KI.metall); p.rect(x, 12, 2, 1, '#ffffff'); p.px(x, 11, KI.akzentH); }
+});
+
+g('kommandozentrale', (p) => {
+  boden(p, 1, 28, 30, KI.metallD);
+  // Flacher Bunkerbau in Tarngrau, Lagekarte auf dem Bildschirm, Radarkuppel
+  box(p, 3, 29, 22, 9, 4, '#8a949e', { seite: '#646e78' });
+  p.rect(3, 21, 22, 1, '#a8b2bc');
+  p.rect(6, 23, 12, 4, KI.dunkel); p.rahmen(6, 23, 12, 4, KI.metallD);
+  p.rect(7, 24, 10, 2, '#1e4a3a'); for (const [x, y] of [[8, 24], [12, 25], [15, 24]]) p.px(x, y, '#5ae4a0'); p.px(10, 25, '#ff5a5a');
+  tuer(p, 20, 29, 3, 4, KI.dunkel);
+  p.rect(3, 27, 22, 1, 'S');
+  glattkuppel(p, 21, 16, 4, 4, ['#ffffff', KI.rahmen, KI.rahmenD, KI.metallD]); p.px(22, 13, '#ff4a4a');
+  // Antennenmast und Fahne
+  p.rect(8, 9, 1, 11, KI.metall); p.rect(6, 11, 5, 1, KI.metallD); p.px(8, 8, KI.akzent);
+  fahne(p, 13, 20, 8, 5);
+});
+
+g('cyberabwehrzentrum', (p) => {
+  boden(p, 1, 28, 30, KI.metallD);
+  // Dunkler Würfel mit leuchtendem Schild-Symbol und Gitterlinien
+  const B = box(p, 6, 29, 16, 18, 4, KI.dunkel, { seite: '#1c2238', deckel: '#3a4462' });
+  for (let y = B.top + 2; y < 29; y += 3) p.rect(7, y, 14, 1, '#323c5c');
+  for (let x = 8; x < 21; x += 4) p.rect(x, B.top + 1, 1, 17, '#323c5c');
+  // Schild
+  p.poly([[10, 15], [18, 15], [18, 20], [14, 24], [10, 20]], KI.akzentD);
+  p.poly([[11, 16], [17, 16], [17, 20], [14, 23], [11, 20]], KI.akzent);
+  p.rect(13, 17, 2, 4, '#ffffff'); p.rect(12, 18, 4, 1, '#ffffff');
+  // Datenleitungen am Boden und Antennen
+  for (const x of [2, 26]) { p.rect(x, 22, 3, 7, KI.rahmen); p.rect(x, 22, 3, 1, '#ffffff'); p.rect(x + 1, 24, 1, 3, KI.akzent); }
+  p.rect(9, B.top - 5, 1, 5, KI.metall); p.px(9, B.top - 6, KI.akzentH);
+  p.rect(19, B.top - 3, 1, 3, KI.metall); p.px(19, B.top - 4, '#ff4a4a');
+});

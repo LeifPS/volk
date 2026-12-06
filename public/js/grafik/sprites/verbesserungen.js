@@ -1224,3 +1224,29 @@ weg('magnetbahn', (p) => {
   p.linie(10, 14, 8, 2, '#b4bed0');
   p.px(2, 14, '#5b8cff').px(14, 14, '#5b8cff');
 });
+
+// KI-Zeitalter: Bodenstation (Antennenschüsseln) und Entsalzungsanlage
+def('bodenstation', (p) => {
+  fleck(p, 24, 24, 20, 6, '#8a8e7a');
+  const schuessel = (q, cx, cy, r) => {
+    q.rect(cx - 1, cy + 2, 3, Math.round(r) + 3, '#a8b0b8');
+    q.ellipse(cx, cy, r, r * 0.75, '#f0f3f6'); q.ellipse(cx + 1, cy - 0.5, r - 1.6, r * 0.5, '#c8d0d8');
+    q.linie(cx, cy, cx + Math.round(r * 0.6), cy - Math.round(r * 0.8), '#6b7682'); q.px(cx + Math.round(r * 0.6), cy - Math.round(r * 0.8) - 1, '#5b8cff');
+  };
+  obj(p, (q) => schuessel(q, 15, 12, 8));
+  obj(p, (q) => schuessel(q, 35, 16, 5.5));
+  obj(p, (q) => { q.rect(26, 22, 10, 6, '#dfe6ea').rect(26, 22, 10, 1, '#f4f8fa').rect(33, 22, 3, 6, '#aab4bc').rect(28, 24, 3, 2, '#7ec4f0'); q.px(29, 21, '#5b8cff'); });
+  obj(p, (q) => { q.rect(4, 24, 6, 4, '#dfe6ea').rect(4, 24, 6, 1, '#f4f8fa').rect(5, 25, 2, 2, '#7ec4f0'); });
+});
+def('entsalzungsanlage', (p) => {
+  wellen(p, [[1, 26, 7], [38, 28, 7]]);
+  fleck(p, 24, 22, 19, 6, '#c8c0a0');
+  // Becken mit Wasser
+  obj(p, (q) => { q.rect(5, 18, 14, 7, '#dfe6ea'); q.rect(6, 19, 12, 5, '#4ab8e8'); q.rect(6, 19, 12, 1, '#bfefff'); q.px(9, 21, '#bfefff').px(14, 22, '#bfefff'); });
+  // Hallen mit Rohrleitung
+  obj(p, (q) => { q.rect(22, 12, 14, 13, '#eef2f4'); q.rect(22, 12, 14, 1, '#ffffff'); q.rect(33, 12, 3, 13, '#b4bec8'); for (let x = 24; x < 33; x += 3) q.rect(x, 15, 2, 6, '#7ec4f0'); q.rect(26, 21, 4, 4, '#3a4250'); });
+  obj(p, (q) => { q.rect(18, 20, 5, 2, '#a8b0b8'); q.rect(18, 20, 5, 1, '#d0d6dc'); q.rect(36, 18, 8, 2, '#a8b0b8'); q.rect(43, 18, 2, 8, '#a8b0b8'); });
+  // Wassertank und grüne Pflanzen (das Ergebnis)
+  obj(p, (q) => { tank(q, 38, 26, 6, 7, '#dfe6ea'); });
+  obj(p, (q) => { busch(q, 8, 28, '#3d8f3a'); busch(q, 14, 29, '#4fa84a'); busch(q, 20, 28, '#3d8f3a'); });
+});

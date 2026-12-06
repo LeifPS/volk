@@ -63,6 +63,8 @@ export const einheiten = {
       const s = this.z.staedte[o.stadt];
       const erf = s ? this.gebaeudeSumme(s, 'erfahrung') : 0;
       e.ep = Math.min(erf, EP.start_max);
+      // Kommandozentrale: neue Einheiten können sofort eine Beförderung wählen
+      if (s && this.gebaeudeSumme(s, 'start_befoerderung') > 0 && this.befoerderungsBaum(e)) e.ep = Math.max(e.ep, this.epBenoetigt(e) ?? 0);
     }
     if (o.ki) e.ki = o.ki;
     this.z.einheiten[id] = e;

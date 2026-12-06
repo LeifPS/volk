@@ -124,6 +124,7 @@ export const bau = {
     const sr = r.staedte[s.id] || { p: 0 };
     let prozent = r.boni.bauzeit_prozent || 0;
     if (art === 'einheit') prozent += this.gebaeudeSumme(s, 'einheit_bauzeit_prozent') + (r.boni.einheit_bauzeit_prozent || 0);
+    if (art === 'einheit' && ['rakete', 'atom'].includes(d.klasse)) prozent += this.gebaeudeSumme(s, 'rakete_bauzeit_prozent');
     if (art === 'gebaeude') prozent += r.boni.gebaeude_bauzeit_prozent || 0;
     if (art === 'distrikt') prozent += r.boni.distrikt_bauzeit_prozent || 0;
     if (art === 'wunder') prozent += r.boni.wunder_bauzeit_prozent || 0;
@@ -225,6 +226,7 @@ export const bau = {
         if (d.wirkung?.stadt_hp) s.hp = (s.hp ?? this.stadtMaxHp(s)) + d.wirkung.stadt_hp;
         this.meldung(v.id, `${s.name}: ${d.name} ist fertig.`, { art: 'bau', feld: s.feld });
         if (d.wirkung?.sicht) this.erkunde(v.id, s.feld, 2 + d.wirkung.sicht);
+        if (d.wirkung?.naturwunder_aufdecken) for (const nw of this.z.global.naturwunder || []) if (nw.felder?.length) this.erkunde(v.id, nw.felder[0], 2);
       } else if (b.art === 'wunder') {
         if (this.z.wunder[b.id]?.fertig) { this.wunderBaustelleWeg(b); this.erstatte(v, b.bezahlt, 1); continue; }
         if (this.wunderDesZeitalters(v.id, d.zeitalter || 0)) { this.wunderBaustelleWeg(b); this.erstatte(v, b.bezahlt, 1); this.meldung(v.id, `${s.name}: ${d.name} wurde abgebrochen – du hast schon ein Weltwunder dieses Zeitalters. Das Material wurde erstattet.`, { art: 'warnung', feld: s.feld }); continue; }

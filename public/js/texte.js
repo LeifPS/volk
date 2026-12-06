@@ -296,6 +296,7 @@ T.lexikon = {
     heilung: (v) => `Einheiten in der Stadt heilen ${v} LP/h schneller`, lager: (v) => `+${v} Platz je Gut im Reichslager`,
     bauplaetze: (v) => `+${v} gleichzeitiger Bauauftrag`, erfahrung: (v) => `Neue Einheiten starten mit +${v} Erfahrung`,
     luft_plaetze: (v) => `Platz für ${v} Flugzeuge`, handelsrouten: (v) => `+${v} mögliche Handelsroute`,
+    rakete_bauzeit_prozent: (v) => `Raketen ${Math.abs(v)} % schneller gebaut`, naturwunder_aufdecken: () => 'Deckt beim Bau die Umgebung aller Naturwunder auf', start_befoerderung: () => 'Neue Einheiten können sofort eine Beförderung wählen', spionabwehr: (v) => `Fremde Spione −${v} % Erfolg`,
     grenzwachstum_prozent: (v) => `Grenzen wachsen ${v} % schneller`, einheit_bauzeit_prozent: (v) => `Einheiten werden ${Math.abs(v)} % ${v < 0 ? 'schneller' : 'langsamer'} gebaut`,
     sicht: (v) => `Die Stadt sieht ${v} Felder weiter`, unterhalt_frei: (v) => `Erlässt ${v} Gold/h Unterhalt`,
   },
@@ -646,6 +647,7 @@ T.baum = {
     wachstum_behalt: (v) => `${v} % Nahrung bleiben beim Wachsen`, verteidigung: (v) => `+${v} Stadtverteidigung`, stadt_hp: (v) => `+${v} Lebenspunkte der Stadt`, stadt_reichweite: (v) => `+${v} Reichweite des Stadtangriffs`,
     heilung: (v) => `Einheiten heilen +${v} LP/h`, lager: (v) => `+${v} Lagerplatz je Gut`, bauplaetze: (v) => `+${v} gleichzeitiger Bauauftrag`, erfahrung: (v) => `neue Einheiten +${v} Erfahrung`,
     luft_plaetze: (v) => `Platz für ${v} Flugzeuge`, handelsrouten: (v) => `+${v} Handelsroute`, grenzwachstum_prozent: (v) => `Grenzen wachsen ${v} % schneller`,
+    rakete_bauzeit_prozent: (v) => `Raketen ${Math.abs(v)} % schneller gebaut`, naturwunder_aufdecken: () => 'Deckt beim Bau die Umgebung aller Naturwunder auf', start_befoerderung: () => 'Neue Einheiten können sofort eine Beförderung wählen', spionabwehr: (v) => `Fremde Spione −${v} % Erfolg`,
     einheit_bauzeit_prozent: (v) => `Einheiten ${Math.abs(v)} % ${v < 0 ? 'schneller' : 'langsamer'} ausgebildet`, sicht: (v) => `+${v} Sichtweite`, unterhalt_frei: (v) => `${v} Gold Unterhalt erlassen`,
   },
   bonus: {
@@ -768,6 +770,7 @@ T.stadt = {
     wachstum_behalt: (x) => `${x} % der Nahrung bleibt beim Wachsen`, verteidigung: (x) => `+${x} Stadtstärke`, stadt_hp: (x) => `+${x} Stadt-Lebenspunkte`, stadt_reichweite: (x) => `+${x} Reichweite der Stadt`,
     heilung: (x) => `Einheiten heilen +${x} LP/h`, lager: (x) => `+${x} Lagerplatz (Baustoffe ×10)`, bauplaetze: (x) => `+${x} Bauplatz`, erfahrung: (x) => `Neue Einheiten +${x} Erfahrung`,
     luft_plaetze: (x) => `Platz für ${x} Flugzeuge`, handelsrouten: (x) => `+${x} Handelsroute`, grenzwachstum_prozent: (x) => `Grenzen wachsen ${x} % schneller`,
+    rakete_bauzeit_prozent: (x) => `Raketen ${Math.abs(x)} % schneller gebaut`, naturwunder_aufdecken: () => 'Deckt beim Bau die Umgebung aller Naturwunder auf', start_befoerderung: () => 'Neue Einheiten können sofort eine Beförderung wählen', spionabwehr: (x) => `Fremde Spione −${x} % Erfolg`,
     einheit_bauzeit_prozent: (x, roh) => roh < 0 ? `Einheiten ${String(x).replace('-', '')} % schneller` : `Einheiten ${x} % langsamer`, sicht: (x) => `+${x} Sicht der Stadt`, unterhalt_frei: (x) => `${x} Gold/h Unterhalt erlassen`,
   },
   proEinwohner: (x, was) => `+${x} ${was} je Einwohner`, imReich: '(ganzes Reich)',

@@ -142,6 +142,9 @@ export const spionage = {
       if (st.id === s.id) ab += SP.abwehr.gegenspion + r;
       else if (abstand(st.feld, s.feld) <= SP.abwehr.gegenspionNahRadius) nah = Math.max(nah, SP.abwehr.gegenspionNah + r / 2);
     }
+    // Cyberabwehrzentrum: stark in der Stadt selbst, schwächer in eigenen Städten im Umkreis
+    ab += this.gebaeudeSumme(s, 'spionabwehr');
+    for (const st of this.staedteVon(s.volk)) if (st.id !== s.id && st.gebaeude?.cyberabwehrzentrum && abstand(st.feld, s.feld) <= SP.abwehr.gegenspionNahRadius) { nah = Math.max(nah, 10); break; }
     return ab + nah;
   },
   /** Erfolgschance in Prozent (10 bis 95). */

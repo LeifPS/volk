@@ -156,13 +156,13 @@ export const DISTRIKTE = [
 
 /** Gebäude, die in einen Distrikt gehören (alles andere bleibt im Stadtzentrum). */
 export const GEBAEUDE_DISTRIKT = {
-  campus: ['bibliothek', 'campus', 'universitaet', 'sternwarte', 'akademie', 'schule', 'forschungslabor', 'rechenzentrum', 'raumfahrtzentrum', 'ki_labor', 'quantenrechner', 'sternenobservatorium'],
+  campus: ['bibliothek', 'campus', 'universitaet', 'sternwarte', 'akademie', 'schule', 'forschungslabor', 'rechenzentrum', 'raumfahrtzentrum', 'startplatz', 'weltraumobservatorium', 'ki_labor', 'quantenrechner', 'sternenobservatorium'],
   heiligtum: ['schrein', 'tempel', 'kathedrale'],
-  handelsplatz: ['markt', 'muenzpraegeanstalt', 'karawanserei', 'bank', 'handelskompanie', 'boerse', 'einkaufszentrum'],
+  handelsplatz: ['markt', 'muenzpraegeanstalt', 'karawanserei', 'bank', 'handelskompanie', 'boerse', 'einkaufszentrum', 'digitalbank'],
   industriezone: ['werkstatt', 'manufaktur', 'fabrik', 'robotfabrik', 'autonome_fabrik', 'molekularfabrik', 'materiewandler', 'kraftwerk', 'kernkraftwerk', 'fusionsreaktor', 'stahlwerk', 'raffinerie', 'solarkraftwerk', 'orbitalkraftwerk', 'intelligentes_stromnetz', 'antimateriefabrik'],
-  theaterplatz: ['theater', 'opernhaus', 'museum', 'rundfunkhaus', 'medienzentrum', 'virtuelles_forum', 'weltarchiv', 'kolosseum', 'stadion', 'zoo'],
+  theaterplatz: ['theater', 'opernhaus', 'museum', 'rundfunkhaus', 'medienzentrum', 'virtuelles_forum', 'weltarchiv', 'kolosseum', 'stadion', 'holo_arena', 'zoo'],
   hafen: ['werft', 'leuchtturm', 'hafen', 'trockendock', 'grosshafen', 'containerhafen', 'drohnenhafen'],
-  militaerlager: ['kaserne', 'stall', 'waffenkammer', 'gestuet', 'pulvermuehle', 'militaerakademie', 'plasmaschmiede', 'orbitalwerft', 'sternenwerft'],
+  militaerlager: ['kaserne', 'stall', 'waffenkammer', 'gestuet', 'pulvermuehle', 'militaerakademie', 'kommandozentrale', 'plasmaschmiede', 'orbitalwerft', 'sternenwerft'],
   stadtviertel: ['badehaus', 'schlossgarten', 'co2_waescher'],
 };
 /** Gebäude-ID -> Distrikt-ID. */

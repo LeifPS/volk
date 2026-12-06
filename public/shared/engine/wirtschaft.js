@@ -14,6 +14,8 @@ import {
 } from '../regeln.js';
 import { SpielFehler, pruefe } from './spiel.js';
 
+const ENTSALZ_GELAENDE = new Set(['wueste', 'salzebene', 'savanne']);
+
 const BONUS_SCHLUESSEL = ['wissenschaft_prozent', 'gold_prozent', 'produktion_prozent', 'kultur_prozent', 'nahrung_prozent', 'zufriedenheit',
   'tempo_land', 'tempo_see', 'heilung_prozent', 'stadt_staerke', 'stadt_hp', 'lager', 'unterhalt_rabatt', 'sicht', 'handel_gold_prozent',
   'grenzwachstum_prozent', 'bauzeit_prozent', 'arbeiter_tempo', 'erfahrung_prozent', 'bauplaetze', 'handelsrouten',
@@ -111,6 +113,8 @@ export const wirtschaft = {
         if (mitMaterial && vb.material) for (const [m, x] of Object.entries(vb.material)) e.material[m] = (e.material[m] || 0) + x;
       }
     }
+    // Entsalzungsanlage: trockene Nachbarfelder werden fruchtbar
+    if (ENTSALZ_GELAENDE.has(g.id) && nachbarn(i).some((n) => { const x = this.z.felder[n]; return x && x.v === 'entsalzungsanlage' && !(x.pl && x.pl > this.t); })) e.n += 2;
     if (f && f.w) { const w = VERBESSERUNG[f.w]; if (w) for (const x of ['n', 'p', 'g', 'w', 'k']) e[x] += w.ertrag?.[x] || 0; }
     if (v) {
       // Spezialeffekte der Weltwunder auf Felder
