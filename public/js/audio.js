@@ -227,7 +227,7 @@ const ZEITALTER = [
     },
     form: ['C', 'A', 'B', 'A', 'P', 'C', 'B'],
   },
-  { // 8 Plasmazeitalter: hell und treibend, Dur, laufender Bass
+  { // 8 Fusionszeitalter: hell und treibend, Dur, laufender Bass
     seed: 909, grund: 55, skala: 'ionisch', bpm: 112, takt: 4, rh: R4_SYNK, kad: R4_KAD, echo: 0.2, bassArt: 'lauf', bassInstr: 'bass',
     perc: [['kick', 0, 0.38], ['kick', 8, 0.3], ['snare', 4, 0.06], ['snare', 12, 0.07], ['hat', 2, 0.03], ['hat', 6, 0.03], ['hat', 10, 0.03], ['hat', 14, 0.035]],
     abschnitte: {

@@ -7,7 +7,7 @@
 // zeitalter und kosten ergeben sich aus der Spalte (siehe CIVIC_SPALTEN_ZEITALTER und CIVIC_KOSTEN_JE_SPALTE).
 
 /** Erste Spalte jedes Zeitalters (Antike 0-3, Klassik 4-7, Mittelalter 8-11, Renaissance 12-15, Industrie 16-19, Moderne 20-23,
- *  Atomzeit 24-27, KI-Zeitalter 28-30, Plasmazeitalter 31-33, Weltraumzeitalter 34-36, Interstellares Zeitalter 37-39). */
+ *  Atomzeit 24-27, KI-Zeitalter 28-30, Fusionszeitalter 31-33, Weltraumzeitalter 34-36, Interstellares Zeitalter 37-39). */
 export const CIVIC_SPALTEN_ZEITALTER = [0, 4, 8, 12, 16, 20, 24, 28, 31, 34, 37];
 
 /** Kosten in Kulturpunkten je Spalte (Länge 40). */
@@ -23,7 +23,7 @@ export const CIVIC_KOSTEN_JE_SPALTE = [
   1650, 1850, 2060, 2280, // Moderne
   2900, 3050, 3200, 3400, // Atomzeit
   3650, 3950, 4300, // KI-Zeitalter
-  4700, 5100, 5550, // Plasmazeitalter
+  4700, 5100, 5550, // Fusionszeitalter
   6000, 6500, 7000, // Weltraumzeitalter
   8400, 9000, 9800, // Interstellares Zeitalter
 ];

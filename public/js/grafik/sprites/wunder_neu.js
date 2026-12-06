@@ -277,7 +277,7 @@ w('solarfeld', (p) => {
   p.kreis(52, 6, 4, '#ffd23a');
 });
 
-// ---------- Plasmazeitalter (erdacht) ----------
+// ---------- Fusionszeitalter (erdacht) ----------
 w('kontinentalbahn', (p) => {
   boden(p);
   p.ellipse(10, 46, 12, 8, C.grasD); p.ellipse(54, 44, 12, 10, C.grasD);

@@ -20,7 +20,7 @@ const KI = {
   metall: '#c4ccd6', metallD: '#8a96a4', dunkel: '#28304a', solar: '#22346a', solarH: '#4a6ac8',
   gruen: '#4fb84a', gruenH: '#7ad86a', gruenD: '#2f7f34', led: '#e05ae0', ledH: '#ff9af0',
 };
-/** Plasmazeitalter: weiße Kuppeln, orange Lichtbänder, Plasmaglühen. */
+/** Fusionszeitalter: weiße Kuppeln, orange Lichtbänder, Plasmaglühen. */
 const FU = {
   akzent: '#f2a33a', akzentH: '#ffd27a', akzentD: '#c07418', kern: '#fff4c8',
   weiss: '#f4f2ee', weissD: '#ccd0d8', weissDD: '#9aa0ac', dunkel: '#3c404c', glas: '#9ad0e8', glasD: '#5a8ab0',
@@ -364,7 +364,7 @@ g('drohnenhafen', (p) => {
   p.rect(29, 21, 2, 5, KI.rahmen); p.px(29, 21, KI.akzentH);
 });
 
-// ===================== Plasmazeitalter =====================
+// ===================== Fusionszeitalter =====================
 g('fusionsreaktor', (p) => {
   boden(p, 1, 28, 30, FU.weissDD);
   // Nebengebäude mit Lichtband

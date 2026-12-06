@@ -11,7 +11,7 @@ const MIN = 60;
 const STD = 3600;
 
 /** Erste Spalte jedes Zeitalters (Antike 0-5, Klassik 6-10, Mittelalter 11-16, Renaissance 17-22, Industrie 23-29, Moderne 30-36, Atomzeit 37-43,
- *  KI-Zeitalter 44-49, Plasmazeitalter 50-55, Weltraumzeitalter 56-61, Interstellares Zeitalter 62-67, Zukunft 68). */
+ *  KI-Zeitalter 44-49, Fusionszeitalter 50-55, Weltraumzeitalter 56-61, Interstellares Zeitalter 62-67, Zukunft 68). */
 export const SPALTEN_ZEITALTER = [0, 6, 11, 17, 23, 30, 37, 44, 50, 56, 62];
 
 /** Basisdauer in Sekunden je Spalte. */
@@ -24,7 +24,7 @@ export const DAUER_JE_SPALTE = [
   30 * STD, 33 * STD, 37 * STD, 41 * STD, 45 * STD, 49 * STD, 53 * STD, // Moderne: 1 bis 3 Tage (per Balance-Simulation eingestellt)
   55 * STD, 57 * STD, 59 * STD, 61 * STD, 63 * STD, 65 * STD, 67 * STD, // Atomzeit: 2 bis 4 Tage (per Balance-Simulation eingestellt)
   70 * STD, 72 * STD, 74 * STD, 76 * STD, 78 * STD, 80 * STD, // KI-Zeitalter
-  82 * STD, 84 * STD, 86 * STD, 88 * STD, 90 * STD, 92 * STD, // Plasmazeitalter
+  82 * STD, 84 * STD, 86 * STD, 88 * STD, 90 * STD, 92 * STD, // Fusionszeitalter
   94 * STD, 96 * STD, 98 * STD, 100 * STD, 102 * STD, 104 * STD, // Weltraumzeitalter
   106 * STD, 108 * STD, 110 * STD, 112 * STD, 114 * STD, 116 * STD, // Interstellares Zeitalter
   120 * STD, // Zukunftstechnologien

@@ -472,3 +472,130 @@ definiere('wunder', 'empire_state_building', {
     teil(p, (q) => fahne(q, 39, 32, 6, 4, '#5a5e60'));
   },
 });
+
+// ---------- Atomzeit ----------
+const BETONB = ['#a8acae', '#b8bcbe', '#86898c'];
+definiere('wunder', 'internationale_raumstation', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, BETONB);
+    // Raumstation am Himmel: Gitterträger mit Solarflügeln
+    teil(p, (q) => {
+      q.rect(14, 7, 36, 2, STAHL[1]); q.rect(14, 7, 36, 1, STAHL[0]);
+      for (const x of [14, 22, 38, 46]) { q.rect(x, 2, 4, 12, '#2a4a8a'); for (let y = 3; y < 13; y += 2) q.rect(x, y, 4, 1, '#4a7ac0'); }
+      q.rect(28, 5, 8, 6, '#e8eef2'); q.rect(28, 5, 8, 1, '#ffffff'); q.rect(30, 11, 4, 2, '#d8dce4');
+    });
+    // Startrampe mit Rakete
+    teil(p, (q) => {
+      q.rect(12, 22, 2, 25, '#c0392b'); for (let y = 24; y < 46; y += 3) q.linie(12, y, 14, y + 2, '#8a2a20');
+      q.rect(16, 24, 5, 20, '#f4f1ea'); q.rect(16, 24, 1, 20, '#ffffff'); q.rect(20, 24, 1, 20, '#c8ccd0');
+      q.poly([[16, 24], [18.5, 18], [21, 24]], '#f4f1ea'); q.rect(16, 30, 5, 1, '#2a3a4a'); q.rect(15, 41, 7, 3, '#5a6a73');
+      q.rect(13, 46, 11, 2, BETONB[2]);
+    });
+    // Kontrollzentrum und Antenne
+    teil(p, (q) => { quader(q, 30, 50, 14, 7, 4, '#e8eef2', '#b8c0c8'); fenster(q, 30, 50, 14, 7, 4, GLAS[1], GLAS[2], { dx: 2, oben: 1 }); flachdach(q, 30, 50, 14, 7, 4, '#c8ccd0', '#e8eef2'); });
+    teil(p, (q) => { q.rect(48, 40, 2, 7, STAHL[1]); q.ellipse(49, 37, 5, 3, '#f4f4f4'); q.ellipse(49, 38, 4, 1.5, '#c8ccd0'); q.px(49, 33, '#ff4a4a'); });
+    teil(p, (q) => fahne(q, 26, 52, 8, 4, '#5a5e60'));
+  },
+});
+
+definiere('wunder', 'opernhaus_sydney', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, PFLASTER);
+    wasserVorne(p, 49);
+    // Podium
+    teil(p, (q) => { quader(q, 12, 48, 38, 4, 5, '#c8a07a', '#9c7a58'); flachdach(q, 12, 48, 38, 4, 5, '#e0bc94', '#ecd0ac'); for (let i = 0; i < 4; i++) q.rect(14 + i * 2, 47 - i, 8, 1, '#b08a64'); });
+    // Segeldächer
+    const segel = (q, x, yb, b, h) => {
+      for (let j = 0; j < h; j++) { const t = j / h, wd = Math.max(1, Math.round(b * (1 - t) ** 0.65)); for (let i = 0; i < wd; i++) q.px(x + i, yb - j, (i + j) % 5 === 0 ? '#dcdfe6' : i < 2 ? '#ffffff' : '#f2f0ec'); q.px(x + wd - 1, yb - j, '#b4bac6'); }
+      q.rect(x, yb + 1, b, 1, '#9aa0ac');
+    };
+    teil(p, (q) => { segel(q, 15, 42, 10, 11); segel(q, 21, 42, 9, 8); });
+    teil(p, (q) => { segel(q, 27, 42, 13, 18); segel(q, 35, 42, 10, 13); });
+    teil(p, (q) => { segel(q, 42, 41, 8, 9); });
+    teil(p, (q) => schiff(q, 46, 53, 4));
+    teil(p, (q) => fahne(q, 13, 46, 8, 4, '#5a5e60'));
+  },
+});
+
+definiere('wunder', 'cern', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, GRAS);
+    // Beschleunigerring unter der Erde (leuchtend angedeutet)
+    for (let a = 0; a < 72; a++) { const t = a / 72 * Math.PI * 2; if (a % 3) p.px(Math.round(32 + Math.cos(t) * 15), Math.round(46 + Math.sin(t) * 5), '#5ab4ff'); }
+    // Holzkugel ("Globus")
+    teil(p, (q) => {
+      for (let y = 0; y <= 13; y++) { const hw = Math.sqrt(Math.max(0, 1 - ((13 - y) / 13.4) ** 2)) * 10; for (let x = Math.round(-hw); x <= Math.round(hw); x++) q.px(17 + x, 47 - (13 - y), (x + y) % 4 === 0 ? '#5a3a1a' : x < -4 ? '#b07a42' : x > 4 ? '#6a4a2a' : '#8a5a2b'); }
+      q.rect(7, 47, 21, 1, '#6a4a2a');
+    });
+    // Laborgebäude
+    teil(p, (q) => { quader(q, 33, 48, 16, 9, 5, '#e8eef2', '#b8c0c8'); fenster(q, 33, 48, 16, 9, 5, GLAS[1], GLAS[2], { dx: 2, oben: 2 }); flachdach(q, 33, 48, 16, 9, 5, '#c8ccd0', '#e8eef2'); });
+    // Detektor-Querschnitt
+    teil(p, (q) => {
+      q.kreis(44, 30, 6, '#3a4458'); q.kreis(44, 30, 4.5, '#c0392b'); q.kreis(44, 30, 3, '#e8a23a'); q.kreis(44, 30, 1.5, '#5ab4ff');
+      for (let k = 0; k < 8; k++) { const t = k * Math.PI / 4; q.linie(44 + Math.cos(t) * 2, 30 + Math.sin(t) * 2, 44 + Math.cos(t) * 5, 30 + Math.sin(t) * 5, '#8a96a4'); }
+      q.rect(43, 36, 2, 3, '#3a4458');
+    });
+    teil(p, (q) => { baum(q, 52, 52, 2); baum(q, 10, 52, 1.5); });
+    teil(p, (q) => fahne(q, 28, 53, 8, 4, '#5a5e60'));
+  },
+});
+
+// ---------- KI-Zeitalter (erdacht) ----------
+const KI = { glas: ['#2a3a5a', '#1e2a44', '#141c30'], licht: '#5ae4ff', lichtD: '#2a9ac0', weiss: ['#ffffff', '#e8eef5', '#b4c0cc'] };
+definiere('wunder', 'weltgehirn', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, ['#9aa4b0', '#aab4c0', '#78828e']);
+    // Kühltürme
+    teil(p, (q) => { zylinder(q, 9, 47, 7, 9, KI.weiss, true); zylinder(q, 47, 46, 7, 10, KI.weiss, true); q.px(11, 36, '#e8eef5').px(13, 35, '#ffffff').px(49, 34, '#e8eef5'); });
+    // Rechenzentrum: dunkler Glaswürfel mit leuchtendem Netzmuster
+    teil(p, (q) => {
+      quader(q, 18, 49, 26, 18, 6, KI.glas[0], KI.glas[2]);
+      const kn = [[21, 34], [27, 38], [33, 33], [39, 37], [24, 44], [31, 43], [38, 45], [35, 40]];
+      for (const [a, b] of [[0, 1], [1, 2], [2, 3], [1, 4], [4, 5], [5, 6], [5, 7], [7, 3], [2, 7]]) q.linie(kn[a][0], kn[a][1], kn[b][0], kn[b][1], KI.lichtD);
+      for (const [x, y] of kn) { q.px(x, y, KI.licht); q.px(x + 1, y, '#ffffff'); }
+      flachdach(q, 18, 49, 26, 18, 6, KI.glas[1], '#3a4a6a');
+      // Antennen und Kuppel auf dem Dach
+      kuppel(q, 31, 29, 4, 3, toene('#c8d4e0'));
+      q.rect(38, 24, 1, 6, STAHL[1]); q.px(38, 23, KI.licht);
+    });
+    teil(p, (q) => { q.rect(12, 51, 40, 1, KI.lichtD); for (let x = 13; x < 52; x += 4) q.px(x, 51, KI.licht); });
+    teil(p, (q) => fahne(q, 46, 52, 8, 4, '#5a5e60'));
+  },
+});
+
+definiere('wunder', 'ozeanstadt', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    bodenWasser(p, 7);
+    const plattform = (q, cx, cy, rx) => { q.ellipse(cx, cy + 1, rx, rx * 0.36, '#9aa8b4'); q.ellipse(cx, cy, rx, rx * 0.36, '#e8eef5'); q.ellipse(cx - 1, cy - 0.5, rx - 2, rx * 0.25, '#f6f9fc'); };
+    teil(p, (q) => { plattform(q, 20, 46, 9); plattform(q, 44, 47, 9); plattform(q, 32, 41, 10); q.rect(27, 44, 4, 1, '#c8d4e0'); q.rect(36, 45, 4, 1, '#c8d4e0'); });
+    teil(p, (q) => { for (let i = 0; i < 4; i++) q.rect(39 + i * 3, 46, 2, 2, '#4fb84a'); });
+    teil(p, (q) => { quader(q, 28, 41, 8, 22, 3, KI.weiss[1], KI.weiss[2]); for (let y = 22; y < 40; y += 2) q.rect(29, y, 6, 1, '#5b8cff'); flachdach(q, 28, 41, 8, 22, 3, '#c8d4e0', '#ffffff'); q.kreis(32, 17, 2.5, '#4fb84a'); q.px(31, 16, '#7ad86a'); });
+    teil(p, (q) => { quader(q, 16, 46, 6, 13, 3, KI.weiss[1], KI.weiss[2]); for (let y = 35; y < 45; y += 2) q.rect(17, y, 4, 1, '#5b8cff'); flachdach(q, 16, 46, 6, 13, 3, '#c8d4e0', '#ffffff'); });
+    teil(p, (q) => { q.rect(53, 30, 1, 16, '#f4f2ee'); q.linie(53, 30, 49, 26, '#f4f2ee'); q.linie(53, 30, 58, 28, '#f4f2ee'); q.linie(53, 30, 53, 25, '#f4f2ee'); });
+    teil(p, (q) => fahne(q, 44, 47, 8, 4, '#5a5e60'));
+  },
+});
+
+definiere('wunder', 'solarfeld', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, SANDB);
+    // Spiegelreihen im Halbkreis
+    teil(p, (q) => {
+      for (let r = 0; r < 4; r++) { const y = 41 + r * 3, x0 = 11 + (3 - r) * 2; for (let x = x0; x < 54 - (3 - r) * 2; x += 5) { if (x > 27 && x < 37 && r < 2) continue; q.poly([[x, y + 2], [x + 3, y], [x + 4, y], [x + 1, y + 2]], '#2a4a8a'); q.px(x + 3, y, '#9ac8ff'); } }
+    });
+    // Solarturm
+    teil(p, (q) => {
+      zylinder(q, 30, 44, 4, 22, ['#ffffff', '#e8eef2', '#b4bac6'], false);
+      q.rect(28, 18, 8, 5, '#f2a33a'); q.rect(29, 19, 6, 3, '#ffd27a'); q.px(32, 20, '#ffffff');
+      for (const [x, y] of [[20, 26], [44, 26], [17, 33], [47, 33]]) q.linie(32, 20, x, y, '#ffe896');
+    });
+    teil(p, (q) => { q.rect(9, 30, 1, 14, STAHL[1]); q.rect(7, 31, 5, 1, STAHL[1]); q.rect(54, 30, 1, 14, STAHL[1]); q.rect(52, 31, 5, 1, STAHL[1]); q.linie(9, 31, 28, 25, '#5a6a73'); q.linie(36, 25, 54, 31, '#5a6a73'); });
+    teil(p, (q) => fahne(q, 46, 53, 8, 4, '#5a5e60'));
+  },
+});

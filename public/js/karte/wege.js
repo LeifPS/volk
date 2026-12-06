@@ -20,7 +20,7 @@ const ART = {
   pflasterstrasse: { breite: 5, rand: hex('#4f4c47'), koerper: hex('#9b978e'), dunkel: hex('#76736c'), hell: hex('#aeaaa1') },
   eisenbahn: { breite: 6, rand: hex('#3c3128'), koerper: hex('#85796a'), dunkel: hex('#6d6256'), hell: hex('#9a8e7e'), schwelle: hex('#4a3a2a'), schiene: hex('#d2d8df') },
   autobahn: { breite: 8, rand: hex('#1d1f23'), koerper: hex('#3b3e44'), dunkel: hex('#32353a'), hell: hex('#464a51'), linie: hex('#dcdde2'), mitte: hex('#e8d36a') },
-  // Magnetbahn (Plasmazeitalter): schlanker heller Fahrweg ohne Schwellen, leuchtendes Magnetband in der Mitte
+  // Magnetbahn (Fusionszeitalter): schlanker heller Fahrweg ohne Schwellen, leuchtendes Magnetband in der Mitte
   magnetbahn: { breite: 5, rand: hex('#26303e'), koerper: hex('#d6dde6'), dunkel: hex('#c2cad6'), hell: hex('#eef2f7'), schein: hex('#7fdcf2'), band: hex('#2fc4ee'), puls: hex('#e2fcff') },
 };
 

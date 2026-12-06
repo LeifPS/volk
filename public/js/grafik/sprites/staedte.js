@@ -96,7 +96,7 @@ const ZA = [
   { boden: ['#868a8c', '#969a9c', '#727678'], wand: '#b4b8ba', seite: '#868a8c', dach: '#6a6e70' },          // Moderne
   { boden: ['#727a84', '#828a94', '#5e666e'], wand: '#a8b4c0', seite: '#76828e', dach: '#5a6470' },          // Atomzeit
   { boden: ['#7a8a84', '#8c9c94', '#65736c'], wand: '#7ec4f0', seite: '#4a86c8', dach: '#4fa046' },          // KI-Zeitalter (smart)
-  { boden: ['#cdc6b6', '#ddd7c9', '#aaa292'], wand: '#f1efe8', seite: '#d3cfc6', dach: '#f2a33a' },          // Plasmazeitalter (fusion)
+  { boden: ['#cdc6b6', '#ddd7c9', '#aaa292'], wand: '#f1efe8', seite: '#d3cfc6', dach: '#f2a33a' },          // Fusionszeitalter (fusion)
   { boden: ['#5c6072', '#6c7084', '#474b5b'], wand: '#a8aec0', seite: '#7c8298', dach: '#8e7cc3' },          // Weltraumzeitalter (orbital)
   { boden: ['#3c4466', '#4a5478', '#2c3250'], wand: '#e6eef7', seite: '#8aa8dc', dach: '#9ff0ff' },          // Interstellares Zeitalter (stern)
 ];
@@ -413,7 +413,7 @@ function wzSmart(p, s, gr) {
   p.rect(cx, cy - 7, 1, 3, '#a8b4c4'); p.px(cx, cy - 8, KI.akzent);
 }
 
-// --- Plasmazeitalter: weiße Kuppeln mit leuchtenden Lichtbändern ---
+// --- Fusionszeitalter: weiße Kuppeln mit leuchtenden Lichtbändern ---
 const FU = { w0: '#ffffff', w1: '#f1efe8', w2: '#d3cfc6', w3: '#a8a49c', band: '#f2a33a', glut: '#ffe2a0', bandD: '#c8741a', fenster: '#6a7890' };
 const FUF = [FU.w0, FU.w1, FU.w2, FU.w3];
 function hausFusion(p, s, i, gr, sp) {

@@ -19,7 +19,7 @@ const KI = {
   weiss: '#e3e8ee', grau: '#aab4c0', grauD: '#717c8a', carbon: '#2d333b', carbonH: '#4a535e',
   glas: '#6cc8f4', glasD: '#3a86bf', glasH: '#d6f3ff', blau: '#5b8cff', licht: '#9fdcff',
 };
-/** Plasmazeitalter: Weiß, warmes Creme, orange Leuchtbänder, Plasma. */
+/** Fusionszeitalter: Weiß, warmes Creme, orange Leuchtbänder, Plasma. */
 const FU = {
   weiss: '#f6f2ea', creme: '#d8d0c0', grauD: '#8c8374', dunkel: '#3a342e',
   orange: '#f2a33a', glut: '#ffd27a', kern: '#fff5d6', rot: '#e2682a',
@@ -367,7 +367,7 @@ einheit('lieferdrohnen', (p) => {
   p.px(12, 7, KI.licht).px(14, 9, KI.licht).px(19, 12, KI.licht); // Flugbahn
 });
 
-// ================================================================ Plasmazeitalter
+// ================================================================ Fusionszeitalter
 
 // Plasmagrenadier: schwere weiße Rüstung, orange Leuchtbänder, Plasmawerfer mit glühender Kammer.
 einheit('plasmagrenadier', (p) => {
