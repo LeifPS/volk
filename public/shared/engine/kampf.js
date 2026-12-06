@@ -650,7 +650,7 @@ export const kampf = {
     const xd = x && EINHEIT[x.typ];
     return !!xd && x.volk === vid && bereichVon(xd) === 'luft' && ['jaeger', 'bomber'].includes(xd.klasse);
   },
-  /** Fallschirmjäger steigt in ein eigenes Flugzeug auf demselben Feld (eins pro Flugzeug). */
+  /** Fallschirmjäger steigt in ein eigenes Flugzeug auf demselben Feld (einer je Flugzeug, Staffel 2, Geschwader 3). */
   befehl_fallschirm_einsteigen(v, b) {
     const e = this.eigeneEinheit(v, b.einheit);
     const d = EINHEIT[e.typ];
@@ -661,14 +661,14 @@ export const kampf = {
     pruefe(this.fallschirmFlugzeug(f, v.id), 'Wähle ein eigenes Flugzeug (keine Rakete).');
     pruefe(this.einheitOrt(f) === e.feld && !f.pfad?.length, 'Das Flugzeug muss auf demselben Feld stehen.');
     pruefe(!f.einsatz, 'Das Flugzeug ist gerade im Einsatz.');
-    pruefe(!this.alleEinheiten().some((x) => x.in === f.id), 'In diesem Flugzeug sitzt schon ein Fallschirmjäger.');
+    pruefe(this.ladungBelegt(f) + this.formationGroesse(e) <= this.ladePlaetze(f), `Kein Platz mehr: ${this.ladePlaetze(f)} Fallschirmjäger je ${f.formation ? 'Verband' : 'Flugzeug'} (ein Korps zählt doppelt).`);
     e.in = f.id; e.feld = this.einheitOrt(f); e.angriff = null;
     if (e.modus !== 'wach') e.modus = 'wach';
     this.positionenNeu();
     this.markiere('e' + e.id);
     return { flugzeug: f.id };
   },
-  /** Absprung aus dem Flugzeug auf ein freies Landfeld unter oder neben dem Flugzeug. Danach sofort kampfbereit,
+  /** Absprung aus dem Flugzeug auf das Feld darunter (nur einer, da nur eine Kampfeinheit je Feld). Danach sofort kampfbereit,
    *  Städte erobern geht aber erst nach einer kurzen Sammelpause. */
   befehl_luftlandung(v, b) {
     const e = this.eigeneEinheit(v, b.einheit);
@@ -679,7 +679,7 @@ export const kampf = {
     pruefe(!f.einsatz, 'Das Flugzeug ist gerade im Einsatz.');
     const ort = this.einheitOrt(f);
     const feld = b.ziel | 0;
-    pruefe(abstand(ort, feld) <= 1, 'Abspringen geht nur auf das Feld unter dem Flugzeug oder direkt daneben.');
+    pruefe(feld === ort, 'Abspringen geht nur auf das Feld, über dem das Flugzeug gerade ist.');
     const g = GELAENDE[karte().gelaende[feld]];
     pruefe(g && !g.wasser && !g.leer, 'Abspringen geht nur über Land.');
     pruefe(!this.stadtAuf(feld) || this.stadtAuf(feld).volk === v.id, 'In eine fremde Stadt kann man nicht abspringen.');

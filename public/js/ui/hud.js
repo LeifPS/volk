@@ -228,8 +228,15 @@ function einheitPanel(e) {
   // Transportschiff: wer ist an Bord? (antippen = auswählen, dann Rechtsklick an Land zum Aussteigen)
   if (eigen && d.faehigkeiten?.includes('transport')) {
     const bord = Object.values(Z.ansicht.einheiten).filter((x) => x.in === e.id);
-    kinder.push(el('div.klein', { style: { marginTop: '4px' }, text: `An Bord: ${bord.length} / ${2 + (e.bef || []).reduce((a, b) => a + (BEFOERDERUNG[b]?.wirkung?.plaetze || 0), 0)}` + (bord.length ? ' (antippen, dann Rechtsklick an Land zum Aussteigen)' : ' (Landeinheiten einfach auf das Schiff ziehen)') }));
+    kinder.push(el('div.klein', { style: { marginTop: '4px' }, text: `An Bord: ${bord.reduce((n, x) => n + 1 + (x.formation || 0), 0)} / ${(2 + (e.bef || []).reduce((a, b) => a + (BEFOERDERUNG[b]?.wirkung?.plaetze || 0), 0)) * (1 + (e.formation || 0))}` + (bord.length ? ' (antippen, dann Rechtsklick an Land zum Aussteigen)' : ' (Landeinheiten einfach auf das Schiff ziehen)') }));
     for (const x of bord) kinder.push(el('button.knopf.klein', { onclick: () => waehle({ art: 'einheit', id: x.id }) }, symbol('einheit', x.typ, { farbe: v?.farbe, px: 16 }), el('span', { text: EINHEIT[x.typ]?.name || x.typ })));
+  }
+  if (eigen && LUFT.has(d.klasse) && !['rakete', 'atom'].includes(d.klasse)) {
+    const bord = Object.values(Z.ansicht.einheiten).filter((x) => x.in === e.id);
+    if (bord.length) {
+      kinder.push(el('div.klein', { style: { marginTop: '4px' }, text: `Fallschirmjäger an Bord: ${bord.reduce((n, x) => n + 1 + (x.formation || 0), 0)} / ${1 + (e.formation || 0)} (antippen, dann „Abspringen“)` }));
+      for (const x of bord) kinder.push(el('button.knopf.klein', { onclick: () => waehle({ art: 'einheit', id: x.id }) }, symbol('einheit', x.typ, { farbe: v?.farbe, px: 16 }), el('span', { text: EINHEIT[x.typ]?.name || x.typ })));
+    }
   }
   if (eigen && e.in && Z.ansicht.einheiten[e.in]) { const tr = Z.ansicht.einheiten[e.in]; kinder.push(el('div.gold-t.klein', { text: LUFT.has(EINHEIT[tr.typ]?.klasse) ? `Sitzt im ${EINHEIT[tr.typ]?.name}. Flieg mit dem Flugzeug und spring mit „Abspringen“ ab.` : `An Bord von ${EINHEIT[tr.typ]?.name}. Rechtsklick an Land zum Aussteigen.` })); }
   kinder.push(el('div.klein', { style: { marginTop: '4px' } }, d.beschreibung || ''));
@@ -300,17 +307,17 @@ function einheitAktionen(e) {
   if (d.faehigkeiten?.includes('luftlandung')) {
     const tr = e.in ? Z.ansicht.einheiten[e.in] : null;
     if (tr && LUFT.has(EINHEIT[tr.typ]?.klasse)) {
-      k.push(aktKnopf('luft', 'Abspringen', () => zielmodus('luftlandung', e), { gold: true, tip: 'Springt auf ein freies Landfeld unter dem Flugzeug oder direkt daneben. Danach sofort kampfbereit; Städte erobern geht erst nach 30 Minuten.' }));
+      k.push(aktKnopf('luft', 'Abspringen', () => zielmodus('luftlandung', e), { gold: true, tip: 'Springt auf das Feld, über dem das Flugzeug gerade ist (es muss frei sein). Danach sofort kampfbereit; Städte erobern geht erst nach 30 Minuten.' }));
     } else if (!e.in) {
       const f = aktuellesFeld(e);
-      const flieger = Object.values(Z.ansicht.einheiten).find((x) => x.volk === Z.volk && aktuellesFeld(x) === f && ['jaeger', 'bomber'].includes(EINHEIT[x.typ]?.klasse) && !x.pfad?.length && !Object.values(Z.ansicht.einheiten).some((y) => y.in === x.id));
-      k.push(aktKnopf('luft', 'In Flugzeug steigen', flieger ? () => ausfuehren({ art: 'fallschirm_einsteigen', einheit: e.id, flugzeug: flieger.id }, `Der Fallschirmjäger sitzt im ${EINHEIT[flieger.typ].name}. Flieg los und spring ab, wo du willst.`) : null, { aus: !flieger, tip: flieger ? `Steigt in den ${EINHEIT[flieger.typ].name} auf diesem Feld (ein Fallschirmjäger je Flugzeug).` : 'Dafür muss ein eigenes Flugzeug ohne Fallschirmjäger auf demselben Feld stehen, etwa in einer Stadt mit Flugfeld.' }));
+      const flieger = Object.values(Z.ansicht.einheiten).find((x) => x.volk === Z.volk && aktuellesFeld(x) === f && ['jaeger', 'bomber'].includes(EINHEIT[x.typ]?.klasse) && !x.pfad?.length && Object.values(Z.ansicht.einheiten).filter((y) => y.in === x.id).reduce((n, y) => n + 1 + (y.formation || 0), 0) + 1 + (e.formation || 0) <= 1 + (x.formation || 0));
+      k.push(aktKnopf('luft', 'In Flugzeug steigen', flieger ? () => ausfuehren({ art: 'fallschirm_einsteigen', einheit: e.id, flugzeug: flieger.id }, `Der Fallschirmjäger sitzt im ${EINHEIT[flieger.typ].name}. Flieg los und spring ab, wo du willst.`) : null, { aus: !flieger, tip: flieger ? `Steigt in den ${EINHEIT[flieger.typ].name} auf diesem Feld (ein Fallschirmjäger je Flugzeug, Staffel 2, Geschwader 3).` : 'Dafür muss ein eigenes Flugzeug mit freiem Platz auf demselben Feld stehen, etwa in einer Stadt mit Flugfeld.' }));
     }
   }
   // Flugzeug mit Fallschirmjäger an Bord: direkt von hier abspringen lassen
   if (LUFT.has(d.klasse) && !['rakete', 'atom'].includes(d.klasse) && e.volk === Z.volk) {
     const fj = Object.values(Z.ansicht.einheiten).find((x) => x.in === e.id && EINHEIT[x.typ]?.faehigkeiten?.includes('luftlandung'));
-    if (fj) k.push(aktKnopf('luft', 'Fallschirmjäger abspringen', () => zielmodus('luftlandung', fj), { gold: true, tip: 'An Bord: ' + EINHEIT[fj.typ].name + '. Springt auf ein freies Landfeld unter dem Flugzeug oder direkt daneben.' }));
+    if (fj) k.push(aktKnopf('luft', 'Fallschirmjäger abspringen', () => zielmodus('luftlandung', fj), { gold: true, tip: 'An Bord: ' + EINHEIT[fj.typ].name + '. Springt auf das freie Feld unter dem Flugzeug. Pro Feld passt nur einer – weitere springen woanders ab.' }));
   }
   if (d.klasse === 'atom' || d.klasse === 'rakete') {
     // Raketen und Atomwaffen: Einmal-Waffen mit großer Reichweite; bewegen sich wie Flugzeuge (Rechtsklick)
@@ -484,11 +491,11 @@ export async function wunderPlatzWaehlen(s, id, extra = {}) {
 
 function zielmodus(art, obj) {
   Z.zielmodus = { art, id: obj.id };
-  const texte = { glaubenskampf: 'Wähle die religiöse Einheit, gegen die dein Apostel antritt.', handel: 'Wähle die Zielstadt der Handelsroute (Linksklick auf eine Stadt).', luftangriff: 'Wähle das Ziel des Luftangriffs.', verlegen: 'Wähle die Stadt (oder den Träger), in die das Flugzeug verlegt wird.', atomschlag: 'Wähle das Ziel. Achtung: Wirkung im Umkreis von 2 Feldern!', stadt_angriff: 'Wähle die feindliche Einheit, die beschossen werden soll.', luftlandung: 'Wähle das Feld unter dem Flugzeug oder direkt daneben, auf dem die Fallschirmjäger landen.' };
+  const texte = { glaubenskampf: 'Wähle die religiöse Einheit, gegen die dein Apostel antritt.', handel: 'Wähle die Zielstadt der Handelsroute (Linksklick auf eine Stadt).', luftangriff: 'Wähle das Ziel des Luftangriffs.', verlegen: 'Wähle die Stadt (oder den Träger), in die das Flugzeug verlegt wird.', atomschlag: 'Wähle das Ziel. Achtung: Wirkung im Umkreis von 2 Feldern!', stadt_angriff: 'Wähle die feindliche Einheit, die beschossen werden soll.', luftlandung: 'Klicke auf das Feld unter dem Flugzeug, um abzuspringen.' };
   toast(texte[art] + ' Esc bricht ab.', 'info', { symbol: 'reichweite' });
   if (art === 'luftangriff' || art === 'atomschlag') { const e = einheit(obj.id); overlay.reichweite = umkreis(aktuellesFeld(e), EINHEIT[e.typ].reichweite || 6); }
   if (art === 'stadt_angriff') overlay.reichweite = umkreis(obj.feld, obj.reichweite || 2);
-  if (art === 'luftlandung') { const tr = obj.in && Z.ansicht.einheiten[obj.in]; overlay.reichweite = umkreis(tr ? aktuellesFeld(tr) : aktuellesFeld(obj), 1); }
+  if (art === 'luftlandung') { const tr = obj.in && Z.ansicht.einheiten[obj.in]; overlay.reichweite = [tr ? aktuellesFeld(tr) : aktuellesFeld(obj)]; }
   neuZeichnen();
 }
 export async function zielGewaehlt(feld) {

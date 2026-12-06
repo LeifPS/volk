@@ -113,14 +113,29 @@ export const einheiten = {
   },
 
   // ---------- Transportschiffe ----------
-  /** Eigenes Transportschiff auf Feld i, das Landeinheit d noch aufnehmen kann (oder null). Plätze: 2 + Beförderungen. */
+  /** Ladeplätze eines Transporters: Transportschiff 2 (+ Beförderungen) je Schiff, Flugzeug 1 Fallschirmjäger je Flugzeug.
+   *  Ein Verband (Flotte/Armada, Staffel/Geschwader) hat entsprechend das Doppelte bzw. Dreifache. */
+  ladePlaetze(t) {
+    const td = EINHEIT[t?.typ]; if (!td) return 0;
+    const n = this.formationGroesse(t);
+    if (td.faehigkeiten?.includes('transport')) return (2 + this.befSumme(t, 'plaetze')) * n;
+    if (bereichVon(td) === 'luft' && ['jaeger', 'bomber'].includes(td.klasse)) return n;
+    return 0;
+  },
+  /** Belegte Plätze: jede Einheit an Bord zählt so viel, wie sie groß ist (Korps 2, Armee 3). */
+  ladungBelegt(t, ausser = null) {
+    let n = 0;
+    for (const x of this.alleEinheiten()) if (x.in === t.id && x.id !== ausser) n += this.formationGroesse(x);
+    return n;
+  },
+  /** Eigenes Transportschiff auf Feld i, das Landeinheit d noch aufnehmen kann (oder null). */
   transportMitPlatz(vid, d, i, ausser = null) {
     if (!d || bereichVon(d) !== 'land' || d.faehigkeiten?.includes('raumschiff')) return null;
+    const groesse = ausser != null ? this.formationGroesse(this.z.einheiten[ausser]) : 1;
     for (const t of this.einheitenAuf(i)) {
       const td = EINHEIT[t.typ];
       if (t.volk !== vid || !td?.faehigkeiten?.includes('transport') || bereichVon(td) !== 'see') continue;
-      const an = this.alleEinheiten().filter((x) => x.in === t.id && x.id !== ausser).length;
-      if (an < 2 + this.befSumme(t, 'plaetze')) return t;
+      if (this.ladungBelegt(t, ausser) + groesse <= this.ladePlaetze(t)) return t;
     }
     return null;
   },

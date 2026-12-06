@@ -87,6 +87,8 @@ export const korps = {
     a.formation = this.formationStufe(a) + this.formationStufe(x) + 1;
     a.abkling_bis = Math.max(a.abkling_bis || 0, x.abkling_bis || 0, this.t + FORMATION.neuordnung);
     a.modus = 'wach'; a.modus_seit = this.t; a.angriff = null;
+    // Ladung (Truppen im Transportschiff, Fallschirmjäger im Flugzeug) wandert in den Verband
+    for (const u of this.alleEinheiten()) if (u.in === x.id) { u.in = a.id; u.feld = a.feld; this.markiere('e' + u.id); }
     this.einheitEntfernen(x.id);
     this.markiere('e' + a.id);
     delete this._raten[a.volk];
