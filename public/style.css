@@ -172,7 +172,9 @@ h1 { font-size: 24px; } h2 { font-size: 18px; color: var(--akzent); } h3 { font-
 .stb-zeile { display: grid; grid-template-columns: 30px 1fr 52px 70px 74px; align-items: center; gap: 6px; padding: 3px 6px; border-bottom: 1px solid #262e44; cursor: pointer; font-size: 13px; }
 .stb-zeile:hover { background: #232a40; }
 .stb-zeile.an { background: #2a3250; box-shadow: inset 3px 0 0 #f1c40f; }
-.stb-zeile.aus { opacity: 0.5; } .stb-zeile.alt { opacity: 0.75; padding-left: 14px; }
+.stb-zeile.aus { opacity: 0.5; }
+.stb-zeile.fehlt { box-shadow: inset 3px 0 0 #e0533d; } .stb-zeile.fehlt.an { box-shadow: inset 3px 0 0 #e0533d, inset 6px 0 0 #f1c40f; } .stb-zeile.fehlt .stb-name > span:first-child { color: #e8b0a4; }
+.stb-name { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; } .stb-mat { display: inline-flex; gap: 5px; font-size: 11px; } .stb-mat > span { display: inline-flex; align-items: center; gap: 1px; } .stb-fehlt { color: #e0533d; font-weight: bold; margin-left: auto; } .stb-zeile.alt { opacity: 0.75; padding-left: 14px; }
 .stb-zeile canvas.symbol { image-rendering: pixelated; }
 .stb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stb-wert { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; white-space: nowrap; }

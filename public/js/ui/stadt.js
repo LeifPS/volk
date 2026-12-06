@@ -498,13 +498,16 @@ function einheitenListeMitDetail(g, s) {
   z.einheitWahl = wahl?.id;
   const zeile = (x, alt) => {
     const d = EINHEIT[x.id];
-    return el('div.stb-zeile' + (x.id === wahl?.id ? '.an' : '') + (x.grund ? '.aus' : '') + (alt ? '.alt' : ''), {
-      role: 'button', tip: x.grund || d.beschreibung,
+    // Material außer Gold auf einen Blick: rot, wenn es fehlt
+    const mat = Object.entries(x.kosten || {}).filter(([g, n]) => n && g !== 'gold' && g !== 'zeit');
+    const fehltMat = mat.some(([g]) => x.fehlt?.[g]);
+    return el('div.stb-zeile' + (x.id === wahl?.id ? '.an' : '') + (x.grund ? '.aus' : (x.fehlt ? '.fehlt' : '')) + (alt ? '.alt' : ''), {
+      role: 'button', tip: x.grund || (x.fehlt ? S().fehltLang(fehltText(x.fehlt)) : d.beschreibung),
       onclick: () => { z.einheitWahl = x.id; listeZeichnen(s); },
       ondblclick: () => bestellen(x, s),
     },
       bauSymbol('einheit', x.id, 28),
-      el('span.stb-name', { text: d.name }),
+      el('span.stb-name', el('span', { text: d.name }), mat.length ? el('span.stb-mat', mat.map(([g, n]) => el('span' + (x.fehlt?.[g] ? '.rot-t' : '.grau-t'), { tip: (LAGER_NAMEN[g] || g) + (x.fehlt?.[g] ? ` – es fehlen ${x.fehlt[g]}` : '') }, symbol('ui', g, { px: 12 }), String(n)))) : null, fehltMat || x.fehlt?.gold ? el('span.stb-fehlt', { text: '✕' }) : null),
       el('span.stb-wert', symbol('ui', d.fern ? 'fernkampf' : 'staerke', { px: 14 }), String(d.fern || d.staerke)),
       el('span.stb-wert' + (x.fehlt?.gold ? '.rot-t' : '.gold-t'), symbol('ui', 'gold', { px: 14 }), zahl(x.kosten?.gold || 0)),
       el('span.stb-wert.grau-t', symbol('ui', 'zeit', { px: 14 }), dauerText(x.dauer)),
