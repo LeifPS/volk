@@ -465,31 +465,40 @@ function ketteVon(id) {
   }
   return kettenWurzel[id] || id;
 }
-/** Einheiten: je Aufrüst-Kette nur die neueste, ein Pfeil daneben klappt die älteren auf. */
+/** Einheiten nach Aufrüst-Linien: Jede Linie bekommt eine Überschrift, oben stehen die aktuellen Einheiten
+ *  (mit Herkunft: „aus Kavallerie“ oder „eigener Zweig“), darunter klappt eine eigene Zeile die älteren auf. */
 function einheitenNachKette(g, s) {
   const z = offen; z.ketteOffen ||= {};
   const gruppen = new Map();
   for (const x of g) { const k = ketteVon(x.id); if (!gruppen.has(k)) gruppen.set(k, []); gruppen.get(k).push(x); }
+  const vorgaenger = (id) => Object.values(EINHEIT).filter((d) => d.upgrade === id);
+  const name = (id) => EINHEIT[id]?.name || id;
   const aus = [];
   for (const [k, l] of gruppen) {
     const tiefe = (x) => kettenTiefe[x.id] || 0;
     // Veraltet ist eine Einheit nur, wenn eine ihrer Nachfolgerinnen (über die Upgrade-Kette) baubar ist.
-    // Geschwister auf gleicher Stufe (z. B. Kreuzer und Schlachtschiff) stehen beide oben.
     const baubar = new Set(l.filter((x) => !x.grund).map((x) => x.id));
     const veraltet = (x) => { let u = EINHEIT[x.id]?.upgrade, n = 0; while (u && n++ < 20) { if (baubar.has(u)) return true; u = EINHEIT[u]?.upgrade; } return false; };
     const sortiert = l.slice().sort((a, b) => (!!a.grund - !!b.grund) || tiefe(b) - tiefe(a));
     let koepfe = sortiert.filter((x) => !veraltet(x));
     if (!koepfe.length) koepfe = [sortiert[0]];
     const aeltere = sortiert.filter((x) => !koepfe.includes(x));
-    koepfe.forEach((x, n) => {
-      const kopf = eintragEl(x, s);
-      if (n === koepfe.length - 1 && aeltere.length) {
-        const auf = !!z.ketteOffen[k];
-        kopf.append(el('button.knopf.klein.st-ketten-pfeil', { tip: auf ? S().aeltereZu : S().aeltereAuf(aeltere.length), onclick: (ev) => { ev.stopPropagation(); z.ketteOffen[k] = !auf; listeZeichnen(s); } }, el('span', { text: (auf ? '▾ ' : '▸ ') + aeltere.length })));
-        aus.push(kopf);
-        if (auf) for (const a of aeltere) { const e = eintragEl(a, s); e.classList.add('st-aelter'); aus.push(e); }
-      } else aus.push(kopf);
-    });
+    if (l.length > 1) {
+      const kl = T.lexikon.klassen[EINHEIT[koepfe[0].id]?.klasse] || '';
+      aus.push(el('div.st-linie', el('span', { text: (kl ? kl + '-Linie' : 'Linie') }), el('span.klein', { text: koepfe.length > 1 ? `${koepfe.length} Zweige` : '' })));
+    }
+    for (const x of koepfe) {
+      const vor = vorgaenger(x.id).map((d) => d.name);
+      const nach = EINHEIT[x.id]?.upgrade;
+      const herkunft = vor.length ? 'aus ' + vor.join(', ') : (l.length > 1 ? 'eigener Zweig' : '');
+      const hinweis = [herkunft, nach ? 'später → ' + name(nach) : ''].filter(Boolean).join(' · ');
+      aus.push(eintragEl(x, s, hinweis));
+    }
+    if (aeltere.length) {
+      const auf = !!z.ketteOffen[k];
+      aus.push(el('button.st-ketten-zeile', { onclick: (ev) => { ev.stopPropagation(); z.ketteOffen[k] = !auf; listeZeichnen(s); } }, el('span', { text: (auf ? '▾ ' : '▸ ') + (auf ? 'Ältere ausblenden' : `${aeltere.length} ältere ${aeltere.length === 1 ? 'Einheit' : 'Einheiten'} dieser Linie`) })));
+      if (auf) for (const a of aeltere) { const e = eintragEl(a, s, EINHEIT[a.id]?.upgrade ? 'rüstet auf zu ' + name(EINHEIT[a.id].upgrade) : ''); e.classList.add('st-aelter'); aus.push(e); }
+    }
   }
   return aus;
 }
@@ -512,13 +521,14 @@ function kurzInfo(x) {
   return el('div.klein', { text: l.slice(0, 3).join(' · ') + (l.length > 3 ? ' …' : '') });
 }
 
-function eintragEl(x, s) {
+function eintragEl(x, s, hinweis = '') {
   const d = bauDaten(x.art, x.id) || { name: x.id };
   const tipText = () => el('div', el('b', { text: d.name }), el('div', { text: d.beschreibung || '' }), x.art === 'wunder' && d.spezial ? el('div.gruen-t', { text: d.spezial }) : null, x.art !== 'einheit' ? el('div.gruen-t', { text: (x.art === 'wunder' ? [...boniListe(d.reich), ...wirkungListe(d.wirkung)] : wirkungListe(d.wirkung)).join(', ') }) : null);
   return el('div.eintrag.st-eintrag' + (x.grund ? '.aus' : x.fehlt ? '.fehlt' : '') + (x.art === 'wunder' ? '.wunder' : ''), { onclick: () => bestellen(x, s), tip: tipText, role: 'button' },
     bauSymbol(x.art, x.id, x.art === 'wunder' ? 56 : 44),
     el('div.mitte',
       el('div.kopfz', el('b', { text: d.name }), el('span.klein', { style: { whiteSpace: 'nowrap' } }, symbol('ui', 'zeit'), ' ' + dauerText(x.dauer))),
+      hinweis ? el('div.klein.st-herkunft', { text: hinweis }) : null,
       kurzInfo(x),
       kostenEl(x.kosten, x.fehlt),
       x.grund ? el('div.rot-t.klein', { text: x.grund }) : x.fehlt ? el('div.gold-t.klein', { text: S().fehltKurz }) : null,
