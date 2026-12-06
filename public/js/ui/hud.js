@@ -18,6 +18,7 @@ import { ton } from '../audio.js';
 import * as fenster_ from './fenster.js';
 import { istSpion, einheitTitel, formationName, formationKnoepfe, spionZeilen, spionAktionen, horchpostenZeilen } from './spionage.js';
 import { FORMATION } from '../../shared/daten/spionage.js';
+import { zeigeKampfvorschau } from './kampfvorschau.js';
 
 const ZIVIL = new Set(['zivil', 'spaeher', 'haendler', 'see_zivil', 'sanitaeter']);
 const LUFT = new Set(['jaeger', 'bomber', 'rakete', 'atom']);
@@ -253,7 +254,7 @@ function einheitAktionen(e) {
   const k = [];
   const B = T.befehle, BT = T.befehlTips;
   if (e.umruestung) {
-    k.push(el('div.klein', { text: `Wird zu ${EINHEIT[e.umruestung.zu]?.name} aufgerüstet – fertig in ${dauerText(Math.max(0, e.umruestung.fertig_um - serverJetzt()))}. Bis dahin nicht einsatzbereit.` }));
+    k.push(el('div.aktion-status', { tip: `Wird zu ${EINHEIT[e.umruestung.zu]?.name} aufgerüstet. Bis dahin nicht einsatzbereit.` }, symbol('ui', 'aufruesten'), el('span', { text: `→ ${EINHEIT[e.umruestung.zu]?.name}` }), el('b', { text: dauerText(Math.max(0, e.umruestung.fertig_um - serverJetzt())) })));
     k.push(aktKnopf('aufloesen', B.aufloesen, async () => { if (await frageJaNein('Einheit auflösen?', `${d.name} wird aufgelöst. Die Aufrüstung geht verloren.`, 'Auflösen')) ausfuehren({ art: 'aufloesen', einheit: e.id }); }, { tip: BT.aufloesen }));
     aktionenEl.replaceChildren(...k); return;
   }
@@ -315,7 +316,7 @@ function einheitAktionen(e) {
   }
   if (e.befoerderbar) k.push(aktKnopf('befoerderung', B.befoerdern, () => befoerderungWaehlen(e), { gold: true }));
   const hat = (art, id) => { const f = FREIGESCHALTET_DURCH[art + ':' + id]; return !f || !!du().forschung.erforscht[f]; };
-  if (e.aufruesten && d.upgrade && hat('option', 'aufruesten') && hat('einheit', d.upgrade)) k.push(aktKnopf('aufruesten', B.aufruesten + ' (' + Object.entries(e.aufruesten).map(([g, n]) => n + ' ' + (LAGER_NAMEN[g] || g)).join(', ') + (e.aufruesten_dauer ? ', ' + dauerText(e.aufruesten_dauer) : '') + ')', () => ausfuehren({ art: 'aufruesten', einheit: e.id }), { tip: BT.aufruesten }));
+  if (e.aufruesten && d.upgrade && hat('option', 'aufruesten') && hat('einheit', d.upgrade)) k.push(aktKnopf('aufruesten', B.aufruesten, () => ausfuehren({ art: 'aufruesten', einheit: e.id }), { tip: `${BT.aufruesten} Zu ${EINHEIT[d.upgrade]?.name}: ` + Object.entries(e.aufruesten).map(([g, n]) => n + ' ' + (LAGER_NAMEN[g] || g)).join(', ') + (e.aufruesten_dauer ? ', Dauer ' + dauerText(e.aufruesten_dauer) : '') }));
   k.push(aktKnopf('aufloesen', B.aufloesen, async () => { if (await frageJaNein('Einheit auflösen?', `${d.name} wird aufgelöst. Du bekommst einen kleinen Teil des Goldes zurück.`, 'Auflösen')) ausfuehren({ art: 'aufloesen', einheit: e.id }); }, { tip: BT.aufloesen }));
   aktionenEl.replaceChildren(...k);
 }
@@ -513,17 +514,7 @@ async function angriffMitVorschau(e, feld) {
     if (await frageJaNein(T.kampfvorschau, v.text, T.angriffBestaetigen)) { await ausfuehren({ art: 'angreifen', einheit: e.id, ziel: feld }); fenster_.tutorialEreignis('kampf'); }
     return;
   }
-  const d = EINHEIT[e.typ];
-  const f = fenster(T.kampfvorschau, (i) => {
-    const seite = (titel, s, schaden, hp, farbe) => el('div.pix', { style: { padding: '8px', flex: 1, minWidth: '220px' } }, el('h2', { text: titel }), el('div', { text: `Stärke ${s.wert}` }), el('table.tabelle', s.liste.map((m) => el('tr', el('td.klein', { text: m.text }), el('td', { class: m.wert >= 0 ? 'gruen-t' : 'rot-t', text: (m.wert >= 0 ? '+' : '') + m.wert })))), el('div', { style: { marginTop: '6px' } }, `${T.erwarteterSchaden}: `, el('b', { class: farbe, text: String(schaden) }), ` (von ${Math.round(hp)} LP)`), balken(Math.max(0, hp - schaden) / (titel.includes(v.zielName) && v.stadt ? (stadtAuf(feld)?.maxhp || 100) : 100), 'rot'));
-    i.append(el('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, seite('Dein ' + d.name, v.angreifer, v.schadenAnAngreifer, v.eigenHp, 'rot-t'), seite(v.zielName, v.verteidiger, v.schadenAnVerteidiger, v.zielHp, 'gruen-t')));
-    i.append(el('p', { text: v.fern ? 'Fernangriff: Dein Ziel nimmt Schaden, du selbst kaum oder gar nicht.' : 'Nahkampf: Beide Seiten verlieren Lebenspunkte.' }));
-    if (v.sieg) i.append(el('p.gruen-t', { text: v.stadt ? 'Die Stadt fällt wahrscheinlich – eine Nahkampfeinheit kann sie dann einnehmen.' : 'Der Gegner wird diesen Angriff wahrscheinlich nicht überleben.' }));
-    if (v.tod) i.append(el('p.rot-t', { text: 'Achtung: Deine Einheit würde diesen Angriff wahrscheinlich nicht überleben!' }));
-    if (!v.ok) i.append(el('p.rot-t', { text: v.grund }));
-    i.append(el('p.klein', { text: 'Der Schaden schwankt zufällig um ±20 %. Nach dem Angriff braucht die Einheit eine Pause.' }));
-  }, { breite: 'mittel', fuss: true });
-  f.fuss.append(el('button.knopf', { text: T.abbrechen, onclick: () => f.schliessen() }), el('button.knopf.rot', { text: T.angriffBestaetigen, disabled: !v.ok || null, onclick: async () => { f.schliessen(); ton('kampf'); const r = await ausfuehren({ art: 'angreifen', einheit: e.id, ziel: feld }); if (r) { fenster_.tutorialEreignis('kampf'); if (r.marsch) toast('Die Einheit marschiert zum Ziel und greift dort an. Ankunft ' + uhrzeit(r.ankunft) + '.', 'info'); } } }));
+  zeigeKampfvorschau(v, e, feld, async () => { ton('kampf'); const r = await ausfuehren({ art: 'angreifen', einheit: e.id, ziel: feld }); if (r) { fenster_.tutorialEreignis('kampf'); if (r.marsch) toast('Die Einheit marschiert zum Ziel und greift dort an. Ankunft ' + uhrzeit(r.ankunft) + '.', 'info'); } });
 }
 
 // ---------- Nächste Aktion ----------

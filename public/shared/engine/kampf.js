@@ -229,6 +229,7 @@ export const kampf = {
       angreifer: A, verteidiger: D, schadenAnVerteidiger: anVert, schadenAnAngreifer: anAngr,
       zielHp, eigenHp, sieg: anVert >= zielHp, tod: anAngr >= eigenHp,
       zielName: ziel.stadt ? ziel.stadt.name : EINHEIT[ziel.einheit.typ].name, zielVolk: ziel.volk,
+      zielTyp: ziel.einheit?.typ || null, zielMaxHp: ziel.stadt ? this.stadtMaxHp(ziel.stadt) : 100, zielFormation: ziel.einheit?.formation || 0,
     };
   },
 

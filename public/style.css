@@ -63,6 +63,8 @@ h1 { font-size: 24px; } h2 { font-size: 18px; color: var(--akzent); } h3 { font-
 #auswahl { position: fixed; left: calc(6px + var(--sicher-links)); bottom: calc(6px + var(--sicher-unten)); width: 300px; max-height: 50vh; overflow: auto; padding: 8px; z-index: 18; }
 #aktionen { position: fixed; left: calc(316px + var(--sicher-links)); bottom: calc(6px + var(--sicher-unten)); right: calc(232px + var(--sicher-rechts)); display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; z-index: 18; pointer-events: none; }
 #aktionen > * { pointer-events: auto; }
+.aktion-status { display: flex; align-items: center; gap: 6px; padding: 4px 10px; background: var(--panel, #232a3d); border: 2px solid #000; box-shadow: inset 0 0 0 2px #3a4466; color: #e8e2d0; font-size: 13px; }
+.aktion-status b { color: #f1c40f; }
 #minikarte { position: fixed; right: calc(6px + var(--sicher-rechts)); bottom: calc(6px + var(--sicher-unten)); padding: 3px; z-index: 18; }
 #minikarte canvas { display: block; width: 216px; height: 135px; cursor: pointer; }
 #ebenenknopf { position: absolute; right: calc(100% + 6px); bottom: 3px; display: flex; gap: 4px; align-items: center; min-height: 38px; padding: 2px 10px; white-space: nowrap; }
@@ -153,3 +155,31 @@ h1 { font-size: 24px; } h2 { font-size: 18px; color: var(--akzent); } h3 { font-
 /* Bauliste: Einheiten je Aufrüst-Kette, ältere aufklappbar */
 .st-ketten-pfeil { margin-left: auto; min-width: 40px; }
 .st-aelter { margin-left: 18px; opacity: 0.85; border-left: 3px solid #3a3d4a; }
+
+/* ---------- Kampfvorschau (Duell-Banner) ---------- */
+.kv { display: flex; flex-direction: column; gap: 8px; }
+.kv-urteil { align-self: center; padding: 4px 22px; border: 3px solid #000; font-family: Silkscreen, monospace; font-size: 18px; letter-spacing: 1px; color: #fff; text-shadow: 2px 2px 0 #000; box-shadow: 3px 3px 0 #000; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%); padding-left: 30px; padding-right: 30px; }
+.kv-sehr-gut { background: #2e8f3a; } .kv-gut { background: #4fa83f; } .kv-neutral { background: #8a7a4a; } .kv-schlecht { background: #b8432f; } .kv-sehr-schlecht { background: #7a1f1f; }
+.kv-reihe { display: flex; align-items: stretch; gap: 6px; }
+.kv-vs { align-self: center; font-family: Silkscreen, monospace; font-size: 22px; color: #f1c40f; text-shadow: 2px 2px 0 #000; padding: 0 2px; }
+.kv-seite { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; background: #1b2132; border: 3px solid #000; box-shadow: inset 0 0 0 2px #3a4466; padding: 6px; }
+.kv-kopf { display: flex; flex-direction: column; border-left: 6px solid var(--vf); padding-left: 6px; }
+.kv-kopf b { font-size: 15px; } .kv-kopf span { font-size: 11px; color: #9aa4bc; }
+.kv-mitte-zeile { display: flex; align-items: center; gap: 8px; }
+.rechts .kv-mitte-zeile { flex-direction: row-reverse; }
+.kv-portrait { width: 84px; height: 84px; flex: none; overflow: hidden; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, #3a4a6a 0%, #151a28 80%); border: 3px solid #000; box-shadow: inset 0 0 0 3px var(--vf); image-rendering: pixelated; }
+.rechts .kv-portrait canvas { transform: scaleX(-1); }
+.kv-staerke { display: flex; align-items: center; gap: 4px; }
+.kv-staerke b { font-family: Silkscreen, monospace; font-size: 30px; color: #fff; text-shadow: 3px 3px 0 #000; }
+.kv-staerke canvas { width: 24px !important; height: 24px !important; }
+.kv-lp-balken { position: relative; height: 12px; background: #0b0d14; border: 2px solid #000; display: flex; overflow: hidden; }
+.kv-lp-rest { background: repeating-linear-gradient(90deg, #4fd04a 0 6px, #3aa838 6px 8px); }
+.kv-lp-verlust { background: repeating-linear-gradient(135deg, #d8432f 0 4px, #8a1f1f 4px 8px); animation: kv-blink 0.9s steps(2) infinite; }
+@keyframes kv-blink { 50% { opacity: 0.55; } }
+.kv-lp-text { display: flex; gap: 6px; font-size: 12px; color: #9aa4bc; margin-top: 2px; } .kv-lp-text b { color: #fff; }
+.rechts .kv-lp-balken { flex-direction: row-reverse; } .rechts .kv-lp-text { justify-content: flex-end; }
+.kv-boni { display: flex; flex-direction: column; gap: 1px; font-size: 12px; }
+.kv-boni div { display: flex; gap: 6px; } .kv-boni div span:first-child { min-width: 28px; text-align: right; font-weight: bold; }
+.kv-boni.leer { color: #6a7490; }
+.kv-hinweis { font-size: 12px; color: #9aa4bc; text-align: center; }
+@media (max-width: 560px) { .kv-reihe { flex-direction: column; } .kv-vs { padding: 0; } .rechts .kv-mitte-zeile { flex-direction: row; } }
