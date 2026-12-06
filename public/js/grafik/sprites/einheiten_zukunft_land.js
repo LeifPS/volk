@@ -836,22 +836,19 @@ einheit('plasmawerfer_trupp', (p) => {
   p.px(26, 11, FU.orange).px(25, 12, FU.orange);
 });
 
-// Plasmalanzen-Trupp: kniender Soldat mit langer Lanze, deren Spitze glüht.
+// Plasmalanzen-Trupp: stürmt im Ausfallschritt vor, kleiner Rundschild am Arm, Lanze weit nach vorn gestreckt.
 einheit('plasmalanzen_trupp', (p) => {
-  ruestling(p, { platte: FU.weiss, gelenk: FU.dunkel, pose: 'knien', handHinten: [12, 25] });
-  lage(p, (q) => { q.rect(14, 18, 6, 4, FU.weiss); q.rect(15, 17, 4, 1, FU.weiss); }, { schatten: 0.15 });
-  p.rect(15, 19, 4, 1, S).px(19, 19, SD);
-  lage(p, (q) => {
-    q.rect(3, 15, 22, 3, FU.creme); q.rect(3, 15, 22, 1, FU.weiss); q.rect(3, 17, 22, 1, FU.grauD);
-    q.rect(1, 14, 3, 5, FU.dunkel); q.rect(19, 18, 3, 3, FU.dunkel);
-  }, { schatten: 0.1, rand: true });
-  p.rect(6, 16, 6, 1, FU.orange).px(8, 16, FU.glut);
-  helm(p, 12, 11, 'fusion');
-  strich(p, 17, 21, 21, 18, FU.weiss, 2); p.px(17, 21, '#ffffff');
+  ruestling(p, { platte: FU.creme, gelenk: FU.grauD, pose: 'schritt', handHinten: [9, 20], brust: S });
+  helm(p, 14, 7, 'fusion');
+  // Rundschild vorne am Körper
+  lage(p, (q) => { q.kreis(9, 18, 4.5, FU.weiss); q.kreis(9, 18, 3, FU.creme); q.kreis(9, 18, 1.3, FU.orange); }, { schatten: 0.15, rand: true });
+  p.px(8, 17, FU.glut);
+  // Lanze: dünn und lang, schräg leicht nach unten, glühende Doppelspitze
+  lage(p, (q) => { strich(q, 13, 17, 28, 21, FU.grauD, 2); q.px(13, 16, FU.dunkel); }, { schatten: 0, rand: true });
+  p.linie(14, 17, 27, 20, FU.weiss);
   p.umriss();
-  // glühende Lanzenspitze
-  p.rect(25, 15, 3, 3, FU.orange).px(26, 16, FU.kern).px(27, 16, FU.glut).px(28, 16, FU.glut).px(29, 16, FU.orange);
-  schein(p, 27, 16, 3, FU.orange);
+  p.px(29, 21, FU.glut).px(30, 21, FU.kern).px(31, 22, FU.glut).px(29, 22, FU.orange).px(30, 20, FU.orange);
+  schein(p, 30, 21, 2, FU.orange);
 });
 
 // Kampfmech: großer Zweibeiner mit Schulterkanone und Fusionskern in der Brust.
@@ -901,192 +898,155 @@ einheit('landformer', (p) => {
   p.px(15, 7, '#d8d8d8').px(16, 5, '#e8e8e8').px(17, 3, '#f4f4f4');
 });
 
-// ================================================================ Weltraum- und Interstellares Zeitalter: neue Linien
-// Paletten mit denselben Namen wie FU/KI, damit die Formen der Fusions-/KI-Einheiten in den Farben der späteren Zeitalter dienen.
-const WR_FU = { weiss: WR.anzug, creme: WR.anzugD, grauD: WR.metallD, dunkel: WR.gitter, orange: WR.violett, glut: WR.violettH, kern: '#ffffff', rot: WR.visier };
-const ST_FU = { weiss: ST.kristall, creme: ST.eis, grauD: ST.eisD, dunkel: ST.tiefD, orange: ST.violett, glut: ST.cyan, kern: ST.kern, rot: ST.violettH };
-const WR_KI = { weiss: WR.anzug, grau: WR.anzugD, grauD: WR.anzugDD, carbon: WR.gitter, carbonH: WR.metallD, glas: WR.visier, glasD: WR.visierD, glasH: WR.visierH, blau: WR.violett, licht: WR.violettH };
-const ST_KI = { weiss: ST.kristall, grau: ST.eis, grauD: ST.eisD, carbon: ST.tiefD, carbonH: ST.tief, glas: ST.cyan, glasD: ST.cyanD, glasH: ST.kern, blau: ST.violett, licht: ST.violettH };
 
-// Railgun-Schützen: Raumanzug-Soldat mit Magnetgewehr (Form wie Plasmawerfer, Weltraumfarben).
+// ================================================================ Weltraum- und Interstellares Zeitalter: neue Linien (alle eigenständig gezeichnet)
+
+// Railgun-Schützen: Soldat liegt bäuchlings im Raumanzug, langes Zweischienen-Gewehr auf Zweibein, Spulen leuchten violett.
 einheit('railgun_schuetzen', (p) => {
-  ruestling(p, { platte: WR_FU.weiss, gelenk: WR_FU.dunkel, pose: 'schritt', handHinten: [10, 21] });
-  p.rect(12, 22, 7, 1, WR_FU.orange);
-  lage(p, (q) => { q.rect(14, 14, 6, 4, WR_FU.weiss); q.rect(15, 13, 4, 1, WR_FU.weiss); }, { schatten: 0.15 });
-  p.rect(15, 15, 4, 1, S).px(19, 15, SD);
-  helm(p, 13, 7, 'fusion');
-  lage(p, (q) => { rohr(q, 15, 19, 11, 28, 3, WR_FU.creme, WR_FU.weiss); q.rect(14, 19, 4, 4, WR_FU.grauD); }, { schatten: 0.12, rand: true });
-  p.px(17, 17, WR_FU.orange).px(20, 15, WR_FU.orange).px(23, 14, WR_FU.glut);
-  strich(p, 16, 17, 18, 20, WR_FU.weiss, 2, true);
+  const a = WR.anzug, ad = WR.anzugD, m = WR.metallD;
+  lage(p, (q) => {
+    q.rect(3, 23, 15, 5, ad); q.rect(3, 23, 15, 1, a);              // liegender Körper
+    q.rect(1, 25, 4, 3, WR.gitter);                                    // Stiefel
+    q.rect(6, 20, 6, 3, a); q.rect(7, 19, 4, 1, a);                    // Rucksack/Lebenserhaltung
+  }, { schatten: 0.15 });
+  p.rect(8, 24, 7, 2, S).rect(8, 24, 7, 1, SH);
+  p.px(7, 21, WR.violettH).px(9, 21, WR.violett);
+  // Helm (rund, goldenes Visier) vorn am Boden
+  lage(p, (q) => { q.kreis(19, 23, 3.5, a); }, { schatten: 0.12, rand: true });
+  p.rect(19, 22, 3, 3, WR.visier).px(20, 22, WR.visierH).px(21, 24, WR.visierD);
+  // Gewehr: zwei parallele Schienen mit Spulenringen, Zweibein
+  lage(p, (q) => {
+    q.rect(16, 19, 15, 1, m); q.rect(16, 21, 15, 1, m); q.rect(14, 19, 3, 3, WR.gitter);
+    for (let x = 18; x < 29; x += 3) q.rect(x, 18, 1, 5, WR.violettD);
+    q.linie(24, 22, 22, 26, m); q.linie(25, 22, 27, 26, m);
+  }, { schatten: 0, rand: true });
+  for (let x = 18; x < 29; x += 3) p.px(x, 18, WR.violettH);
   p.umriss();
-  p.kreis(28, 9, 1.5, WR_FU.glut); p.px(28, 9, WR_FU.kern).px(27, 9, WR_FU.kern);
-  schein(p, 28, 9, 3, WR_FU.orange);
-  p.px(26, 11, WR_FU.orange).px(25, 12, WR_FU.orange);
+  p.px(31, 20, WR.violettH).px(30, 20, '#ffffff');
 });
 
-// Titan-Mech: Kampfläufer in Raumanzug-Weiß mit violettem Kern.
+// Titan-Mech: vierbeiniger Spinnen-Läufer mit runder Glaskuppel als Cockpit und zwei Seitenkanonen.
 einheit('titanmech', (p) => {
-  const w = WR_FU.weiss, cr = WR_FU.creme, d = WR_FU.dunkel;
-  // Beine
+  const a = WR.anzug, ad = WR.anzugD, m = WR.metallD, g = WR.gitter;
+  // vier Beine (hinten dunkler)
   lage(p, (q) => {
-    q.rect(8, 21, 4, 6, cr); q.rect(6, 27, 7, 3, d);
-    q.rect(17, 21, 4, 6, w); q.rect(16, 27, 8, 3, d);
-    q.rect(9, 24, 2, 1, d); q.rect(18, 24, 2, 1, d);
-  }, { schatten: 0.12 });
-  // Rumpf
-  lage(p, (q) => { q.poly([[5, 11], [22, 10], [25, 14], [24, 21], [6, 21], [4, 16]], w); }, { schatten: 0.2, rand: true });
-  p.rect(7, 18, 15, 2, S).rect(7, 18, 15, 1, SH);
-  p.kreis(14, 14, 2.6, WR_FU.dunkel); p.kreis(14, 14, 1.8, WR_FU.orange); p.px(14, 14, WR_FU.kern).px(13, 13, WR_FU.glut);
-  // Kopf
-  lage(p, (q) => { q.rect(10, 6, 7, 5, cr); }, { schatten: 0.15, rand: true });
-  p.rect(12, 8, 5, 1, d).px(15, 8, WR_FU.glut).px(16, 8, WR_FU.orange);
-  // Schulterkanone
-  lage(p, (q) => { q.rect(17, 7, 7, 4, cr); q.rect(24, 8, 7, 2, WR_FU.grauD); }, { schatten: 0.15, rand: true });
-  p.rect(18, 8, 5, 1, WR_FU.orange);
-  // Arm mit Faust
-  lage(p, (q) => { q.rect(23, 14, 3, 7, cr); q.rect(23, 21, 4, 3, d); }, { schatten: 0.15, rand: true });
+    strich(q, 10, 18, 5, 23, ad, 2, true); strich(q, 5, 23, 4, 29, ad, 2, true);
+    strich(q, 22, 18, 27, 23, ad, 2, true); strich(q, 27, 23, 28, 29, ad, 2, true);
+  }, { schatten: 0.1 });
+  lage(p, (q) => {
+    strich(q, 12, 20, 8, 25, a, 2, true); strich(q, 8, 25, 8, 30, a, 2, true); q.rect(6, 30, 4, 1, g);
+    strich(q, 20, 20, 24, 25, a, 2, true); strich(q, 24, 25, 24, 30, a, 2, true); q.rect(23, 30, 4, 1, g);
+  }, { schatten: 0.15 });
+  // flacher Rumpf
+  lage(p, (q) => { q.ellipse(16, 18, 10, 4, a); q.rect(7, 18, 18, 2, ad); }, { schatten: 0.2, rand: true });
+  p.rect(9, 18, 14, 1, S).px(9, 18, SH);
+  // Glaskuppel mit Pilot
+  lage(p, (q) => { q.kreis(16, 13, 4.5, WR.visierD); }, { schatten: 0, rand: true });
+  p.kreis(16, 13, 3.6, WR.visier); p.px(14, 11, WR.visierH).px(15, 11, '#ffffff').px(17, 14, WR.visierD);
+  // Seitenkanonen
+  lage(p, (q) => { q.rect(23, 14, 8, 2, m); q.rect(22, 13, 3, 4, a); q.rect(1, 14, 8, 2, m); q.rect(7, 13, 3, 4, a); }, { schatten: 0.1, rand: true });
+  p.px(23, 15, WR.violett).px(8, 15, WR.violett);
   p.umriss();
-  p.px(31, 8, WR_FU.glut).px(31, 9, WR_FU.orange);
+  p.px(31, 14, WR.violettH).px(0, 14, WR.violettH);
 });
 
-// Medidrohnen-Staffel.
+// Medidrohnen-Staffel: drei runde Drohnen im Dreieck, rote Kreuze, grüne Heilstrahlen nach unten.
 einheit('medidrohnen', (p) => {
-  const w = WR_KI.weiss, c = WR_KI.carbon;
-  // Ausleger und Rotoren
-  lage(p, (q) => {
-    q.linie(8, 12, 14, 14, c); q.linie(8, 13, 14, 15, c); q.linie(24, 12, 18, 14, c); q.linie(24, 13, 18, 15, c);
-    q.rect(5, 10, 6, 2, WR_KI.grauD); q.rect(21, 10, 6, 2, WR_KI.grauD);
-  }, { schatten: 0 });
-  // Rumpf
-  lage(p, (q) => {
-    q.ellipse(16, 15, 7, 4, w); q.rect(12, 19, 8, 2, WR_KI.grau);
-  }, { schatten: 0.2, rand: true });
-  // rotes Kreuz
-  p.rect(14, 12, 5, 7, '#ffffff'); p.rect(15, 13, 3, 5, KREUZ); p.rect(14, 14, 5, 3, KREUZ);
-  p.rect(9, 15, 4, 2, S).rect(20, 15, 4, 2, S).px(9, 15, SH).px(20, 15, SH);
-  // Greifer mit Verbandskasten
-  p.linie(13, 21, 12, 23, c).linie(19, 21, 20, 23, c);
-  lage(p, (q) => { q.rect(13, 22, 7, 4, '#ffffff'); }, { schatten: 0.15, rand: true });
-  p.rect(16, 23, 1, 2, KREUZ).rect(15, 23, 3, 1, KREUZ);
-  p.px(10, 14, WR_KI.glas).px(22, 14, WR_KI.glas);
+  const med = (x, y, r) => {
+    lage(p, (q) => { q.kreis(x, y, r, WR.anzug); q.rect(x - r, y, r * 2 + 1, 1, WR.anzugD); }, { schatten: 0.18, rand: true });
+    p.rect(x - 1, y - 2, 2, 4, '#e0303a').rect(x - 2, y - 1, 4, 2, '#e0303a');
+    p.px(x - r - 1, y, WR.violettH).px(x + r + 1, y, WR.violettH);
+  };
+  med(16, 7, 4); med(7, 15, 3); med(25, 15, 3);
+  p.rect(14, 25, 5, 2, S).rect(14, 25, 5, 1, SH); // kleines Abzeichen am Boden in Spielerfarbe
   p.umriss();
-  // Rotorscheiben (verwischt) und Scanlicht
-  for (let x = 3; x <= 12; x++) p.px(x, 9, x % 2 ? '#d8e2ec' : '#a8b4c2');
-  for (let x = 19; x <= 28; x++) p.px(x, 9, x % 2 ? '#a8b4c2' : '#d8e2ec');
-  for (let y = 27; y <= 29; y++) raster(p, 10 + (29 - y), y, 13 - 2 * (29 - y), 1, '#8ff0c8', 0);
-  for (let x = 11; x <= 21; x++) leerPx(p, x, 30, '#1c2226');
+  for (const [x, y] of [[16, 12], [7, 19], [25, 19]]) for (let k = 0; k < 6; k++) if (k % 2 === 0) p.px(x, y + k, '#7ef0a0');
+  for (const x of [5, 9, 23, 27]) p.px(x, 27, '#7ef0a0');
 });
 
-// Plasmamörser: selbstfahrendes Geschütz in Weltraumfarben.
+// Plasmamörser: breites Kettenfahrzeug, kurzes dickes Mörserrohr steil nach oben, violette Plasmakugel im Bogen.
 einheit('plasmamoerser', (p) => {
-  const w = WR_KI.weiss, g = WR_KI.grau, c = WR_KI.carbon;
-  // Geschützrohr (zuerst, damit der Turm es überdeckt)
-  lage(p, (q) => { rohr(q, 15, 15, 16, 32, 2, g, w); q.rect(27, 6, 3, 2, c); }, { schatten: 0, rand: true });
-  lage(p, (q) => {
-    q.poly([[1, 19], [25, 19], [30, 22], [30, 25], [1, 25]], w);
-    q.rect(1, 24, 29, 1, g);
-  }, { schatten: 0.18 });
-  p.rect(3, 21, 11, 2, S).rect(3, 21, 11, 1, SH);
-  p.rect(18, 21, 8, 1, WR_KI.blau).px(29, 23, WR_KI.licht);
-  for (const x of [5, 13, 24]) { p.kreis(x, 27, 2.6, '#22262c'); p.kreis(x, 27, 1, WR_KI.grau); }
-  // flacher Turm mit Rohrwiege
-  lage(p, (q) => { q.poly([[6, 19], [8, 14], [19, 13], [21, 19]], g); q.rect(16, 13, 4, 4, c); }, { schatten: 0.18, rand: true });
-  p.rect(9, 15, 7, 1, w).rect(10, 16, 5, 1, S);
-  // Sensorkuppel und Antenne
-  lage(p, (q) => { q.kreis(4, 16, 2, c); }, { schatten: 0, rand: true });
-  p.px(5, 16, WR_KI.glas).px(4, 15, WR_KI.glasH).px(5, 15, WR_KI.glas);
-  p.linie(10, 13, 10, 9, c);
+  const a = WR.anzug, ad = WR.anzugD, m = WR.metallD, g = WR.gitter;
+  lage(p, (q) => { q.rect(2, 25, 24, 5, g); for (let x = 4; x < 25; x += 4) q.kreis(x, 27, 1.5, m); }, { schatten: 0.1 });
+  lage(p, (q) => { q.poly([[2, 18], [24, 18], [27, 22], [27, 25], [2, 25]], a); }, { schatten: 0.2 });
+  p.rect(4, 21, 18, 2, S).rect(4, 21, 18, 1, SH);
+  // Drehkranz und Mörser
+  lage(p, (q) => { q.ellipse(14, 17, 6, 2.5, ad); q.poly([[11, 17], [13, 6], [19, 6], [18, 17]], a); q.rect(12, 5, 8, 2, m); }, { schatten: 0.2, rand: true });
+  for (let y = 9; y < 16; y += 3) p.rect(13, y, 5, 1, WR.violettD);
+  p.rect(13, 5, 6, 1, WR.violett);
   p.umriss();
-  p.px(10, 8, WR_KI.licht);
+  // Plasmakugel und Flugbahn
+  p.kreis(26, 4, 2, WR.violett); p.px(26, 4, '#ffffff').px(25, 3, WR.violettH);
+  for (const [x, y] of [[21, 4], [23, 3]]) p.px(x, y, WR.violettH);
 });
 
-// Strahlenkanonier: kristallweiße Rüstung, Teilchenstrahl-Gewehr.
+// Strahlenkanonier: schwebt auf Antigrav-Stiefeln über dem Boden, kristalliner Umhang, Strahl aus dem Schulterwerfer.
 einheit('strahlenkanonier', (p) => {
-  ruestling(p, { platte: ST_FU.weiss, gelenk: ST_FU.dunkel, pose: 'schritt', handHinten: [10, 21] });
-  p.rect(12, 22, 7, 1, ST_FU.orange);
-  lage(p, (q) => { q.rect(14, 14, 6, 4, ST_FU.weiss); q.rect(15, 13, 4, 1, ST_FU.weiss); }, { schatten: 0.15 });
-  p.rect(15, 15, 4, 1, S).px(19, 15, SD);
-  helm(p, 13, 7, 'fusion');
-  lage(p, (q) => { rohr(q, 15, 19, 11, 28, 3, ST_FU.creme, ST_FU.weiss); q.rect(14, 19, 4, 4, ST_FU.grauD); }, { schatten: 0.12, rand: true });
-  p.px(17, 17, ST_FU.orange).px(20, 15, ST_FU.orange).px(23, 14, ST_FU.glut);
-  strich(p, 16, 17, 18, 20, ST_FU.weiss, 2, true);
+  // Umhang hinten
+  lage(p, (q) => { q.poly([[10, 12], [15, 12], [12, 27], [5, 27]], ST.tief); }, { schatten: 0.15 });
+  p.linie(10, 13, 6, 26, ST.violett);
+  // schlanker Körper ohne Bodenkontakt
+  lage(p, (q) => { q.rect(12, 12, 7, 9, ST.kristall); q.rect(13, 21, 2, 4, ST.eis); q.rect(16, 21, 2, 4, ST.kristall); }, { schatten: 0.18 });
+  p.rect(13, 14, 5, 4, S).rect(13, 14, 5, 1, SH);
+  p.rect(12, 25, 3, 1, ST.cyan).rect(16, 25, 3, 1, ST.cyan);
+  // Kristallhelm mit Spitze
+  lage(p, (q) => { q.poly([[12, 11], [14, 4], [19, 7], [19, 11]], ST.kristall); }, { schatten: 0.15, rand: true });
+  p.rect(16, 8, 3, 1, ST.cyan).px(18, 8, '#ffffff');
+  // Schulterwerfer
+  lage(p, (q) => { q.rect(15, 9, 9, 3, ST.eisD); q.rect(13, 9, 3, 3, ST.tiefD); }, { schatten: 0.1, rand: true });
   p.umriss();
-  p.kreis(28, 9, 1.5, ST_FU.glut); p.px(28, 9, ST_FU.kern).px(27, 9, ST_FU.kern);
-  schein(p, 28, 9, 3, ST_FU.orange);
-  p.px(26, 11, ST_FU.orange).px(25, 12, ST_FU.orange);
+  for (let x = 24; x < 32; x++) p.px(x, 10, x % 2 ? ST.cyan : '#ffffff');
+  p.px(24, 9, ST.cyan).px(24, 11, ST.cyan);
+  for (const x of [12, 13, 16, 17, 18]) p.px(x, 27, ST.cyanD); p.px(14, 28, ST.cyanD); p.px(17, 28, ST.cyanD);
 });
 
-// Kolossmech: kristalliner Läufer mit Antimaterie-Herz.
+// Kolossmech: riesiger Zweibeiner mit Kristallstacheln auf den Schultern und Armklingen, füllt das ganze Bild.
 einheit('kolossmech', (p) => {
-  const w = ST_FU.weiss, cr = ST_FU.creme, d = ST_FU.dunkel;
-  // Beine
+  const k = ST.kristall, e = ST.eis, d = ST.eisD, t = ST.tiefD;
   lage(p, (q) => {
-    q.rect(8, 21, 4, 6, cr); q.rect(6, 27, 7, 3, d);
-    q.rect(17, 21, 4, 6, w); q.rect(16, 27, 8, 3, d);
-    q.rect(9, 24, 2, 1, d); q.rect(18, 24, 2, 1, d);
+    q.poly([[9, 20], [13, 20], [12, 29], [7, 29]], e); q.rect(5, 29, 8, 2, t);
+    q.poly([[18, 20], [22, 20], [24, 29], [19, 29]], k); q.rect(18, 29, 8, 2, t);
   }, { schatten: 0.12 });
-  // Rumpf
-  lage(p, (q) => { q.poly([[5, 11], [22, 10], [25, 14], [24, 21], [6, 21], [4, 16]], w); }, { schatten: 0.2, rand: true });
-  p.rect(7, 18, 15, 2, S).rect(7, 18, 15, 1, SH);
-  p.kreis(14, 14, 2.6, ST_FU.dunkel); p.kreis(14, 14, 1.8, ST_FU.orange); p.px(14, 14, ST_FU.kern).px(13, 13, ST_FU.glut);
+  lage(p, (q) => { q.poly([[6, 8], [25, 8], [23, 21], [8, 21]], k); }, { schatten: 0.22, rand: true });
+  p.rect(10, 15, 11, 3, S).rect(10, 15, 11, 1, SH);
+  p.kreis(15, 11, 2.2, ST.violett); p.px(15, 11, '#ffffff');
+  // Schulterstacheln
+  for (const [x, h] of [[6, 7], [9, 5], [22, 5], [25, 7]]) p.poly([[x - 1.5, 8], [x, 8 - h], [x + 1.5, 8]], e);
   // Kopf
-  lage(p, (q) => { q.rect(10, 6, 7, 5, cr); }, { schatten: 0.15, rand: true });
-  p.rect(12, 8, 5, 1, d).px(15, 8, ST_FU.glut).px(16, 8, ST_FU.orange);
-  // Schulterkanone
-  lage(p, (q) => { q.rect(17, 7, 7, 4, cr); q.rect(24, 8, 7, 2, ST_FU.grauD); }, { schatten: 0.15, rand: true });
-  p.rect(18, 8, 5, 1, ST_FU.orange);
-  // Arm mit Faust
-  lage(p, (q) => { q.rect(23, 14, 3, 7, cr); q.rect(23, 21, 4, 3, d); }, { schatten: 0.15, rand: true });
+  lage(p, (q) => { q.rect(13, 4, 6, 4, e); }, { schatten: 0.1, rand: true });
+  p.rect(14, 5, 4, 1, ST.cyan);
+  // Armklingen
+  lage(p, (q) => { q.rect(3, 10, 3, 9, d); q.poly([[3, 19], [6, 19], [4, 28]], ST.cyanD); q.rect(26, 10, 3, 9, d); q.poly([[26, 19], [29, 19], [30, 28]], ST.cyanD); }, { schatten: 0.1, rand: true });
   p.umriss();
-  p.px(31, 8, ST_FU.glut).px(31, 9, ST_FU.orange);
+  p.px(4, 27, ST.cyan).px(30, 27, ST.cyan);
 });
 
-// Regenerator: schwebende Klinik.
+// Regenerator: senkrechte, eiförmige Heilkapsel mit grüner Flüssigkeit, umkreist von zwei Lichtringen, schwebt.
 einheit('regenerator', (p) => {
-  const w = ST_KI.weiss, c = ST_KI.carbon;
-  // Ausleger und Rotoren
-  lage(p, (q) => {
-    q.linie(8, 12, 14, 14, c); q.linie(8, 13, 14, 15, c); q.linie(24, 12, 18, 14, c); q.linie(24, 13, 18, 15, c);
-    q.rect(5, 10, 6, 2, ST_KI.grauD); q.rect(21, 10, 6, 2, ST_KI.grauD);
-  }, { schatten: 0 });
-  // Rumpf
-  lage(p, (q) => {
-    q.ellipse(16, 15, 7, 4, w); q.rect(12, 19, 8, 2, ST_KI.grau);
-  }, { schatten: 0.2, rand: true });
-  // rotes Kreuz
-  p.rect(14, 12, 5, 7, '#ffffff'); p.rect(15, 13, 3, 5, KREUZ); p.rect(14, 14, 5, 3, KREUZ);
-  p.rect(9, 15, 4, 2, S).rect(20, 15, 4, 2, S).px(9, 15, SH).px(20, 15, SH);
-  // Greifer mit Verbandskasten
-  p.linie(13, 21, 12, 23, c).linie(19, 21, 20, 23, c);
-  lage(p, (q) => { q.rect(13, 22, 7, 4, '#ffffff'); }, { schatten: 0.15, rand: true });
-  p.rect(16, 23, 1, 2, KREUZ).rect(15, 23, 3, 1, KREUZ);
-  p.px(10, 14, ST_KI.glas).px(22, 14, ST_KI.glas);
+  lage(p, (q) => { q.ellipse(16, 15, 7, 11, ST.kristall); }, { schatten: 0.2, rand: true });
+  p.ellipse(16, 16, 5, 8, '#3ad88a'); p.ellipse(15, 13, 2, 4, '#9af0c4');
+  for (const y of [11, 15, 19]) p.px(17, y, '#e8fff2');
+  p.rect(14, 3, 5, 2, ST.eisD); p.rect(15, 2, 3, 1, ST.violett);
+  p.rect(11, 25, 11, 2, S).rect(11, 25, 11, 1, SH);
   p.umriss();
-  // Rotorscheiben (verwischt) und Scanlicht
-  for (let x = 3; x <= 12; x++) p.px(x, 9, x % 2 ? '#d8e2ec' : '#a8b4c2');
-  for (let x = 19; x <= 28; x++) p.px(x, 9, x % 2 ? '#a8b4c2' : '#d8e2ec');
-  for (let y = 27; y <= 29; y++) raster(p, 10 + (29 - y), y, 13 - 2 * (29 - y), 1, '#8ff0c8', 0);
-  for (let x = 11; x <= 21; x++) leerPx(p, x, 30, '#1c2226');
+  for (let a = 0; a < 40; a++) { const w = a / 40 * Math.PI * 2; const x = Math.round(16 + Math.cos(w) * 11), y = Math.round(12 + Math.sin(w) * 2.5); if (Math.sin(w) > -0.2 || a % 2) p.px(x, y, ST.cyan); }
+  for (let a = 0; a < 40; a += 2) { const w = a / 40 * Math.PI * 2; p.px(Math.round(16 + Math.cos(w) * 9), Math.round(20 + Math.sin(w) * 2), ST.violettH); }
+  for (const x of [13, 16, 19]) p.px(x, 29, ST.cyanD);
 });
 
-// Nanoformer: Umbaumaschine in Kristallweiß.
+// Nanoformer: schwebender Kern in einer Wirbelwolke aus Nanopartikeln, Strahl formt unten einen Würfel.
 einheit('nanoformer', (p) => {
-  const w = ST_FU.weiss, cr = ST_FU.creme, d = ST_FU.dunkel;
-  lage(p, (q) => {
-    q.rect(2, 25, 22, 5, d); q.ellipse(3, 27, 2, 2, d); q.ellipse(23, 27, 2, 2, d);
-    for (let i = 0; i < 5; i++) q.kreis(5 + i * 4, 27, 1.5, ST_FU.grauD);
-  }, { schatten: 0.12 });
-  lage(p, (q) => { q.poly([[2, 14], [19, 13], [23, 17], [23, 25], [2, 25]], w); }, { schatten: 0.2 });
-  p.rect(3, 21, 19, 2, S).rect(3, 21, 19, 1, SH);
-  p.rect(3, 18, 19, 1, ST_FU.orange);
-  p.rect(14, 15, 6, 3, '#9ad0e8').px(14, 15, '#ffffff');
-  // Bohrkopf vorne
-  lage(p, (q) => { q.poly([[23, 17], [27, 18], [31, 21], [27, 24], [23, 25]], cr); }, { schatten: 0.15, rand: true });
-  for (let x = 24; x < 30; x += 2) p.linie(x, 18 + (x - 23) * 0.5, x + 1, 24 - (x - 23) * 0.5, ST_FU.grauD);
-  // Dachgarten mit Keimling und Kamin
-  lage(p, (q) => { q.rect(4, 11, 8, 3, '#7a5a3a'); }, { schatten: 0.1, rand: true });
-  p.px(6, 10, '#4fb84a').px(7, 9, '#4fb84a').px(8, 10, '#7ad86a').px(7, 8, '#7ad86a').px(10, 10, '#4fb84a').px(10, 9, '#7ad86a');
-  p.rect(15, 9, 2, 4, ST_FU.grauD);
+  // Partikelwolke (Spirale)
+  for (let k = 0; k < 90; k++) {
+    const w = k * 0.45, r = 3 + k * 0.12;
+    const x = Math.round(16 + Math.cos(w) * r), y = Math.round(11 + Math.sin(w) * r * 0.55);
+    if (x >= 0 && x < 32 && y >= 0) p.px(x, y, k % 3 ? ST.eisD : ST.violettH);
+  }
+  lage(p, (q) => { q.kreis(16, 11, 3.5, ST.kristall); }, { schatten: 0.2, rand: true });
+  p.kreis(16, 11, 1.8, S); p.px(16, 11, '#ffffff').px(15, 10, SH);
+  // Formstrahl und entstehender Würfel
+  for (let y = 15; y < 24; y++) p.px(16, y, y % 2 ? ST.cyan : '#ffffff').px(15 + (y % 3 === 0 ? -1 : 0), y, ST.cyanD);
+  lage(p, (q) => { q.rect(12, 24, 9, 6, ST.eis); q.rect(12, 24, 9, 1, ST.kristall); q.rect(19, 25, 2, 5, ST.eisD); }, { schatten: 0.1, rand: true });
+  for (const [x, y] of [[13, 26], [15, 28], [17, 26]]) p.px(x, y, ST.cyan);
   p.umriss();
-  p.px(15, 7, '#d8d8d8').px(16, 5, '#e8e8e8').px(17, 3, '#f4f4f4');
 });

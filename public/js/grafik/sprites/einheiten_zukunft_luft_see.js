@@ -802,172 +802,116 @@ einheit('bodeneffekt_transporter', (p) => {
   for (const x of [9, 13, 17, 21]) p.px(x, 27, SCHAUM).px(x + 1, 27, PAL.wasserH);
 });
 
-// ================================================================ Weltraum- und Interstellares Zeitalter: neue Linien
 
-// Supraleiter-Fregatte (Form wie Drohnenfregatte, Weltraumfarben).
+// ================================================================ Weltraum- und Interstellares Zeitalter: neue Linien (alle eigenständig gezeichnet)
+
 einheit('supraleiter_fregatte', (p) => {
-  // schlanke Tarnkappen-Fregatte ohne Brückenfenster: facettierter Aufbau, Sensormast, Drohne über dem Heckdeck
+  // flacher Katamaran-Keil ohne Turm: zwei Rümpfe, leuchtende Magnetringe, nur eine niedrige Brückenkuppel
   const f = RA;
-  rumpf(p, 3, 26, 22, 27, -4, 1, f, 1);
-  p.rect(4, 23, 22, 1, S).px(4, 23, SH);
-  p.rect(4, 24, 24, 1, f.x); for (let x = 7; x <= 25; x += 5) p.px(x, 24, RA_FOLIE);
-  p.rect(4, 26, 24, 1, f.d);
-  // facettierter Aufbau
-  p.poly([[10, 22], [12, 15], [21, 15], [23, 22]], f.h);
-  for (let y = 16; y <= 21; y++) for (let x = 17; x <= 23; x++) if (p.hole(x, y) === f.h) p.px(x, y, mische(f.h, f.d, 0.5));
-  p.rect(12, 15, 9, 1, f.l).linie(10, 22, 12, 15, f.l).linie(21, 15, 23, 22, f.d);
-  p.rect(13, 18, 7, 1, RA_VIO_D).px(14, 18, RA_FOLIE).px(18, 18, RA_FOLIE);
-  // pyramidenförmiger Sensormast mit Radarflächen
-  p.poly([[14, 15], [16, 8], [18, 15]], f.h); p.linie(14, 15, 16, 8, f.l); p.linie(16, 8, 18, 15, f.d);
-  p.rect(15, 11, 2, 2, RA_VIO).px(15, 11, RA_VIO_H);
-  antenne(p, 16, 4, 7, f.x, RA_FOLIE);
-  p.rect(13, 4, 3, 2, S).px(13, 5, SD).px(15, 4, SH);
-  // Senkrechtstarter-Zellen und Geschütz vorn
-  p.rect(23, 21, 3, 1, f.x).px(24, 21, RA_FOLIE);
-  p.rect(26, 20, 2, 2, f.h).rect(26, 20, 2, 1, f.l).rect(28, 20, 3, 1, f.x);
-  // Drohne über dem Heckdeck
-  p.rect(3, 21, 6, 1, f.d);
-  p.karte(3, 15, ['rr..rr', '.cSSc.', '..cc..'], { r: '#c6d0da', c: f.x, S });
-  p.px(5, 18, RA_FOLIE);
-  wasser(p, 1, 30);
+  for (const y of [22, 25]) { p.poly([[2, y], [26, y], [31, y + 1], [26, y + 2], [3, y + 2]], f.h); p.rect(3, y, 23, 1, f.l); p.rect(3, y + 2, 23, 1, f.d); }
+  p.rect(6, 23, 18, 2, f.x);
+  for (let x = 6; x < 25; x += 4) { p.rect(x, 21, 1, 7, RA_VIO_D); p.px(x, 21, RA_VIO_H).px(x, 27, RA_VIO_H); }
+  p.poly([[8, 22], [12, 17], [22, 17], [25, 22]], f.l); p.rect(12, 17, 10, 1, '#ffffff');
+  p.rect(13, 19, 8, 1, RA_VIO).px(19, 19, RA_VIO_H);
+  p.rect(9, 20, 13, 1, S).px(9, 20, SH);
+  p.rect(16, 13, 1, 4, f.x); p.px(16, 12, RA_VIO_H);
+  wasser(p, 0, 31);
+  p.px(1, 28, RA_VIO_H).px(2, 28, RA_VIO);
 });
 
-// Railgun-Schlachtschiff.
 einheit('railgun_schlachtschiff', (p) => {
-  // flaches, langes Schiff: Deck voller Startzellen, kleine Brücke achtern, eine Rakete steigt gerade auf
+  // langer, hoher Rumpf, zwei Doppelschienen-Türme, Pagoden-Kommandoturm in der Mitte
   const f = RA;
-  rumpf(p, 1, 27, 21, 27, -3, 1, f, 1);
-  p.rect(2, 22, 25, 1, S).rect(2, 23, 25, 1, SD).px(2, 22, SH);
-  p.rect(2, 24, 27, 1, f.x); for (let x = 5; x <= 26; x += 5) p.px(x, 24, RA_FOLIE);
-  p.rect(2, 26, 26, 1, f.d);
-  // Startzellen-Raster auf dem Deck
-  p.rect(9, 19, 17, 2, f.d);
-  for (let x = 9; x <= 25; x += 2) { p.px(x, 19, f.l); p.px(x, 20, f.x); }
-  // kleine Brücke achtern
-  p.rect(3, 15, 6, 6, f.h); p.rect(3, 15, 6, 1, f.l); p.rect(3, 15, 1, 6, f.l); p.rect(8, 16, 1, 5, f.d);
-  p.rect(4, 17, 4, 1, RA_VIO_D).px(7, 17, RA_FOLIE);
-  antenne(p, 5, 10, 14, f.x, RA_FOLIE); p.rect(6, 10, 3, 2, S).px(8, 11, SD).px(6, 10, SH);
-  // aufsteigende Lenkwaffe mit Abgasstrahl
-  p.rect(19, 9, 1, 6, f.l).px(19, 8, '#ffffff').px(18, 13, f.d).px(20, 13, f.d);
-  p.px(19, 15, RA_VIO_H).px(19, 16, RA_VIO).px(19, 17, '#c6d0da').px(19, 18, '#c6d0da');
+  rumpf(p, 0, 31, 20, 27, -3, 1, f, 1.1);
+  p.rect(1, 22, 29, 1, S).px(1, 22, SH);
+  p.rect(1, 24, 29, 1, RA_FOLIE_D); p.rect(1, 26, 28, 1, f.d);
+  // Pagodenturm (gestuft)
+  for (const [x, y, w] of [[12, 16, 8], [13, 12, 6], [14, 8, 4]]) { p.rect(x, y, w, 4, f.h); p.rect(x, y, w, 1, f.l); p.rect(x + w - 1, y + 1, 1, 3, f.d); }
+  p.rect(14, 13, 4, 1, RA_VIO).rect(15, 9, 2, 1, RA_VIO_H);
+  antenne(p, 16, 3, 7, f.x, RA_VIO_H);
+  // Türme mit Doppelschienen
+  for (const [x, dir] of [[6, -1], [24, 1]]) {
+    p.kreis(x, 18, 2.5, f.h); p.rect(x - 2, 18, 5, 2, f.d);
+    for (const dy of [16, 18]) p.rect(dir > 0 ? x : x - 8, dy, 8, 1, f.x);
+    p.px(dir > 0 ? x + 8 : x - 8, 17, RA_VIO_H);
+  }
   wasser(p, 0, 31);
 });
 
-// Schwebeträger.
 einheit('schwebetraeger', (p) => {
-  // weißer Träger, Flugdeck mit orangem Lichtstreifen, Reaktorinsel, Jäger an Deck
+  // Träger schwebt über dem Wasser: Spalt mit violettem Magnetfeld, schräges Flugdeck, Insel ganz vorn
   const f = RA;
-  rumpf(p, 1, 27, 20, 27, -2, 2, f, 1.2);
-  p.rect(0, 19, 31, 2, f.h); p.rect(0, 19, 31, 1, f.l); p.rect(0, 20, 31, 1, f.d);
-  for (let x = 2; x <= 28; x += 3) p.px(x, 19, RA_VIO);
-  p.rect(2, 22, 24, 1, S).px(2, 22, SH);
-  p.rect(2, 24, 26, 1, RA_VIO); for (let x = 5; x <= 25; x += 5) p.px(x, 24, "#ffffff");
-  p.rect(3, 26, 23, 1, f.d);
-  block(p, 18, 12, 6, 7, f);
-  p.ellipse(21, 15, 1.5, 1.5, RA_VIO_D); p.px(21, 15, "#ffffff");
-  antenne(p, 20, 6, 11, f.x, RA_VIO_H); p.rect(21, 6, 3, 2, S).px(23, 7, SD).px(21, 6, SH);
-  p.karte(3, 17, ['.ll...', 'lhhhhh', '.ll...'], { l: f.l, h: f.d }); p.karte(10, 17, ['.ll...', 'lhhhhh', '.ll...'], { l: f.l, h: f.d });
+  p.poly([[0, 16], [26, 15], [31, 17], [29, 21], [3, 21]], f.h);
+  p.rect(1, 15, 25, 1, f.l); p.rect(3, 20, 26, 1, f.d);
+  p.linie(2, 16, 22, 15, '#ffffff'); for (let x = 3; x < 22; x += 4) p.px(x, 16, RA_FOLIE);
+  p.rect(4, 18, 20, 1, S).px(4, 18, SH);
+  p.rect(25, 9, 4, 6, f.h); p.rect(25, 9, 4, 1, f.l); p.rect(28, 10, 1, 5, f.d); p.rect(26, 11, 2, 1, RA_VIO);
+  antenne(p, 27, 5, 8, f.x, RA_VIO_H);
+  p.karte(6, 13, ['.l...', 'lhhhh', '.l...'], { l: f.l, h: f.d }); p.karte(13, 13, ['.l...', 'lhhhh', '.l...'], { l: f.l, h: f.d });
+  // Magnetfeld zwischen Rumpf und Wasser
+  for (let x = 4; x < 28; x += 2) { p.px(x, 23, RA_VIO_H); p.px(x + 1, 25, RA_VIO); }
   wasser(p, 0, 31);
-  heckglut(p, 2, 25);
 });
 
-// Tiefseekreuzer.
 einheit('tiefseekreuzer', (p) => {
-  // großes weißes Tauchboot mit Turm, orangem Leuchtband und glühendem Pumpjet
-  const f = { h: RA.h, d: RA.d, l: RA.l };
-  p.poly([[3, 25], [8, 22], [26, 22], [30, 24], [30, 25], [27, 27], [8, 27]], f.h);
-  p.rect(8, 22, 18, 1, f.l).rect(8, 27, 19, 1, f.d);
-  p.rect(9, 24, 17, 1, RA_VIO); for (let x = 11; x <= 24; x += 4) p.px(x, 24, "#ffffff");
-  p.rect(9, 23, 16, 1, S).px(9, 23, SH);
-  p.poly([[13, 22], [15, 17], [21, 17], [22, 22]], f.h); p.rect(15, 17, 6, 1, f.l); p.linie(21, 17, 22, 21, f.d);
-  p.rect(16, 19, 4, 1, '#3c404c').px(17, 19, RA_VIO_H);
-  antenne(p, 18, 14, 16, f.d, RA_VIO_H);
-  p.rect(1, 23, 3, 5, f.d).rect(2, 24, 1, 3, RA_VIO).px(2, 25, "#ffffff");
-  eintauchen(p, 25, 27);
-  wasser(p, 0, 31);
-  p.px(1, 28, RA_VIO).px(0, 28, RA_VIO_D);
+  // fast ganz getaucht: nur ein langer, dunkler Rückenbuckel mit Lichterreihe ragt aus dem Wasser, darunter der Schatten des Rumpfs
+  const dkl = '#3a3450', dkh = '#5a5274';
+  p.ellipse(16, 29, 15, 2.5, '#2a3a5a');
+  p.poly([[3, 27], [10, 23], [24, 22], [30, 25], [30, 27]], dkl);
+  p.linie(10, 23, 24, 22, dkh); p.linie(4, 26, 10, 23, dkh);
+  for (let x = 11; x < 26; x += 3) p.px(x, 24, RA_VIO_H);
+  p.rect(12, 25, 12, 1, S).px(12, 25, SH);
+  p.poly([[17, 22], [19, 16], [22, 16], [23, 22]], dkl); p.rect(19, 16, 3, 1, dkh); p.px(21, 18, RA_VIO_H);
+  wasser(p, 0, 31, 27);
+  p.px(2, 27, SCHAUM).px(30, 27, SCHAUM);
 });
 
-// Phasenfregatte (Kristallfarben).
 einheit('phasenfregatte', (p) => {
-  // schlanke Tarnkappen-Fregatte ohne Brückenfenster: facettierter Aufbau, Sensormast, Drohne über dem Heckdeck
+  // halb durchsichtiges Kristallschiff: gerastert, mit Phasen-Flimmerlinien davor und dahinter
   const f = ST;
-  rumpf(p, 3, 26, 22, 27, -4, 1, f, 1);
-  p.rect(4, 23, 22, 1, S).px(4, 23, SH);
-  p.rect(4, 24, 24, 1, f.x); for (let x = 7; x <= 25; x += 5) p.px(x, 24, ST_VIO);
-  p.rect(4, 26, 24, 1, f.d);
-  // facettierter Aufbau
-  p.poly([[10, 22], [12, 15], [21, 15], [23, 22]], f.h);
-  for (let y = 16; y <= 21; y++) for (let x = 17; x <= 23; x++) if (p.hole(x, y) === f.h) p.px(x, y, mische(f.h, f.d, 0.5));
-  p.rect(12, 15, 9, 1, f.l).linie(10, 22, 12, 15, f.l).linie(21, 15, 23, 22, f.d);
-  p.rect(13, 18, 7, 1, ST_VIO_D).px(14, 18, ST_VIO).px(18, 18, ST_VIO);
-  // pyramidenförmiger Sensormast mit Radarflächen
-  p.poly([[14, 15], [16, 8], [18, 15]], f.h); p.linie(14, 15, 16, 8, f.l); p.linie(16, 8, 18, 15, f.d);
-  p.rect(15, 11, 2, 2, ST_EIS).px(15, 11, ST_LICHT);
-  antenne(p, 16, 4, 7, f.x, ST_VIO);
-  p.rect(13, 4, 3, 2, S).px(13, 5, SD).px(15, 4, SH);
-  // Senkrechtstarter-Zellen und Geschütz vorn
-  p.rect(23, 21, 3, 1, f.x).px(24, 21, ST_VIO);
-  p.rect(26, 20, 2, 2, f.h).rect(26, 20, 2, 1, f.l).rect(28, 20, 3, 1, f.x);
-  // Drohne über dem Heckdeck
-  p.rect(3, 21, 6, 1, f.d);
-  p.karte(3, 15, ['rr..rr', '.cSSc.', '..cc..'], { r: '#c6d0da', c: f.x, S });
-  p.px(5, 18, ST_VIO);
-  wasser(p, 1, 30);
+  p.poly([[2, 23], [8, 18], [24, 17], [31, 22], [26, 26], [5, 26]], f.h);
+  for (let y = 17; y <= 26; y++) for (let x = 2; x <= 31; x++) if ((x + y) % 2 === 0 && p.hole(x, y) === f.h) p.px(x, y, ST_EIS);
+  p.linie(8, 18, 24, 17, f.l); p.linie(5, 26, 26, 26, f.x);
+  p.poly([[12, 17], [16, 10], [20, 17]], f.h); p.linie(12, 17, 16, 10, f.l); p.px(16, 12, ST_VIO).px(16, 14, ST_VIO);
+  p.rect(9, 21, 15, 1, S).px(9, 21, SH);
+  for (let x = 0; x < 32; x += 3) { p.px(x, 15, ST_VIO_D); p.px(x + 1, 28, ST_VIO); }
+  wasser(p, 0, 31, 29);
 });
 
-// Gravitationsträger.
 einheit('gravitationstraeger', (p) => {
-  // Träger mit durchgehendem Flugdeck, schmaler Insel und Drohnen auf dem Deck
+  // runde Untertasse mit Ring, schwebt hoch über dem Wasser; Jäger kreisen; Lichtsäule zum Wasser
   const f = ST;
-  rumpf(p, 1, 27, 20, 27, -2, 2, f, 1.2);
-  p.rect(0, 19, 31, 2, f.h); p.rect(0, 19, 31, 1, f.l); p.rect(0, 20, 31, 1, f.d);
-  for (let x = 2; x <= 28; x += 4) p.px(x, 19, '#ffffff');                // Deckmarkierung
-  p.rect(2, 22, 24, 1, S).px(2, 22, SH);
-  p.rect(2, 24, 25, 1, f.x); for (let x = 5; x <= 25; x += 5) p.px(x, 24, ST_VIO);
-  p.rect(3, 26, 23, 1, f.d);
-  // Insel
-  p.rect(18, 12, 5, 7, f.h); p.rect(18, 12, 5, 1, f.l); p.rect(18, 12, 1, 7, f.l); p.rect(22, 13, 1, 6, f.d);
-  p.rect(19, 14, 3, 1, ST_VIO_D).px(21, 14, ST_VIO);
-  p.poly([[19, 12], [20, 8], [21, 12]], f.h); antenne(p, 20, 5, 7, f.x, ST_VIO);
-  p.rect(21, 5, 3, 2, S).px(23, 6, SD).px(21, 5, SH);
-  // Drohnen auf dem Deck und eine startende
-  const dr = (x, y) => p.karte(x, y, ['rr.rr', '.cSc.'], { r: '#c6d0da', c: f.x, S });
-  dr(3, 17); dr(10, 17);
-  p.karte(25, 13, ['rr..rr', '.cSSc.', '..cc..'], { r: '#c6d0da', c: f.x, S }); p.px(27, 16, ST_VIO);
+  p.ellipse(16, 15, 15, 4, f.d); p.ellipse(16, 14, 15, 3.5, f.h); p.ellipse(16, 13, 10, 2, f.l);
+  p.ellipse(16, 11, 5, 3, ST_EIS); p.px(15, 10, ST_LICHT).px(17, 10, '#ffffff');
+  for (let a = 0; a < 12; a++) { const w = a / 12 * Math.PI * 2; p.px(Math.round(16 + Math.cos(w) * 13), Math.round(15 + Math.sin(w) * 2.8), ST_VIO); }
+  p.rect(9, 15, 14, 1, S).px(9, 15, SH);
+  p.karte(1, 4, ['.l.', 'lhh'], { l: f.l, h: f.d }); p.karte(27, 6, ['l.', 'hh'], { l: f.l, h: f.d });
+  for (let y = 19; y < 27; y++) if (y % 2) { p.px(15, y, ST_EIS); p.px(17, y, ST_VIO); }
   wasser(p, 0, 31);
 });
 
-// Phasen-U-Boot.
 einheit('phasen_u_boot', (p) => {
-  // großes weißes Tauchboot mit Turm, orangem Leuchtband und glühendem Pumpjet
-  const f = { h: ST.d, d: ST.x, l: ST.h };
-  p.poly([[3, 25], [8, 22], [26, 22], [30, 24], [30, 25], [27, 27], [8, 27]], f.h);
-  p.rect(8, 22, 18, 1, f.l).rect(8, 27, 19, 1, f.d);
-  p.rect(9, 24, 17, 1, ST_VIO); for (let x = 11; x <= 24; x += 4) p.px(x, 24, ST_LICHT);
-  p.rect(9, 23, 16, 1, S).px(9, 23, SH);
-  p.poly([[13, 22], [15, 17], [21, 17], [22, 22]], f.h); p.rect(15, 17, 6, 1, f.l); p.linie(21, 17, 22, 21, f.d);
-  p.rect(16, 19, 4, 1, '#3c404c').px(17, 19, ST_EIS);
-  antenne(p, 18, 14, 16, f.d, ST_EIS);
-  p.rect(1, 23, 3, 5, f.d).rect(2, 24, 1, 3, ST_VIO).px(2, 25, ST_LICHT);
-  eintauchen(p, 25, 27);
-  wasser(p, 0, 31);
-  p.px(1, 28, ST_VIO).px(0, 28, ST_VIO_D);
+  // Mantaform unter der Oberfläche: breite Schwingen, zwei leuchtende Augen, nur die Kristallflosse durchstößt das Wasser
+  const f = ST;
+  p.rect(0, 23, 32, 9, '#2a5a8a');
+  p.poly([[2, 28], [10, 25], [16, 24], [26, 25], [31, 27], [24, 30], [8, 30]], f.x);
+  p.poly([[6, 28], [16, 25], [27, 27], [16, 29]], f.d);
+  p.px(24, 26, ST_EIS).px(26, 26, ST_EIS).px(25, 26, '#ffffff');
+  p.rect(10, 27, 9, 1, S).px(10, 27, SH);
+  p.poly([[14, 24], [17, 15], [19, 24]], f.h); p.linie(14, 24, 17, 15, f.l); p.px(17, 19, ST_VIO).px(17, 21, ST_VIO);
+  for (let x = 0; x < 32; x += 4) p.px(x, 23, SCHAUM).px(x + 1, 23, PAL.wasserH);
 });
 
-// Sternenfähre.
 einheit('sternenfaehre', (p) => {
-  // Ekranoplan: Rumpf mit kurzen Stummelflügeln knapp über dem Wasser, Triebwerke am Bug, Gischt darunter
+  // senkrecht startendes Shuttle auf drei Landebeinen, Triebwerksflammen nach unten, Frachtluke offen
   const f = ST;
-  p.poly([[2, 17], [24, 16], [30, 18], [29, 21], [4, 22], [1, 20]], f.h);
-  p.rect(4, 16, 20, 1, f.l).rect(4, 21, 24, 1, f.d);
-  p.rect(5, 18, 18, 1, S).px(5, 18, SH);
-  p.rect(25, 17, 3, 1, '#9ad0e8');
-  for (let x = 8; x <= 20; x += 3) p.px(x, 19, '#3c404c');
-  p.poly([[10, 21], [20, 21], [22, 24], [8, 24]], f.d); p.rect(9, 24, 13, 1, f.x);
-  p.poly([[1, 20], [3, 11], [6, 11], [6, 17]], f.h); p.rect(3, 11, 4, 1, S);
-  p.rect(20, 13, 6, 2, f.h).rect(20, 13, 6, 1, f.l).px(19, 14, ST_VIO).px(18, 14, ST_EIS);
-  p.rect(1, 18, 3, 1, ST_VIO_D);
-  wasser(p, 0, 31, 28);
-  for (const x of [9, 13, 17, 21]) p.px(x, 27, SCHAUM).px(x + 1, 27, PAL.wasserH);
+  p.poly([[11, 24], [11, 9], [16, 2], [21, 9], [21, 24]], f.h);
+  p.linie(11, 9, 16, 2, f.l); p.linie(16, 2, 21, 9, f.d); p.rect(20, 9, 1, 15, f.d); p.rect(11, 9, 1, 15, f.l);
+  p.rect(13, 7, 6, 2, ST_EIS).px(14, 7, ST_LICHT);
+  p.rect(12, 13, 8, 5, f.x); p.rect(13, 14, 6, 3, '#2a3050'); p.px(14, 15, ST_VIO).px(17, 16, ST_VIO);
+  p.rect(12, 19, 8, 2, S).rect(12, 19, 8, 1, SH);
+  p.poly([[11, 18], [6, 24], [11, 24]], f.d); p.poly([[21, 18], [26, 24], [21, 24]], f.d);
+  p.linie(8, 24, 6, 28, f.x); p.linie(24, 24, 26, 28, f.x); p.rect(5, 28, 3, 1, f.x); p.rect(25, 28, 3, 1, f.x);
+  for (const x of [13, 18]) { p.rect(x, 25, 2, 1, ST_LICHT); p.rect(x, 26, 2, 1, ST_EIS); p.px(x, 27, ST_VIO).px(x + 1, 28, ST_VIO_D); }
+  p.rect(9, 29, 15, 1, '#5a6a8a');
 });
