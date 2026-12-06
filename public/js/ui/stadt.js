@@ -11,6 +11,7 @@ import * as REGELN from '../../shared/regeln.js';
 import { ERTRAG_RATE as F, WIRTSCHAFT_TEMPO, STD, bauTempo, zufriedenheitsFaktor, stadtUnzufriedenheit, freierGebaeudeUnterhalt, STADT_RADIUS_ARBEIT, ABBRUCH_ERSTATTUNG } from '../../shared/regeln.js';
 import { sprite } from '../grafik/sprites.js';
 import { ton } from '../audio.js';
+import { abklingSekunden } from '../../shared/abklingzeit.js';
 
 /** el() mit zusammengeführtem class-Attribut (sonst würde es die Klassen aus dem Tag überschreiben). */
 function el(tag, attr, ...kinder) {
@@ -445,7 +446,7 @@ function listeZeichnen(s) {
     teile.push(el('div.st-gruppe', el('h3', { text: S().gruppe[art] + ' (' + g.length + ')' })));
     if (art === 'wunder') teile.push(el('div.st-hinweis', symbol('ui', 'wunder', { px: 20 }), el('span.klein', { text: S().wunderHinweis })));
     if (!g.length) teile.push(el('div.klein', { style: { marginBottom: '10px' }, text: S().nichtsBaubar[art] }));
-    else teile.push(el('div.st-liste', art === 'einheit' ? einheitenNachKette(g, s) : g.map((x) => eintragEl(x, s))));
+    else teile.push(art === 'einheit' ? einheitenListeMitDetail(g, s) : el('div.st-liste', g.map((x) => eintragEl(x, s))));
   }
   z.listeEl.replaceChildren(...teile);
 }
@@ -465,42 +466,90 @@ function ketteVon(id) {
   }
   return kettenWurzel[id] || id;
 }
-/** Einheiten nach Aufrüst-Linien: Jede Linie bekommt eine Überschrift, oben stehen die aktuellen Einheiten
- *  (mit Herkunft: „aus Kavallerie“ oder „eigener Zweig“), darunter klappt eine eigene Zeile die älteren auf. */
-function einheitenNachKette(g, s) {
+// ---------- Einheiten: kompakte Liste links, großes Detailfeld rechts ----------
+const EINHEIT_GRUPPEN = [
+  ['land', 'Landtruppen', (d) => !['reiter'].includes(d.klasse) && !SEE.has(d.klasse) && !LUFT_K.has(d.klasse) && !ZIVIL_K.has(d.klasse)],
+  ['reiter', 'Reiter & Panzer', (d) => d.klasse === 'reiter'],
+  ['see', 'Schiffe', (d) => SEE.has(d.klasse)],
+  ['luft', 'Flugzeuge & Raketen', (d) => LUFT_K.has(d.klasse)],
+  ['zivil', 'Zivil & Späher', (d) => ZIVIL_K.has(d.klasse)],
+];
+const SEE = new Set(['see_nah', 'see_fern', 'see_zivil', 'u_boot', 'traeger', 'transport']);
+const LUFT_K = new Set(['jaeger', 'bomber', 'rakete', 'atom']);
+const ZIVIL_K = new Set(['zivil', 'spaeher', 'haendler']);
+
+/** Aktuelle und ältere Einheiten einer Gruppe: veraltet ist eine Einheit, wenn eine Nachfolgerin baubar ist. */
+function aktuellUndAelter(l) {
+  const baubar = new Set(l.filter((x) => !x.grund).map((x) => x.id));
+  const veraltet = (x) => { let u = EINHEIT[x.id]?.upgrade, n = 0; while (u && n++ < 20) { if (baubar.has(u)) return true; u = EINHEIT[u]?.upgrade; } return false; };
+  const sort = (a, b) => (ketteVon(a.id) < ketteVon(b.id) ? -1 : ketteVon(a.id) > ketteVon(b.id) ? 1 : 0) || ((kettenTiefe[b.id] || 0) - (kettenTiefe[a.id] || 0));
+  const neu = l.filter((x) => !veraltet(x)).sort((a, b) => (!!a.grund - !!b.grund) || sort(a, b));
+  const alt = l.filter((x) => veraltet(x)).sort(sort);
+  return { neu, alt };
+}
+
+function einheitenListeMitDetail(g, s) {
   const z = offen; z.ketteOffen ||= {};
-  const gruppen = new Map();
-  for (const x of g) { const k = ketteVon(x.id); if (!gruppen.has(k)) gruppen.set(k, []); gruppen.get(k).push(x); }
-  const vorgaenger = (id) => Object.values(EINHEIT).filter((d) => d.upgrade === id);
+  const gruppen = EINHEIT_GRUPPEN.map(([id, name, passt]) => ({ id, name, l: g.filter((x) => EINHEIT[x.id] && passt(EINHEIT[x.id])) })).filter((gr) => gr.l.length);
+  const sichtbar = [];
+  for (const gr of gruppen) { const { neu, alt } = aktuellUndAelter(gr.l); gr.neu = neu; gr.alt = alt; sichtbar.push(...neu); if (z.ketteOffen[gr.id]) sichtbar.push(...alt); }
+  let wahl = g.find((x) => x.id === z.einheitWahl) || sichtbar[0];
+  z.einheitWahl = wahl?.id;
+  const zeile = (x, alt) => {
+    const d = EINHEIT[x.id];
+    return el('div.stb-zeile' + (x.id === wahl?.id ? '.an' : '') + (x.grund ? '.aus' : '') + (alt ? '.alt' : ''), {
+      role: 'button', tip: x.grund || d.beschreibung,
+      onclick: () => { z.einheitWahl = x.id; listeZeichnen(s); },
+      ondblclick: () => bestellen(x, s),
+    },
+      bauSymbol('einheit', x.id, 28),
+      el('span.stb-name', { text: d.name }),
+      el('span.stb-wert', symbol('ui', d.fern ? 'fernkampf' : 'staerke', { px: 14 }), String(d.fern || d.staerke)),
+      el('span.stb-wert' + (x.fehlt?.gold ? '.rot-t' : '.gold-t'), symbol('ui', 'gold', { px: 14 }), zahl(x.kosten?.gold || 0)),
+      el('span.stb-wert.grau-t', symbol('ui', 'zeit', { px: 14 }), dauerText(x.dauer)),
+    );
+  };
+  const links = el('div.stb-liste', gruppen.flatMap((gr) => {
+    const auf = !!z.ketteOffen[gr.id];
+    return [
+      el('div.stb-gruppe', { text: gr.name }),
+      ...gr.neu.map((x) => zeile(x, false)),
+      gr.alt.length ? el('button.stb-aelter', { onclick: () => { z.ketteOffen[gr.id] = !auf; listeZeichnen(s); } }, (auf ? '▾ ' : '▸ ') + (auf ? 'Ältere ausblenden' : `${gr.alt.length} ältere`)) : null,
+      ...(auf ? gr.alt.map((x) => zeile(x, true)) : []),
+    ];
+  }));
+  return el('div.stb', links, wahl ? einheitDetail(wahl, s) : el('div.stb-detail'));
+}
+
+function einheitDetail(x, s) {
+  const d = EINHEIT[x.id];
   const name = (id) => EINHEIT[id]?.name || id;
-  const aus = [];
-  for (const [k, l] of gruppen) {
-    const tiefe = (x) => kettenTiefe[x.id] || 0;
-    // Veraltet ist eine Einheit nur, wenn eine ihrer Nachfolgerinnen (über die Upgrade-Kette) baubar ist.
-    const baubar = new Set(l.filter((x) => !x.grund).map((x) => x.id));
-    const veraltet = (x) => { let u = EINHEIT[x.id]?.upgrade, n = 0; while (u && n++ < 20) { if (baubar.has(u)) return true; u = EINHEIT[u]?.upgrade; } return false; };
-    const sortiert = l.slice().sort((a, b) => (!!a.grund - !!b.grund) || tiefe(b) - tiefe(a));
-    let koepfe = sortiert.filter((x) => !veraltet(x));
-    if (!koepfe.length) koepfe = [sortiert[0]];
-    const aeltere = sortiert.filter((x) => !koepfe.includes(x));
-    if (l.length > 1) {
-      const kl = T.lexikon.klassen[EINHEIT[koepfe[0].id]?.klasse] || '';
-      aus.push(el('div.st-linie', el('span', { text: (kl ? kl + '-Linie' : 'Linie') }), el('span.klein', { text: koepfe.length > 1 ? `${koepfe.length} Zweige` : '' })));
-    }
-    for (const x of koepfe) {
-      const vor = vorgaenger(x.id).map((d) => d.name);
-      const nach = EINHEIT[x.id]?.upgrade;
-      const herkunft = vor.length ? 'aus ' + vor.join(', ') : (l.length > 1 ? 'eigener Zweig' : '');
-      const hinweis = [herkunft, nach ? 'später → ' + name(nach) : ''].filter(Boolean).join(' · ');
-      aus.push(eintragEl(x, s, hinweis));
-    }
-    if (aeltere.length) {
-      const auf = !!z.ketteOffen[k];
-      aus.push(el('button.st-ketten-zeile', { onclick: (ev) => { ev.stopPropagation(); z.ketteOffen[k] = !auf; listeZeichnen(s); } }, el('span', { text: (auf ? '▾ ' : '▸ ') + (auf ? 'Ältere ausblenden' : `${aeltere.length} ältere ${aeltere.length === 1 ? 'Einheit' : 'Einheiten'} dieser Linie`) })));
-      if (auf) for (const a of aeltere) { const e = eintragEl(a, s, EINHEIT[a.id]?.upgrade ? 'rüstet auf zu ' + name(EINHEIT[a.id].upgrade) : ''); e.classList.add('st-aelter'); aus.push(e); }
-    }
-  }
-  return aus;
+  const vor = Object.values(EINHEIT).filter((e) => e.upgrade === x.id).map((e) => e.name);
+  const linie = [vor.length ? vor.join(' / ') : null, d.name, d.upgrade ? name(d.upgrade) : null].filter(Boolean).join(' → ');
+  const wert = (ico, text, t) => el('span.stb-dw', { tip: t }, symbol('ui', ico, { px: 16 }), text);
+  const pause = abklingSekunden(d);
+  const b = { art: 'bauen', stadt: s.id, typ: 'einheit', id: x.id };
+  return el('div.stb-detail',
+    el('div.stb-kopf', el('div.stb-bild', bauSymbol('einheit', x.id, 104)), el('div', el('b', { text: d.name }), el('div.grau-t', { text: (T.lexikon.klassen[d.klasse] || '') + ' · ' + (ZEITALTER[d.zeitalter]?.name || '') }))),
+    el('div.stb-werte',
+      wert('staerke', 'Stärke ' + d.staerke),
+      d.fern ? wert('fernkampf', 'Fernkampf ' + d.fern) : null,
+      d.reichweite ? wert('reichweite', 'Reichweite ' + d.reichweite) : null,
+      wert('tempo', 'Tempo ' + (d.tempo || 0)),
+      wert('sicht', 'Sicht ' + (d.sicht || 2)),
+      pause ? wert('zeit', 'Pause ' + dauerText(pause * 1000), 'Pause nach einem Angriff') : null,
+      d.unterhalt ? wert('gold', '−' + z1(d.unterhalt) + ' Gold/h', 'Unterhalt') : null,
+      wert('zeit', 'Bauzeit ' + dauerText(x.dauer)),
+    ),
+    kostenEl(x.kosten, x.fehlt),
+    el('div.stb-linie', { text: 'Linie: ' + linie }),
+    (d.boni || []).length ? el('div.gold-t.klein', { text: d.boni.map((bo) => `+${bo.wert} gegen ${T.lexikon.gegen[bo.gegen] || bo.gegen}`).join(' · ') }) : null,
+    el('div.stb-text', { text: d.beschreibung || '' }),
+    x.grund ? el('div.rot-t', { text: x.grund }) : x.fehlt ? el('div.gold-t.klein', { text: S().fehltLang(fehltText(x.fehlt)) }) : null,
+    el('div.stb-knoepfe',
+      el('button.knopf.gruen', { disabled: x.grund || null, onclick: () => bestellen(x, s) }, symbol('ui', 'bau'), 'Bauen'),
+      el('button.knopf', { disabled: x.grund || null, onclick: () => senden({ ...b, vormerken: true }, d.name) }, symbol('ui', 'uhr'), S().vormerken)),
+  );
 }
 
 function kurzInfo(x) {

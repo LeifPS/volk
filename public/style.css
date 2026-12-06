@@ -191,3 +191,28 @@ h1 { font-size: 24px; } h2 { font-size: 18px; color: var(--akzent); } h3 { font-
 .st-ketten-zeile { grid-column: 1 / -1; display: block; width: 100%; text-align: left; margin: 0 0 4px; padding: 3px 8px; background: transparent; border: 2px dashed #3a4466; color: #9aa4bc; font: inherit; font-size: 12px; cursor: pointer; }
 .st-ketten-zeile:hover { color: #e8e2d0; border-color: #6a78a8; }
 .st-aelter { opacity: 0.8; }
+
+/* Bauliste Einheiten: kompakte Liste + Detailfeld */
+.stb { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.stb-liste { flex: 1 1 380px; min-width: 0; max-width: 520px; }
+.stb-gruppe { color: #f1c40f; font-family: Silkscreen, monospace; font-size: 11px; letter-spacing: 1px; margin: 8px 0 2px; display: flex; align-items: center; gap: 8px; }
+.stb-gruppe::after { content: ''; flex: 1; height: 2px; background: #3a4466; }
+.stb-zeile { display: grid; grid-template-columns: 30px 1fr 52px 70px 74px; align-items: center; gap: 6px; padding: 3px 6px; border-bottom: 1px solid #262e44; cursor: pointer; font-size: 13px; }
+.stb-zeile:hover { background: #232a40; }
+.stb-zeile.an { background: #2a3250; box-shadow: inset 3px 0 0 #f1c40f; }
+.stb-zeile.aus { opacity: 0.5; } .stb-zeile.alt { opacity: 0.75; padding-left: 14px; }
+.stb-zeile canvas.symbol { image-rendering: pixelated; }
+.stb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stb-wert { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; white-space: nowrap; }
+.stb-aelter { display: block; background: none; border: none; color: #9aa4bc; font: inherit; font-size: 12px; padding: 3px 6px; cursor: pointer; }
+.stb-aelter:hover { color: #e8e2d0; }
+.stb-detail { flex: 1 1 320px; min-width: 260px; position: sticky; top: 0; background: #1e2436; border: 3px solid #000; box-shadow: inset 0 0 0 2px #3a4466; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.stb-kopf { display: flex; gap: 12px; align-items: center; } .stb-kopf b { font-family: Silkscreen, monospace; font-size: 19px; }
+.stb-bild { width: 100px; height: 100px; flex: none; overflow: hidden; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, #3a4a6a, #151a28 80%); border: 3px solid #000; }
+.stb-werte { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 14px; }
+.stb-dw { display: inline-flex; align-items: center; gap: 5px; }
+.stb-linie { color: #8fb4e8; font-size: 12px; }
+.stb-text { color: #b8c0d4; font-size: 13px; }
+.stb-knoepfe { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.grau-t { color: #9aa4bc; }
+@media (max-width: 720px) { .stb { flex-direction: column-reverse; } .stb-liste { max-width: none; width: 100%; } .stb-detail { position: static; width: 100%; } }
