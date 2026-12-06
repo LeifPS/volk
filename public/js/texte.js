@@ -79,7 +79,7 @@ export const T = {
     aufloesen: 'Löst die Einheit auf. Du bekommst einen Teil des Goldes zurück.',
     aufruesten: 'Rüstet die Einheit gegen Gold auf die neuere Version auf (nur im eigenen Gebiet). Das dauert länger als der Neubau in der Stadt; solange ist die Einheit nicht einsatzbereit. Dafür behält sie Erfahrung und Beförderungen und braucht keinen Bauplatz.',
     handel: 'Wähle eine Zielstadt. Die Karawane pendelt dann und bringt dauerhaft Gold.',
-    pluendern: 'Zerstört die feindliche Verbesserung auf diesem Feld vorübergehend und bringt Gold (nur im Krieg).',
+    pluendern: 'Zerstört die feindliche Verbesserung oder den Distrikt auf diesem Feld vorübergehend. Bringt Gold (mehr in späteren Zeitaltern) und heilt die Einheit um 25 LP; danach braucht sie eine kurze Pause (nur im Krieg).',
   },
   // Kampf
   kampfvorschau: 'Kampfvorschau', angriffBestaetigen: 'Angreifen!', dein: 'Dein', gegner: 'Gegner', erwarteterSchaden: 'Erwarteter Schaden',

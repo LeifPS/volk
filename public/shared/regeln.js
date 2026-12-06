@@ -106,6 +106,7 @@ export const KAMPF = {
   befestigt: 4,
   eigenerBoden: 2,
   flanke: 2,
+  flankeProzent: 3,   // zusätzlich je Nachbar: 3 % der Grundstärke der Einheit
   unterstuetzung: 2,
   flussMalus: 3,
   unterversorgt: 5,

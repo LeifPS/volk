@@ -10,6 +10,8 @@ import { bereichVon, schichtVon, istMilitaer } from './einheiten.js';
 
 /** Luftlandung: so lange nach dem Absprung kann ein Fallschirmjäger kämpfen, aber noch keine Stadt erobern. */
 const LUFTLANDUNG_SAMMELN = 30 * 60 * 1000;
+/** Plündern heilt die Einheit um so viele Lebenspunkte. */
+const PLUENDER_HEILUNG = 25;
 const FERN_KLASSEN = new Set(['fernkampf', 'belagerung', 'see_fern', 'flak', 'bomber', 'jaeger', 'rakete']);
 const EROBERER = new Set(['nahkampf', 'reiter', 'see_nah']);
 
@@ -156,14 +158,23 @@ export const kampf = {
   },
   gegenText(k) { return { reiter: 'Reiter', stadt: 'Städte', luft: 'Flugzeuge', see: 'Schiffe', nahkampf: 'Nahkämpfer', fernkampf: 'Fernkämpfer', belagerung: 'Belagerung', land: 'Landeinheiten', u_boot: 'U-Boote', fahrzeug: 'Fahrzeuge' }[k] || k; },
 
-  flankenBonus(angreifer, zielFeld, zielVolk) {
+  /** Flankieren (Civ 6): jede weitere eigene Landeinheit neben dem Ziel stärkt den Nahkampf-Angreifer;
+   *  Unterstützung: jede Landeinheit des Verteidigers neben ihm stärkt die Verteidigung. Der Bonus wächst mit dem
+   *  Zeitalter der Einheit (sonst wären +2 im Spätspiel bei Stärke 200 bedeutungslos), höchstens 4 Nachbarn zählen. */
+  flankenBonus(angreifer, zielFeld, zielVolk, verteidiger = null) {
     let n = 0, u = 0;
-    for (const nb of nachbarn(zielFeld)) for (const x of this.einheitenAuf(nb)) {
-      if (!istMilitaer(EINHEIT[x.typ])) continue;
-      if (x.volk === angreifer.volk && x.id !== angreifer.id) n++;
-      if (x.volk === zielVolk) u++;
+    const k = karte();
+    for (const nb of nachbarn(zielFeld)) {
+      if (nb < 0 || GELAENDE[k.gelaende[nb]]?.wasser) continue;
+      for (const x of this.einheitenAuf(nb)) {
+        const xd = EINHEIT[x.typ];
+        if (!istMilitaer(xd) || bereichVon(xd) !== 'land' || x.in) continue;
+        if (x.volk === angreifer.volk && x.id !== angreifer.id) n++;
+        if (x.volk === zielVolk) u++;
+      }
     }
-    return { flanke: n * KAMPF.flanke, unterstuetzung: u * KAMPF.unterstuetzung };
+    const je = (e) => KAMPF.flanke + Math.round((EINHEIT[e?.typ]?.staerke || 0) * KAMPF.flankeProzent / 100);
+    return { flanke: Math.min(4, n) * je(angreifer), unterstuetzung: Math.min(4, u) * (verteidiger ? je(verteidiger) : KAMPF.unterstuetzung), n: Math.min(4, n), u: Math.min(4, u) };
   },
 
   /** Wer darf Flugzeuge angreifen? Andere Flugzeuge, Flugabwehr und Fernkämpfer (Nahkämpfer erreichen sie nicht). */
@@ -208,10 +219,10 @@ export const kampf = {
     if (ziel.stadt) D = this.stadtStaerke(ziel.stadt);
     else D = this.einheitStaerke(ziel.einheit, 'verteidigung', art, { einheit: e });
     if (art === 'nah' && !ziel.stadt) {
-      const fl = this.flankenBonus(e, feld, ziel.volk);
+      const fl = this.flankenBonus(e, feld, ziel.volk, ziel.einheit);
       const ffl = fl.flanke * (this.befMax(e, 'flanke_faktor') || 1), fun = fl.unterstuetzung * (this.befMax(ziel.einheit, 'unterstuetzung_faktor') || 1);
-      if (ffl) A.liste.push({ text: 'Flankenangriff' + (ffl > fl.flanke ? ' (doppelt durch Beförderung)' : ''), wert: ffl });
-      if (fun) D.liste.push({ text: 'Unterstützung durch Nachbarn' + (fun > fl.unterstuetzung ? ' (doppelt durch Beförderung)' : ''), wert: fun });
+      if (ffl) A.liste.push({ text: `Flankenangriff (${fl.n} Nachbar${fl.n > 1 ? 'n' : ''})` + (ffl > fl.flanke ? ' doppelt durch Beförderung' : ''), wert: ffl });
+      if (fun) D.liste.push({ text: `Unterstützung (${fl.u} Nachbar${fl.u > 1 ? 'n' : ''})` + (fun > fl.unterstuetzung ? ' doppelt durch Beförderung' : ''), wert: fun });
       A.wert += ffl; D.wert += fun;
     }
     let anVert = erwarteterSchaden(A.wert, D.wert);
@@ -597,15 +608,17 @@ export const kampf = {
     pruefe(this.hatOption(v, 'pluendern'), `Plündern erfordert die Forschung "${this.forschungsName(FREIGESCHALTET_DURCH['option:pluendern'])}".`);
     pruefe(istMilitaer(EINHEIT[e.typ]), 'Nur Militäreinheiten können plündern.');
     this.pruefeNichtEingeschifft(e, 'plündern');
+    this.pruefeBereit(e);
     const f = this.z.felder[e.feld];
     const bes = this.besitzer(e.feld);
     if (f && f.d) {
       pruefe(bes != null && bes !== v.id, 'Das eigene Land plündert man nicht.');
       const hd = this.kampfHindernis(v.id, bes); pruefe(!hd, hd);
       pruefe(this.distriktPluendern(e.feld, v.id), 'Dieser Distrikt ist schon geplündert.');
-      const pg0 = Math.round(60 * (1 + this.befMax(e, 'pluendern_prozent') / 100));
+      const pg0 = Math.round(this.pluenderBeute(v, 2) * (1 + this.befMax(e, 'pluendern_prozent') / 100));
       this.aendern(v.id); v.gold += pg0; this.epGeben(e, EP.pluendern, bes); this.befoerderungPruefen(e); this.kampfVermerken(v.id, bes);
-      return { gold: pg0 };
+      const geheilt0 = this.pluenderFolgen(e);
+      return { gold: pg0, geheilt: geheilt0 };
     }
     pruefe(f && f.v && !(f.pl > this.t), 'Hier gibt es nichts zu plündern.');
     pruefe(bes != null && bes !== v.id, 'Das eigene Land plündert man nicht.');
@@ -614,14 +627,26 @@ export const kampf = {
     this.aendern(bes); this.aendern(v.id);
     this.setzeFeld(e.feld, { pl: this.t + 12 * STD });
     this.ablaufPlanen(bes, this.t + 12 * STD);
-    const pg = Math.round(30 * (1 + (this.befMax(e, 'pluendern_prozent') + (this.raten(v.id).boni.pluendern_prozent || 0)) / 100));
+    const pg = Math.round(this.pluenderBeute(v, 1) * (1 + (this.befMax(e, 'pluendern_prozent') + (this.raten(v.id).boni.pluendern_prozent || 0)) / 100));
     v.gold += pg;
     this.epGeben(e, EP.pluendern, bes);
     this.befoerderungPruefen(e);
     this.kampfVermerken(v.id, bes);
     this.meldung(bes, `${v.name} hat ${VERBESSERUNG[f.v].name} geplündert.`, { art: 'kampf', feld: e.feld, wichtig: true });
     delete this._raten[bes]; delete this._raten[v.id];
-    return { gold: pg };
+    const geheilt = this.pluenderFolgen(e);
+    return { gold: pg, geheilt };
+  },
+  /** Beute beim Plündern: wächst mit dem Zeitalter des Plünderers (Distrikte bringen das Doppelte). */
+  pluenderBeute(v, faktor) { return faktor * (30 + 45 * (v.zeitalter || 0)); },
+  /** Plündern wie in Civ 6: die Einheit versorgt sich (+25 LP) und ist danach eine Weile beschäftigt. */
+  pluenderFolgen(e) {
+    this.hpAbrechnen?.(e);
+    const vor = e.hp;
+    e.hp = Math.min(100, e.hp + PLUENDER_HEILUNG);
+    e.abkling_bis = Math.max(e.abkling_bis || 0, this.t + Math.round(this.abklingzeit(e) * 1000 / 2));
+    this.markiere('e' + e.id);
+    return Math.round(e.hp - vor);
   },
 
   // ---------- Luft ----------
