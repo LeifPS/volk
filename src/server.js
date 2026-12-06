@@ -176,7 +176,7 @@ export class WeltServer {
   // ---------- HTTP ----------
   async http(pfad, methode, daten, ip, auth) {
     const rest = this.aufholen();
-    if (pfad === '/api/status') return { ok: true, version: VERSION, rueckstand_min: rest ? Math.round(this.rueckstand() / 60e3) : 0, spieler: this.spiel.alleVoelker().filter((v) => v.art === 'spieler').length, online: this.spiel.alleVoelker().filter((v) => v.art === 'spieler' && v.verbunden > 0).length, zeit: jetzt(), zeitregler: this.zeitreglerErlaubt() };
+    if (pfad === '/api/status') return { ok: true, version: VERSION, build: this.env.CF_VERSION_METADATA?.id || null, rueckstand_min: rest ? Math.round(this.rueckstand() / 60e3) : 0, spieler: this.spiel.alleVoelker().filter((v) => v.art === 'spieler').length, online: this.spiel.alleVoelker().filter((v) => v.art === 'spieler' && v.verbunden > 0).length, zeit: jetzt(), zeitregler: this.zeitreglerErlaubt() };
     if (pfad === '/api/registrieren' && methode === 'POST') { const r = await this.konten.registrieren(daten?.name, daten?.passwort, ip); this.speichern(); return r; }
     if (pfad === '/api/anmelden' && methode === 'POST') { const r = await this.konten.anmelden(daten?.name, daten?.passwort, ip); this.speichern(); if (r.ok) { const k = this.konten.konten[r.name.toLowerCase()]; r.volk = k?.volk || null; } return r; }
     if (pfad === '/api/abmelden' && methode === 'POST') { this.konten.abmelden(daten?.token); this.speichern(); return { ok: true }; }
@@ -256,7 +256,7 @@ export class WeltServer {
     this.aufholen();
     if (info?.volk && this.spiel.z.voelker[info.volk] && !info.gezaehlt) { this.spiel.verbindung(info.volk, true); this.sockets.setzeInfo(ws, { ...info, gezaehlt: true }); }
     this.letzte.delete(ws);
-    this.sockets.sende(ws, JSON.stringify({ t: 'hallo', konto: info?.konto, volk: info?.volk || null, zeit: jetzt(), version: VERSION, farben: this.spiel.alleVoelker().map((v) => v.farbe) }));
+    this.sockets.sende(ws, JSON.stringify({ t: 'hallo', konto: info?.konto, volk: info?.volk || null, zeit: jetzt(), version: VERSION, build: this.env.CF_VERSION_METADATA?.id || null, farben: this.spiel.alleVoelker().map((v) => v.farbe) }));
     this.nachAenderung();
   }
 
