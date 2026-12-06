@@ -99,13 +99,29 @@ export const diplomatie = {
       let w = this.besitzer(i);
       if (w == null) { const e = this.einheitenAuf(i).find((x) => x.volk !== vid); if (e) w = e.volk; }
       if (w == null || w === vid || v.bekannt[w]) continue;
-      const o = this.z.voelker[w];
-      if (!o || o.art === 'tiere' || o.art === 'barbar') continue;
-      v.bekannt[w] = this.t;
-      o.bekannt = o.bekannt || {}; if (!o.bekannt[vid]) o.bekannt[vid] = this.t;
-      this.markiere('v' + w);
-      this.meldung(vid, `Erstkontakt: Du hast ${o.name} getroffen${o.art === 'stadtstaat' ? ' (Stadtstaat)' : o.art === 'ki' ? '' : ' (Spieler)'}.`, { art: 'diplomatie', feld: i });
-      this.meldung(w, `Erstkontakt: ${v.name} hat dich entdeckt.`, { art: 'diplomatie' });
+      this.kontaktHerstellen(vid, w, i);
+    }
+  },
+  /** Erstkontakt zwischen vid und w (beidseitig), mit Meldung. */
+  kontaktHerstellen(vid, w, feld) {
+    const v = this.z.voelker[vid], o = this.z.voelker[w];
+    if (!v || !o || w === vid || o.art === 'tiere' || o.art === 'barbar') return;
+    v.bekannt = v.bekannt || {}; if (v.bekannt[w]) return;
+    v.bekannt[w] = this.t;
+    o.bekannt = o.bekannt || {}; if (!o.bekannt[vid]) o.bekannt[vid] = this.t;
+    this.markiere('v' + w); this.markiere('v' + vid);
+    this.meldung(vid, `Erstkontakt: Du hast ${o.name} getroffen${o.art === 'stadtstaat' ? ' (Stadtstaat)' : o.art === 'ki' ? '' : ' (Spieler)'}.`, { art: 'diplomatie', feld });
+    this.meldung(w, `Erstkontakt: ${v.name} hat dich entdeckt.`, { art: 'diplomatie' });
+  },
+  /** Wer die Stadt eines anderen Volkes auf seiner Karte hat (erkundet), kennt dieses Volk – auch wenn das Gebiet
+   *  schon erkundet war, bevor die Stadt dort stand oder bevor sie dem Volk gehörte. */
+  kontakteAusKarte(vid) {
+    const v = this.z.voelker[vid];
+    if (!v || (v.art !== 'spieler' && v.art !== 'ki')) return;
+    const n = this.nebel(vid);
+    for (const s of this.alleStaedte()) {
+      if (s.volk === vid || v.bekannt?.[s.volk]) continue;
+      if (this.istErkundet(n, s.feld)) this.kontaktHerstellen(vid, s.volk, s.feld);
     }
   },
   kennt(a, b) { const v = this.z.voelker[a]; return !!(v && v.bekannt && v.bekannt[b]); },

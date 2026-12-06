@@ -474,7 +474,7 @@ export const einheiten = {
       const m = 1 << (i & 7);
       if (!(n[i >> 3] & m)) { n[i >> 3] |= m; neue.push(i); (this._neuErkundet ||= {})[vid] ||= []; this._neuErkundet[vid].push(i); }
     }
-    if (neue.length) { (this.z.nebel ||= {}); this.z.nebel[vid] = null; this.markiere('n' + vid); this.kontaktePruefen?.(vid, mitte, radius); this.naturwunderEntdecken?.(vid, neue); }
+    if (neue.length) { (this.z.nebel ||= {}); this.z.nebel[vid] = null; this.markiere('n' + vid); this.kontaktePruefen?.(vid, mitte, radius); this.kontakteAusKarte?.(vid); this.naturwunderEntdecken?.(vid, neue); }
   },
 
   /** Aktuell sichtbare Felder eines Volkes (inkl. Verbündeter und verbündeter Stadtstaaten). */

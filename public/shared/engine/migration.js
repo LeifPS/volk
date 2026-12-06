@@ -18,7 +18,7 @@ import { EINHEIT } from '../daten/index.js';
 //  - Jeder Schritt hat einen Test mit dem echten Altstand (tests/daten/altstand-v1.json) in tests/migration.test.mjs.
 
 /** Aktuelle Version des Spielzustands. */
-export const ZUSTAND_VERSION = 16;
+export const ZUSTAND_VERSION = 17;
 
 /** Schritte: SCHRITTE[n] hebt einen Zustand von Version n auf n + 1. */
 export const SCHRITTE = {
@@ -376,6 +376,12 @@ export const SCHRITTE = {
       if (name) zuteilen(st, name);
     }
 
+  },
+  /** 16 -> 17: Kontakte nachholen. Wer die Stadt eines Volkes (z. B. eines Stadtstaats) schon auf der Karte hat,
+   *  kennt es jetzt auch (vorher zählte nur neu Erkundetes, früher entdeckte Gebiete blieben "unbekannt"). */
+  16(z, spiel) {
+    if (!spiel?.kontakteAusKarte) return;
+    for (const v of Object.values(z.voelker)) if (v.art === 'spieler' || v.art === 'ki') { try { spiel.kontakteAusKarte(v.id); } catch { /* weiter */ } }
   },
 };
 
