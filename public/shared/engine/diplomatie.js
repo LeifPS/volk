@@ -492,7 +492,7 @@ export const diplomatie = {
       if (ziel && ziel.volk !== e.volk) this.aendern(ziel.volk);
       r.aktiv = true;
       this.routeWegeBauen(e, r);
-      this.meldung(e.volk, `Handelsroute nach ${ziel?.name} eingerichtet: +${this.routenWert(r)} Gold pro Stunde.`, { art: 'handel', feld: e.feld, wichtig: true });
+      this.meldung(e.volk, `Handelsroute nach ${ziel?.name} eingerichtet: +${this.routenWert(r, e)} Gold pro Stunde.`, { art: 'handel', feld: e.feld, wichtig: true });
       if (ziel && ziel.volk !== e.volk) this.meldung(ziel.volk, `${v.name} hat eine Handelsroute zu ${ziel.name} eingerichtet. Du verdienst mit.`, { art: 'handel' });
       if (ziel) { delete this._raten[ziel.volk]; }
       delete this._raten[e.volk];

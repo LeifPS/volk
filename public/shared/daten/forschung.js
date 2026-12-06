@@ -342,23 +342,28 @@ const ROH = [
   ['kampfroboter_technik', 'Kampfroboter', 'militaer', 45, ['lernende_maschinen', 'infanterietaktik'], ['e:kampfroboter'], 'Stählerne Soldaten, die nie müde werden.'],
   ['exoskelette', 'Exoskelette', 'militaer', 45, ['lernende_maschinen', 'seltene_erden_abbau', 'verbundpanzerung'], ['e:exoskelett_infanterie'], 'Kraftverstärkte Anzüge machen aus Soldaten kleine Riesen.'],
   ['schwarmdrohnen', 'Schwarmdrohnen', 'luft', 45, ['drohnentechnik', 'lernende_maschinen'], ['e:drohnenschwarm'], 'Hunderte kleiner Drohnen handeln wie ein einziger Vogelschwarm.'],
+  ['satellitenkonstellation', 'Satellitenkonstellation', 'raumfahrt', 45, ['orbitalforschung', 'lernende_maschinen'], ['e:aufklaerungsdrohne'], 'Tausende kleiner Satelliten umspannen die Erde. Nichts bleibt mehr verborgen.'],
   // Spalte 46
   ['intelligente_netze', 'Intelligente Netze', 'industrie', 46, ['autonome_fahrzeuge', 'solartechnik'], ['w:solarfeld', 'g:intelligentes_stromnetz'], 'Das Stromnetz lernt, wann und wo Energie gebraucht wird.'],
   ['genom_bearbeitung', 'Genom-Bearbeitung', 'wissen', 46, ['sprachverstehen', 'moderne_medizin'], ['g:genlabor', 'b:heilung_prozent=10'], 'Krankheiten werden an der Wurzel geheilt.'],
   ['vertikale_landwirtschaft', 'Vertikale Landwirtschaft', 'wirtschaft', 46, ['autonome_fahrzeuge', 'landtechnik'], ['g:vertikalfarm', 'b:nahrung_prozent=5'], 'Felder stapeln sich in Türmen mitten in der Stadt.'],
   ['laserabwehr_technik', 'Laserabwehr', 'militaer', 46, ['schwarmdrohnen', 'boden_luft_raketen'], ['g:laserturm', 'e:laserabwehr'], 'Lichtstrahlen holen Drohnen und Raketen vom Himmel.'],
   ['autonome_panzer_technik', 'Autonome Panzer', 'militaer', 46, ['kampfroboter_technik', 'verbundpanzerung'], ['e:autonomer_panzer'], 'Panzer ohne Besatzung, gesteuert von wachsamer Software.'],
+  ['autonome_schiffe', 'Autonome Schiffe', 'see', 46, ['autonome_fahrzeuge', 'marinelenkwaffen'], ['e:drohnenfregatte', 'e:autonomer_frachter'], 'Schiffe fahren ohne Besatzung über die Ozeane, gesteuert von wachsamer Software.'],
+  ['bauroboter_technik', 'Bauroboter', 'industrie', 46, ['autonome_fahrzeuge', 'seltene_erden_abbau'], ['e:bauroboter'], 'Roboter bauen Straßen, Farmen und Minen, Tag und Nacht.'],
   // Spalte 47
   ['virtuelle_welten', 'Virtuelle Welten', 'staat', 47, ['sprachverstehen', 'massenmedien'], ['g:virtuelles_forum', 'b:kultur_prozent=5'], 'Menschen treffen sich in Welten, die nur im Rechner existieren.'],
   ['autonome_fertigung', 'Autonome Fertigung', 'industrie', 47, ['intelligente_netze', 'robotik'], ['g:autonome_fabrik', 'b:produktion_prozent=5'], 'Fabriken planen, bauen und reparieren sich selbst.'],
   ['unterwasserdrohnen_technik', 'Unterwasserdrohnen', 'see', 47, ['schwarmdrohnen', 'marinelenkwaffen'], ['w:ozeanstadt', 'e:unterwasserdrohne'], 'Unbemannte Tauchboote lauern in der Tiefe.'],
   ['drohnenlogistik', 'Drohnenlogistik', 'wirtschaft', 47, ['autonome_fahrzeuge', 'containerlogistik'], ['g:drohnenhafen', 'b:handel_gold_prozent=10'], 'Pakete fliegen von selbst über Meere und Grenzen.'],
   ['ki_medizin', 'KI-Medizin', 'wissen', 47, ['genom_bearbeitung'], ['e:medi_drohne'], 'Ärzte bekommen einen Kollegen, der jedes Fachbuch auswendig kennt.'],
+  ['praezisionswaffen', 'Präzisionswaffen', 'militaer', 47, ['autonome_panzer_technik', 'laserabwehr_technik'], ['e:autonome_artillerie', 'e:lenkwaffentrupp'], 'Geschosse, die ihr Ziel selbst finden. Kein Panzer ist mehr sicher.'],
   // Spalte 48
   ['quantenalgorithmen', 'Quantenalgorithmen', 'wissen', 48, ['sprachverstehen', 'teilchenphysik'], ['b:wissenschaft_prozent=5'], 'Rechenwege, die viele Möglichkeiten zugleich prüfen.'],
   ['gefechts_ki', 'Gefechts-KI', 'militaer', 48, ['laserabwehr_technik', 'autonome_panzer_technik'], ['b:erfahrung_prozent=10'], 'Jedes Gefecht wird ausgewertet, jede Einheit lernt mit.'],
   ['jagddrohnen', 'Jagddrohnen', 'luft', 48, ['schwarmdrohnen', 'duesentriebwerk'], ['e:drohnenjaeger', 'e:angriffsdrohne'], 'Unbemannte Jäger und Bomber beherrschen den Himmel.'],
   ['digitale_verwaltung', 'Digitale Verwaltung', 'staat', 48, ['virtuelle_welten', 'autonome_fertigung'], ['b:unterhalt_rabatt=10'], 'Behördengänge erledigen sich in Sekunden.'],
+  ['drohnentraeger_technik', 'Drohnenträger', 'see', 49, ['autonome_schiffe', 'jagddrohnen'], ['e:drohnentraeger', 'e:arsenalschiff'], 'Schwimmende Drohnenbasen und Schiffe voller Lenkwaffen beherrschen die Meere.'],
   // Spalte 49
   ['weltgehirn_technik', 'Weltgehirn', 'wissen', 49, ['quantenalgorithmen', 'digitale_verwaltung'], ['w:weltgehirn'], 'Ein gewaltiges Netz verbindet das Wissen aller Städte.'],
 
@@ -371,18 +376,18 @@ const ROH = [
   ['fusionsreaktor_bau', 'Fusionsreaktor', 'industrie', 51, ['kernfusion', 'supraleiter'], ['g:fusionsreaktor'], 'Eine kleine Sonne in jeder Stadt.'],
   ['deuteriumgewinnung', 'Deuterium-Gewinnung', 'see', 51, ['kernfusion', 'unterwasserdrohnen_technik'], ['v:deuteriumfabrik'], 'Der Brennstoff der Fusion liegt im Meerwasser.'],
   ['quantencomputer_bau', 'Quantencomputer', 'wissen', 51, ['kernfusion', 'supraleiter', 'quantenalgorithmen'], ['g:quantenrechner'], 'Rechner, die in Minuten lösen, wofür andere Jahrtausende bräuchten.'],
-  ['magnetschwebetechnik', 'Magnetschwebetechnik', 'industrie', 51, ['kernfusion', 'supraleiter', 'autonome_fahrzeuge'], ['v:magnetbahn'], 'Züge schweben lautlos über leuchtenden Schienen.'],
+  ['magnetschwebetechnik', 'Magnetschwebetechnik', 'industrie', 51, ['kernfusion', 'supraleiter', 'bauroboter_technik'], ['v:magnetbahn'], 'Züge schweben lautlos über leuchtenden Schienen.'],
   ['plasmawaffen', 'Plasmawaffen', 'militaer', 51, ['kernfusion', 'plasmaphysik', 'exoskelette'], ['e:plasmagrenadier', 'g:plasmaschmiede'], 'Glühendes Plasma durchschlägt jede Panzerung.'],
   // Spalte 52
   ['energienetz_global', 'Weltweites Energienetz', 'wirtschaft', 52, ['fusionsreaktor_bau', 'intelligente_netze'], ['g:molekularfabrik', 'b:gold_prozent=5', 'b:unterhalt_rabatt=10'], 'Energie im Überfluss, für jede Stadt der Welt.'],
   ['schwebepanzer_technik', 'Schwebepanzer', 'militaer', 52, ['magnetschwebetechnik', 'autonome_panzer_technik'], ['e:schwebepanzer'], 'Panzer gleiten über Sumpf, Sand und Fels.'],
-  ['schienenkanonen', 'Schienenkanonen', 'militaer', 52, ['fusionsreaktor_bau', 'supraleiter', 'mehrfachraketenwerfer'], ['e:railgun_batterie'], 'Magnetfelder schleudern Geschosse schneller als jeder Knall.'],
+  ['schienenkanonen', 'Schienenkanonen', 'militaer', 52, ['fusionsreaktor_bau', 'supraleiter', 'praezisionswaffen'], ['e:railgun_batterie'], 'Magnetfelder schleudern Geschosse schneller als jeder Knall.'],
   ['energieschilde', 'Energieschilde', 'militaer', 52, ['plasmawaffen', 'laserabwehr_technik'], ['g:energieschild', 'e:schildgenerator'], 'Eine leuchtende Kuppel hält Bomben und Geschosse auf.'],
   ['hyperloop_technik', 'Hyperloop', 'staat', 52, ['magnetschwebetechnik', 'digitale_verwaltung'], ['w:kontinentalbahn', 'g:hyperloop_station'], 'Kapseln rasen durch luftleere Röhren von Stadt zu Stadt.'],
   // Spalte 53
   ['co2_entzug', 'CO2-Entzug', 'wissen', 53, ['fusionsreaktor_bau', 'klimaforschung'], ['g:co2_waescher', 'b:nahrung_prozent=5', 'b:zufriedenheit=1'], 'Anlagen holen das Treibhausgas zurück aus der Luft.'],
   ['hyperschalltechnik', 'Hyperschalltechnik', 'luft', 53, ['plasmawaffen', 'jagddrohnen'], ['e:hyperschallbomber'], 'Flugzeuge mit glühender Nase und fünffacher Schallgeschwindigkeit.'],
-  ['fusionsantrieb_schiffe', 'Fusionsantrieb für Schiffe', 'see', 53, ['fusionsreaktor_bau', 'unterwasserdrohnen_technik'], ['e:fusionszerstoerer'], 'Kriegsschiffe, die nie wieder tanken müssen.'],
+  ['fusionsantrieb_schiffe', 'Fusionsantrieb für Schiffe', 'see', 53, ['fusionsreaktor_bau', 'unterwasserdrohnen_technik', 'drohnentraeger_technik'], ['e:fusionszerstoerer'], 'Kriegsschiffe, die nie wieder tanken müssen.'],
   ['nanomedizin', 'Nanomedizin', 'wissen', 53, ['ki_medizin', 'quantencomputer_bau'], ['e:nanomediziner', 'b:heilung_prozent=10'], 'Winzige Maschinen reparieren den Körper von innen.'],
   // Spalte 54
   ['plasmaschiffe', 'Plasma-Kriegsschiffe', 'see', 54, ['fusionsantrieb_schiffe', 'energieschilde'], ['e:plasmakreuzer'], 'Schwimmende Festungen mit Plasma-Geschützen.'],
@@ -390,7 +395,7 @@ const ROH = [
   ['fusionsstaedte', 'Fusionsstädte', 'staat', 54, ['energienetz_global', 'hyperloop_technik'], ['w:farmstadt', 'b:zufriedenheit=2', 'b:kultur_prozent=5'], 'Saubere, helle Städte ohne Rauch und Lärm.'],
   // Spalte 55
   ['kuenstliche_sonne_technik', 'Künstliche Sonne', 'raumfahrt', 55, ['fusionsreaktor_bau', 'energienetz_global', 'quantencomputer_bau'], ['w:kuenstliche_sonne'], 'Ein Stern, gebaut von Menschenhand.'],
-  ['orbitalraketen', 'Orbitalraketen', 'raumfahrt', 55, ['hyperschallraketen', 'kernfusion'], ['b:sicht=1'], 'Wiederverwendbare Raketen machen den Weg ins All alltäglich.'],
+  ['orbitalraketen', 'Orbitalraketen', 'raumfahrt', 55, ['hyperschallraketen', 'kernfusion', 'satellitenkonstellation'], ['b:sicht=1'], 'Wiederverwendbare Raketen machen den Weg ins All alltäglich.'],
 
   // ======================= WELTRAUMZEITALTER (9) =======================
   // Spalte 56

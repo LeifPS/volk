@@ -3,7 +3,7 @@ import { karte } from '../karte.js';
 import { umkreis, abstand, nachbarn, RAUM_START } from '../hex.js';
 import { GELAENDE } from '../daten/gelaende.js';
 import { ROHSTOFFE, LAGERGUETER, LAGER_NAMEN } from '../daten/rohstoffe.js';
-import { GEB, WUNDER_NACH_ID, FORSCHUNG, ROHSTOFF, VERBESSERUNG, STADTSTAATEN } from '../daten/index.js';
+import { GEB, EINHEIT, WUNDER_NACH_ID, FORSCHUNG, ROHSTOFF, VERBESSERUNG, STADTSTAATEN } from '../daten/index.js';
 import { NATURWUNDER_NACH_ID } from '../daten/naturwunder.js';
 import { RELIGION_REGELN as RR } from '../daten/religion.js';
 import { SPION_WIRKUNG } from '../daten/spionage.js';
@@ -174,7 +174,7 @@ export const wirtschaft = {
       if (!e.route || !e.route.aktiv) continue;
       const von = this.z.staedte[e.route.von], nach = this.z.staedte[e.route.nach];
       if (!von || !nach) continue;
-      const wert = this.routenWert(e.route);
+      const wert = this.routenWert(e.route, e);
       if (e.volk === vid) erg.handel += wert * (1 + b.handel_gold_prozent / 100);
       else if (nach.volk === vid && nach.volk !== e.volk) erg.handel += wert * HANDEL.zielAnteil;
     }
@@ -685,12 +685,13 @@ export const wirtschaft = {
     this.markiere('g');
   },
 
-  routenWert(route) {
+  routenWert(route, e = null) {
     const von = this.z.staedte[route.von], nach = this.z.staedte[route.nach];
     if (!von || !nach) return 0;
     const d = abstand(von.feld, nach.feld);
     let w = HANDEL.grundGold + d * HANDEL.jeFeld + (von.bev + nach.bev) * 0.3;
     if (von.volk !== nach.volk) w *= HANDEL.fremdBonus * this.routenFaktor(von.volk, nach.volk);
+    w *= EINHEIT[e?.typ]?.handelsfaktor || 1;
     return Math.round(w * GOLD_FAKTOR * 10) / 10;
   },
 

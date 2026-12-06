@@ -391,8 +391,10 @@ test('Forschungen: Schlüssel, Dauern, Zeitalter-Umfang', () => {
   const mediane = [];
   for (let z = 0; z < NZ; z++) {
     const liste = FORSCHUNGEN.filter((f) => f.zeitalter === z);
-    // Alte Zeitalter 25-42 Forschungen; die Endgame-Zeitalter 20-24 plus die 5 Zukunftstechnologien im letzten.
-    const [mi, ma] = z > ATOM ? [20, 24 + (z === NZ - 1 ? 5 : 0)] : [25, 42];
+    // Vollwertige Zeitalter (bis Atomzeit und das ausgebaute KI-Zeitalter) 25-42 Forschungen;
+    // die übrigen Endgame-Zeitalter 20-24 plus die 5 Zukunftstechnologien im letzten.
+    const voll = z <= ATOM || z === ATOM + 1;
+    const [mi, ma] = !voll ? [20, 24 + (z === NZ - 1 ? 5 : 0)] : [25, 42];
     assert.ok(liste.length >= mi && liste.length <= ma, `Zeitalter ${z}: ${liste.length} Forschungen`);
     const [lo, hi] = DAUER_BEREICH[z];
     for (const f of liste) assert.ok(f.dauer >= lo && f.dauer <= hi, `Forschung ${f.id}: Dauer ${f.dauer}s außerhalb ${lo}-${hi}`);

@@ -610,7 +610,7 @@ export const kampf = {
     const traeger = this.z.einheiten[b.traeger];
     if (traeger) {
       pruefe(traeger.volk === v.id && EINHEIT[traeger.typ]?.faehigkeiten?.includes('traeger'), 'Das ist kein eigener Flugzeugträger.');
-      const platz = 3 + this.befSumme(traeger, 'plaetze');
+      const platz = (EINHEIT[traeger.typ]?.plaetze || 3) + this.befSumme(traeger, 'plaetze');
       pruefe(this.alleEinheiten().filter((x) => x.in === traeger.id).length < platz, `Der Träger ist voll (${platz} Flugzeuge).`);
       pruefe(abstand(this.einheitOrt(e), traeger.feld) <= this.reichweite(e) * 2, 'Der Träger ist zu weit weg.');
       e.in = traeger.id; e.feld = traeger.feld;

@@ -597,3 +597,109 @@ einheit('sternenfrachter', (p) => {
   strahl(p, 0, 14, 4, 1, GLUT_STERN);
   schatten(p, 16, 11, 30);
 });
+
+// ================================================================ KI-Zeitalter: neue Linien
+
+einheit('aufklaerungsdrohne', (p) => {
+  // Höhendrohne in Aufsicht: sehr lange, gerade Flügel, schmaler Rumpf mit Sensorkugel, Schubpropeller hinten
+  const f = KI;
+  p.poly([[12, 12], [17, 12], [18, 1], [15, 1]], f.h); p.poly([[12, 16], [17, 16], [18, 27], [15, 27]], f.h);
+  p.linie(17, 12, 18, 1, f.l); p.linie(17, 16, 18, 27, f.d);
+  p.rect(15, 1, 4, 1, S).rect(15, 27, 4, 1, SD).px(15, 1, SH);
+  for (let y = 3; y <= 10; y += 3) p.px(16, y, KI_GLAS); for (let y = 18; y <= 25; y += 3) p.px(16, y, KI_GLAS_D);
+  p.poly([[3, 13], [6, 13], [4, 9], [2, 9]], f.d); p.poly([[3, 15], [6, 15], [4, 19], [2, 19]], f.d);
+  p.poly([[3, 13], [24, 12], [29, 14], [24, 16], [3, 15]], f.h);
+  p.rect(4, 13, 20, 1, f.l).rect(4, 15, 20, 1, f.d).rect(8, 14, 10, 1, S);
+  p.ellipse(25, 14, 1.8, 1.6, KI_GLAS); p.px(24, 13, KI_GLAS_H).px(26, 15, KI_GLAS_D).px(25, 14, '#ffffff');
+  p.rect(1, 12, 1, 5, f.x).px(1, 11, f.l).px(1, 17, f.l);
+  p.px(30, 14, KI_SENSOR);
+  schatten(p, 15, 7);
+});
+
+einheit('drohnenfregatte', (p) => {
+  // schlanke Tarnkappen-Fregatte ohne Brückenfenster: facettierter Aufbau, Sensormast, Drohne über dem Heckdeck
+  const f = KI;
+  rumpf(p, 3, 26, 22, 27, -4, 1, f, 1);
+  p.rect(4, 23, 22, 1, S).px(4, 23, SH);
+  p.rect(4, 24, 24, 1, f.x); for (let x = 7; x <= 25; x += 5) p.px(x, 24, KI_SENSOR);
+  p.rect(4, 26, 24, 1, f.d);
+  // facettierter Aufbau
+  p.poly([[10, 22], [12, 15], [21, 15], [23, 22]], f.h);
+  for (let y = 16; y <= 21; y++) for (let x = 17; x <= 23; x++) if (p.hole(x, y) === f.h) p.px(x, y, mische(f.h, f.d, 0.5));
+  p.rect(12, 15, 9, 1, f.l).linie(10, 22, 12, 15, f.l).linie(21, 15, 23, 22, f.d);
+  p.rect(13, 18, 7, 1, KI_GLAS_D).px(14, 18, KI_SENSOR).px(18, 18, KI_SENSOR);
+  // pyramidenförmiger Sensormast mit Radarflächen
+  p.poly([[14, 15], [16, 8], [18, 15]], f.h); p.linie(14, 15, 16, 8, f.l); p.linie(16, 8, 18, 15, f.d);
+  p.rect(15, 11, 2, 2, KI_GLAS).px(15, 11, KI_GLAS_H);
+  antenne(p, 16, 4, 7, f.x, KI_SENSOR);
+  p.rect(13, 4, 3, 2, S).px(13, 5, SD).px(15, 4, SH);
+  // Senkrechtstarter-Zellen und Geschütz vorn
+  p.rect(23, 21, 3, 1, f.x).px(24, 21, KI_SENSOR);
+  p.rect(26, 20, 2, 2, f.h).rect(26, 20, 2, 1, f.l).rect(28, 20, 3, 1, f.x);
+  // Drohne über dem Heckdeck
+  p.rect(3, 21, 6, 1, f.d);
+  p.karte(3, 15, ['rr..rr', '.cSSc.', '..cc..'], { r: '#c6d0da', c: f.x, S });
+  p.px(5, 18, KI_SENSOR);
+  wasser(p, 1, 30);
+});
+
+einheit('arsenalschiff', (p) => {
+  // flaches, langes Schiff: Deck voller Startzellen, kleine Brücke achtern, eine Rakete steigt gerade auf
+  const f = KI;
+  rumpf(p, 1, 27, 21, 27, -3, 1, f, 1);
+  p.rect(2, 22, 25, 1, S).rect(2, 23, 25, 1, SD).px(2, 22, SH);
+  p.rect(2, 24, 27, 1, f.x); for (let x = 5; x <= 26; x += 5) p.px(x, 24, KI_SENSOR);
+  p.rect(2, 26, 26, 1, f.d);
+  // Startzellen-Raster auf dem Deck
+  p.rect(9, 19, 17, 2, f.d);
+  for (let x = 9; x <= 25; x += 2) { p.px(x, 19, f.l); p.px(x, 20, f.x); }
+  // kleine Brücke achtern
+  p.rect(3, 15, 6, 6, f.h); p.rect(3, 15, 6, 1, f.l); p.rect(3, 15, 1, 6, f.l); p.rect(8, 16, 1, 5, f.d);
+  p.rect(4, 17, 4, 1, KI_GLAS_D).px(7, 17, KI_SENSOR);
+  antenne(p, 5, 10, 14, f.x, KI_SENSOR); p.rect(6, 10, 3, 2, S).px(8, 11, SD).px(6, 10, SH);
+  // aufsteigende Lenkwaffe mit Abgasstrahl
+  p.rect(19, 9, 1, 6, f.l).px(19, 8, '#ffffff').px(18, 13, f.d).px(20, 13, f.d);
+  p.px(19, 15, KI_GLAS_H).px(19, 16, KI_GLAS).px(19, 17, '#c6d0da').px(19, 18, '#c6d0da');
+  wasser(p, 0, 31);
+});
+
+einheit('drohnentraeger', (p) => {
+  // Träger mit durchgehendem Flugdeck, schmaler Insel und Drohnen auf dem Deck
+  const f = KI;
+  rumpf(p, 1, 27, 20, 27, -2, 2, f, 1.2);
+  p.rect(0, 19, 31, 2, f.h); p.rect(0, 19, 31, 1, f.l); p.rect(0, 20, 31, 1, f.d);
+  for (let x = 2; x <= 28; x += 4) p.px(x, 19, '#ffffff');                // Deckmarkierung
+  p.rect(2, 22, 24, 1, S).px(2, 22, SH);
+  p.rect(2, 24, 25, 1, f.x); for (let x = 5; x <= 25; x += 5) p.px(x, 24, KI_SENSOR);
+  p.rect(3, 26, 23, 1, f.d);
+  // Insel
+  p.rect(18, 12, 5, 7, f.h); p.rect(18, 12, 5, 1, f.l); p.rect(18, 12, 1, 7, f.l); p.rect(22, 13, 1, 6, f.d);
+  p.rect(19, 14, 3, 1, KI_GLAS_D).px(21, 14, KI_SENSOR);
+  p.poly([[19, 12], [20, 8], [21, 12]], f.h); antenne(p, 20, 5, 7, f.x, KI_SENSOR);
+  p.rect(21, 5, 3, 2, S).px(23, 6, SD).px(21, 5, SH);
+  // Drohnen auf dem Deck und eine startende
+  const dr = (x, y) => p.karte(x, y, ['rr.rr', '.cSc.'], { r: '#c6d0da', c: f.x, S });
+  dr(3, 17); dr(10, 17);
+  p.karte(25, 13, ['rr..rr', '.cSSc.', '..cc..'], { r: '#c6d0da', c: f.x, S }); p.px(27, 16, KI_SENSOR);
+  wasser(p, 0, 31);
+});
+
+einheit('autonomer_frachter', (p) => {
+  // langer Containerfrachter mit bunten Containern, Brücke ohne Fenster mit Sensorkuppel, kein Schornstein
+  const f = { h: '#6f7f90', d: '#4a5867', l: '#93a3b4' };
+  rumpf(p, 1, 27, 20, 27, -3, 2, f, 1.2);
+  p.rect(2, 21, 25, 1, S).px(2, 21, SH);
+  p.rect(2, 24, 26, 1, '#b8483a');                                       // Antifouling-Streifen
+  p.rect(2, 26, 25, 1, f.d);
+  const farben = ['#d2603a', '#3f8fc4', '#e2b23a', '#5aa04a', '#c64a6a'];
+  for (let i = 0; i < 6; i++) {
+    const x = 8 + i * 3, h = i % 2 ? 3 : 5;
+    for (let j = 0; j < h; j += 2) { const c = farben[(i + j) % farben.length]; p.rect(x, 19 - j - 1, 3, 2, c); p.px(x, 19 - j - 1, hell(c, 0.3)); p.px(x + 2, 19 - j, dunkel(c, 0.25)); }
+  }
+  // Brücke achtern ohne Fenster, mit Sensorkuppel
+  p.rect(2, 13, 5, 7, KI.l); p.rect(2, 13, 5, 1, '#ffffff'); p.rect(6, 14, 1, 6, KI.d);
+  p.rect(3, 16, 3, 1, KI_GLAS_D);
+  p.ellipse(4, 11, 1.8, 1.4, KI.l); p.px(3, 10, '#ffffff').px(5, 11, KI_SENSOR);
+  p.rect(26, 18, 2, 2, KI.d).px(27, 18, KI_SENSOR);                     // Bugsensor
+  wasser(p, 0, 31);
+});

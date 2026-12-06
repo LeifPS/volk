@@ -747,3 +747,73 @@ einheit('phasenflak', (p) => {
   leerPx(p, 16, 0, ST.kern); leerPx(p, 15, 1, ST.violettH); leerPx(p, 17, 1, ST.violettH); leerPx(p, 8, 3, ST.cyan); leerPx(p, 23, 3, ST.cyan);
   schwebeLicht(p, 6, 26, 26, [ST.cyan, ST.cyanD]);
 });
+
+// ================================================================ KI-Zeitalter: neue Linien
+
+// Lenkwaffentrupp: kniender Soldat im KI-Anzug mit Lenkwaffenrohr auf der Schulter, Glas-Suchkopf vorn.
+einheit('lenkwaffentrupp', (p) => {
+  ruestling(p, { platte: KI.weiss, gelenk: KI.carbon, pose: 'knien', handHinten: [12, 25] });
+  lage(p, (q) => { q.rect(14, 18, 6, 4, KI.weiss); q.rect(15, 17, 4, 1, KI.weiss); }, { schatten: 0.15 });
+  p.rect(15, 19, 4, 1, S).px(19, 19, SD);
+  // Lenkwaffenrohr auf der Schulter (hinter dem Kopf), hinten Ausstoß, vorn Glas-Suchkopf
+  lage(p, (q) => {
+    q.rect(3, 13, 25, 4, KI.grau); q.rect(3, 13, 25, 1, KI.weiss); q.rect(3, 16, 25, 1, KI.grauD);
+    q.rect(1, 12, 3, 6, KI.carbon); q.rect(20, 17, 3, 3, KI.carbon);
+  }, { schatten: 0.1, rand: true });
+  p.rect(5, 14, 6, 1, S).px(5, 14, SH);
+  p.rect(28, 13, 2, 4, KI.glasD).px(28, 13, KI.glasH).px(29, 14, KI.glas).px(28, 14, KI.glas);
+  helm(p, 12, 11, 'ki');
+  strich(p, 17, 21, 21, 19, KI.weiss, 2); p.px(17, 21, '#ffffff');
+  p.umriss();
+  p.px(31, 14, KI.licht).px(31, 15, KI.licht); // Zielstrahl
+});
+
+// Autonome Artillerie: sechsrädriges Fahrzeug ohne Fahrerkabine, Sensorkuppel, langes Rohr steil nach vorn oben.
+einheit('autonome_artillerie', (p) => {
+  const w = KI.weiss, g = KI.grau, c = KI.carbon;
+  // Geschützrohr (zuerst, damit der Turm es überdeckt)
+  lage(p, (q) => { rohr(q, 15, 15, 16, 32, 2, g, w); q.rect(27, 6, 3, 2, c); }, { schatten: 0, rand: true });
+  lage(p, (q) => {
+    q.poly([[1, 19], [25, 19], [30, 22], [30, 25], [1, 25]], w);
+    q.rect(1, 24, 29, 1, g);
+  }, { schatten: 0.18 });
+  p.rect(3, 21, 11, 2, S).rect(3, 21, 11, 1, SH);
+  p.rect(18, 21, 8, 1, KI.blau).px(29, 23, KI.licht);
+  for (const x of [5, 13, 24]) { p.kreis(x, 27, 2.6, '#22262c'); p.kreis(x, 27, 1, KI.grau); }
+  // flacher Turm mit Rohrwiege
+  lage(p, (q) => { q.poly([[6, 19], [8, 14], [19, 13], [21, 19]], g); q.rect(16, 13, 4, 4, c); }, { schatten: 0.18, rand: true });
+  p.rect(9, 15, 7, 1, w).rect(10, 16, 5, 1, S);
+  // Sensorkuppel und Antenne
+  lage(p, (q) => { q.kreis(4, 16, 2, c); }, { schatten: 0, rand: true });
+  p.px(5, 16, KI.glas).px(4, 15, KI.glasH).px(5, 15, KI.glas);
+  p.linie(10, 13, 10, 9, c);
+  p.umriss();
+  p.px(10, 8, KI.licht);
+});
+
+// Bauroboter: Kettenfahrgestell mit Gelenkarm und Greifer, der einen Baustein hält; Warnstreifen und Rundumleuchte.
+einheit('bauroboter', (p) => {
+  const w = KI.weiss, g = KI.grau, c = KI.carbon, gelb = '#f2c43a', gelbD = '#b8892a';
+  lage(p, (q) => {
+    q.rect(4, 25, 18, 5, c); q.ellipse(5, 27, 2, 2, c); q.ellipse(21, 27, 2, 2, c);
+    for (let i = 0; i < 4; i++) q.kreis(7 + i * 4, 27, 1.5, KI.grauD);
+  }, { schatten: 0.12 });
+  // Körper
+  lage(p, (q) => { q.poly([[4, 15], [18, 15], [21, 18], [21, 25], [4, 25]], w); }, { schatten: 0.2 });
+  p.rect(5, 22, 15, 2, S).rect(5, 22, 15, 1, SH);
+  for (let x = 5; x < 20; x += 4) { p.rect(x, 19, 2, 1, gelb); p.rect(x + 2, 19, 2, 1, c); }
+  // Sensorkopf mit Auge
+  lage(p, (q) => { q.rect(6, 10, 8, 5, g); }, { schatten: 0.15, rand: true });
+  p.rect(7, 12, 6, 2, c).px(11, 12, KI.glas).px(12, 12, KI.glasH);
+  p.rect(9, 8, 2, 2, gelb).px(9, 8, '#fff2a8');
+  // Gelenkarm nach vorn oben, Greifer mit Baustein
+  lage(p, (q) => {
+    strich(q, 17, 17, 23, 9, gelb, 3, true);
+    strich(q, 23, 9, 27, 14, gelbD, 2, true);
+    q.kreis(23, 10, 2, c);
+  }, { schatten: 0.1, rand: true });
+  lage(p, (q) => { q.rect(25, 16, 5, 4, '#c0623a'); q.rect(25, 16, 5, 1, '#dc8a5e'); }, { schatten: 0.1, rand: true });
+  p.rect(25, 14, 1, 2, c).rect(29, 14, 1, 2, c);
+  p.umriss();
+  p.px(8, 6, '#fff2a8').px(11, 6, '#fff2a8'); // Leuchtsignal
+});

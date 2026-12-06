@@ -275,6 +275,11 @@ export const EUREKAS_FORSCHUNG = {
   jagddrohnen: { bed: { art: 'einheit_besitzen', id: 'drohnenschwarm' }, text: 'Besitze einen Drohnenschwarm' },
   digitale_verwaltung: { bed: { art: 'regierung', id: 'technokratie' }, text: 'Führe die Technokratie ein' },
   weltgehirn_technik: { bed: { art: 'gebaeude', id: 'ki_labor', anzahl: 3 }, text: 'Baue in 3 Städten ein KI-Labor' },
+  satellitenkonstellation: { bed: { art: 'einheit_besitzen', id: 'fernaufklaerer' }, text: 'Besitze einen Fernaufklärer' },
+  autonome_schiffe: { bed: { art: 'einheit_besitzen', id: 'lenkwaffenzerstoerer' }, text: 'Besitze einen Lenkwaffenzerstörer' },
+  bauroboter_technik: { bed: { art: 'einheit_besitzen', id: 'ingenieur' }, text: 'Besitze einen Ingenieur' },
+  praezisionswaffen: { bed: { art: 'einheit_besitzen', id: 'raketenartillerie' }, text: 'Besitze eine Raketenartillerie' },
+  drohnentraeger_technik: { bed: { art: 'einheit_besitzen', id: 'supertraeger' }, text: 'Besitze einen Atom-Flugzeugträger' },
   // FUSION
   kernfusion: { bed: { art: 'gebaeude', id: 'kernkraftwerk', anzahl: 4 }, text: 'Baue in 4 Städten ein Kernkraftwerk' },
   supraleiter: { bed: { art: 'gebaeude', id: 'intelligentes_stromnetz', anzahl: 2 }, text: 'Baue in 2 Städten ein intelligentes Stromnetz' },
