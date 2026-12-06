@@ -772,6 +772,49 @@ function bannerIkon(typ, farbe) {
   BANNER_CACHE.set(k, out);
   return out;
 }
+/** Bannerformen je Einheitenart (17×19 Raster): Militär = Wimpel mit Spitze, Zivil = runde Plakette mit Stecknadel-
+ *  spitze, Heiler = abgerundetes Quadrat mit rotem Kreuz, eingeschifft = Schwalbenschwanz-Flagge mit Wellen. */
+const BANNER_MASKE = {
+  militaer: (x, y) => Math.abs(x - 8) * 2 < BANNER_BREITE[y],
+  zivil: (x, y) => { const dx = x - 8, dy = y - 8; return dx * dx + dy * dy <= 75 || (y >= 13 && Math.abs(dx) <= 18 - y - 1); },
+  heiler: (x, y) => y <= 16 && Math.min(x, 16 - x) + Math.min(y, 16 - y) >= 2,
+  boot: (x, y) => y <= 18 && (y <= 9 || Math.abs(x - 8) >= (y - 9) * 1.15),
+};
+const BANNER_FORM_CACHE = new Map();
+function bannerForm(form, farbe, ausgewaehlt) {
+  const k = form + farbe + (ausgewaehlt ? '!' : '');
+  let c = BANNER_FORM_CACHE.get(k);
+  if (c) return c;
+  const W = 17, H = BANNER_BREITE.length, m = BANNER_MASKE[form] || BANNER_MASKE.militaer;
+  const drin = (x, y) => x >= 0 && x < W && y >= 0 && y < H && m(x, y);
+  c = document.createElement('canvas'); c.width = W + 2; c.height = H + 2;
+  const g = c.getContext('2d');
+  // Rand: alle Pixel neben der Form (auch diagonal)
+  g.fillStyle = ausgewaehlt ? '#ffe066' : '#0b0d14';
+  for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++) {
+    if (drin(x, y)) continue;
+    let n = false; for (let a = -1; a <= 1 && !n; a++) for (let b = -1; b <= 1; b++) if (drin(x + a, y + b)) { n = true; break; }
+    if (n) g.fillRect(x + 1, y + 1, 1, 1);
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!drin(x, y)) continue;
+    g.fillStyle = farbe; g.fillRect(x + 1, y + 1, 1, 1);
+    if (!drin(x, y - 1)) { g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(x + 1, y + 1, 1, 1); }
+    else if (y >= 13 || !drin(x, y + 2)) { g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x + 1, y + 1, 1, 1); }
+  }
+  if (form === 'heiler') { // rotes Kreuz auf weißem Grund, rechts oben
+    g.fillStyle = '#0b0d14'; g.fillRect(13, 0, 7, 7);
+    g.fillStyle = '#ffffff'; g.fillRect(14, 1, 5, 5);
+    g.fillStyle = '#e0303a'; g.fillRect(16, 2, 1, 3); g.fillRect(15, 3, 3, 1);
+  }
+  if (form === 'boot') { // kleine Welle in der Kerbe
+    g.fillStyle = '#7fc4f0'; g.fillRect(7, 18, 2, 1); g.fillRect(9, 17, 2, 1); g.fillRect(11, 18, 2, 1);
+    g.fillStyle = '#d8f0ff'; g.fillRect(9, 17, 1, 1);
+  }
+
+  BANNER_FORM_CACHE.set(k, c);
+  return c;
+}
 /**
  * Banner zeichnen; gibt die Oberkante zurück. o: { hp (0..100), stufe (Beförderungsstufe, 1 = keine), ausgewaehlt }.
  */
@@ -779,18 +822,8 @@ function zeichneBanner(x, yUnten, s, farbe, typ, o = {}) {
   const p = Math.max(1, Math.round(s * 0.75)); // Pixelgröße des Banners
   const h = BANNER_BREITE.length;
   const x0 = Math.round(x), y0 = Math.round(yUnten) - (h + 1) * p;
-  const rand = o.ausgewaehlt ? '#ffe066' : '#0b0d14';
-  ctx.fillStyle = rand;
-  ctx.fillRect(x0 - Math.floor((BANNER_BREITE[0] + 2) / 2) * p, y0 - p, (BANNER_BREITE[0] + 2) * p, p);
-  for (let r = 0; r < h; r++) { const w = BANNER_BREITE[r] + 2; ctx.fillRect(x0 - Math.floor(w / 2) * p, y0 + r * p, w * p, p); }
-  ctx.fillRect(x0 - p, y0 + h * p, 3 * p, p);
-  ctx.fillStyle = farbe;
-  for (let r = 0; r < h; r++) { const w = BANNER_BREITE[r]; ctx.fillRect(x0 - Math.floor(w / 2) * p, y0 + r * p, w * p, p); }
-  // Licht oben, Schatten unten (Pixelstil)
-  ctx.fillStyle = 'rgba(255,255,255,0.28)';
-  ctx.fillRect(x0 - Math.floor(BANNER_BREITE[0] / 2) * p, y0, BANNER_BREITE[0] * p, p);
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  for (let r = 13; r < h; r++) { const w = BANNER_BREITE[r]; ctx.fillRect(x0 - Math.floor(w / 2) * p, y0 + r * p, w * p, p); }
+  const fb = bannerForm(o.form || 'militaer', farbe, !!o.ausgewaehlt);
+  { const was = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(fb, x0 - 9 * p, y0 - p, fb.width * p, fb.height * p); ctx.imageSmoothingEnabled = was; }
   const ik = bannerIkon(typ, farbe);
   if (ik) {
     const was = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
@@ -891,7 +924,7 @@ function zeichneEinheiten(liste, feld, s, t) {
     let bannerOben = y - 24 * s;
     if (!e.tier && d) {
       const kopf = bild ? y + 9 * s - bild.height * s + wipp * s : y - 8 * s;
-      bannerOben = zeichneBanner(x, kopf - (e.formation ? 4 : 1) * s, s, farbe, e.typ, { ausgewaehlt, hp, stufe: 1 + (e.bef?.length || 0), formation: e.formation || 0 });
+      bannerOben = zeichneBanner(x, kopf - (e.formation ? 4 : 1) * s, s, farbe, e.typ, { ausgewaehlt, hp, stufe: 1 + (e.bef?.length || 0), formation: e.formation || 0, form: imBoot ? 'boot' : d.klasse === 'sanitaeter' ? 'heiler' : ['zivil', 'haendler', 'see_zivil'].includes(d.klasse) ? 'zivil' : 'militaer' });
     }
     // Status-Symbole
     if (e.volk === Z.volk) {
