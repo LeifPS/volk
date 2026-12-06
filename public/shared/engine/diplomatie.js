@@ -54,6 +54,7 @@ export const diplomatie = {
     const v = this.z.voelker[vid];
     if (!v) return;
     if (an) {
+      this.kontakteAusKarte(vid); // Sicherheitsnetz: bekannte Karte -> bekannte Völker
       if (!(v.verbunden > 0)) {
         // Wirtschaft wieder auf volle Leistung: bis jetzt noch mit Offline-Rate abrechnen
         if (v.offline_faktor != null) { this.aendern(vid); v.offline_faktor = null; v.offline_ende = null; delete this._raten[vid]; }
