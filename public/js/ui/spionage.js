@@ -39,14 +39,20 @@ export function formationKnoepfe(e, aktKnopf, ausfuehren, frageJaNein, ton) {
   if (!formationsfaehig(d) || !max || (e.formation || 0) >= max || e.pfad?.length || e.in) return [];
   const f = aktuellesFeld(e);
   const nachbarL = Object.values(Z.ansicht.einheiten).filter((x) => x.id !== e.id && x.volk === Z.volk && x.typ === e.typ && !x.in && !x.pfad?.length && nachbarn(f).includes(x.feld) && (e.formation || 0) + (x.formation || 0) + 1 <= max);
-  const stufe = Math.min(2, (e.formation || 0) + 1);
-  const art = FORMATION.stufen[stufe][['see_nah', 'see_fern', 'u_boot', 'traeger', 'transport'].includes(d.klasse) ? 'see' : ['jaeger', 'bomber'].includes(d.klasse) ? 'luft' : 'land'];
-  if (!nachbarL.length) return [aktKnopf('staerke', T.korps.knopf(art), null, { aus: true, tip: T.korps.keinNachbar(stufe) })];
-  return nachbarL.slice(0, 1).map((x) => aktKnopf('staerke', T.korps.knopf(art), async () => {
+  const bereich = ['see_nah', 'see_fern', 'u_boot', 'traeger', 'transport'].includes(d.klasse) ? 'see' : ['jaeger', 'bomber'].includes(d.klasse) ? 'luft' : 'land';
+  if (!nachbarL.length) { const stufe = Math.min(2, (e.formation || 0) + 1); return [aktKnopf('staerke', T.korps.knopf(FORMATION.stufen[stufe][bereich]), null, { aus: true, tip: T.korps.keinNachbar(stufe) })]; }
+  // Je erreichbarer Stufe ein Knopf (größter Verband zuerst). Die Stufe ergibt sich aus BEIDEN Einheiten:
+  // ein Einzelner mit einem Korps daneben wird zur Armee, egal bei welcher der beiden man auf den Knopf drückt.
+  const jeStufe = new Map();
+  for (const x of nachbarL.slice().sort((p, q) => (q.formation || 0) - (p.formation || 0))) {
+    const stufe = (e.formation || 0) + (x.formation || 0) + 1;
+    if (!jeStufe.has(stufe)) jeStufe.set(stufe, x);
+  }
+  return [...jeStufe].sort((p, q) => q[0] - p[0]).map(([stufe, x]) => { const art = FORMATION.stufen[stufe][bereich]; return aktKnopf('staerke', T.korps.knopf(art), async () => {
     if (!(await frageJaNein(T.korps.knopf(art), T.korps.frage(einheitTitel(e), einheitTitel(x)), T.korps.knopf(art)))) return;
     const r = await ausfuehren({ art: 'formation', einheit: e.id, ziel: x.id });
     if (r) ton('gruendung');
-  }, { gold: true, tip: T.korps.tip(stufe) + ' Partner: ' + einheitTitel(x) + '.' }));
+  }, { gold: true, tip: T.korps.tip(stufe) + ' Partner: ' + einheitTitel(x) + '.' }); });
 }
 
 // ---------- Spione im Auswahlpanel ----------
