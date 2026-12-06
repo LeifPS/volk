@@ -128,10 +128,15 @@ export const einheiten = {
     for (const x of this.alleEinheiten()) if (x.in === t.id && x.id !== ausser) n += this.formationGroesse(x);
     return n;
   },
+  /** Restzeit (ms), bis eine Einheit wieder in ein Schiff oder Flugzeug steigen darf: nach einem Angriff erst,
+   *  wenn sie wieder bereit ist, nach einem Fallschirmabsprung erst nach der Sammelpause. 0 = sofort. */
+  einsteigenGesperrt(e) { return Math.max(0, (e.abkling_bis || 0) - this.t, (e.sprung_bis || 0) - this.t); },
   /** Eigenes Transportschiff auf Feld i, das Landeinheit d noch aufnehmen kann (oder null). */
   transportMitPlatz(vid, d, i, ausser = null) {
     if (!d || bereichVon(d) !== 'land' || d.faehigkeiten?.includes('raumschiff')) return null;
-    const groesse = ausser != null ? this.formationGroesse(this.z.einheiten[ausser]) : 1;
+    const u = ausser != null ? this.z.einheiten[ausser] : null;
+    if (u && this.einsteigenGesperrt(u)) return null; // nach einem Angriff erst wieder einsteigen, wenn bereit
+    const groesse = u ? this.formationGroesse(u) : 1;
     for (const t of this.einheitenAuf(i)) {
       const td = EINHEIT[t.typ];
       if (t.volk !== vid || !td?.faehigkeiten?.includes('transport') || bereichVon(td) !== 'see') continue;
@@ -281,6 +286,9 @@ export const einheiten = {
     const e = this.eigeneEinheit(v, b.einheit);
     const anBord = e.in;
     pruefe(!(e.in && bereichVon(EINHEIT[this.z.einheiten[e.in]?.typ]) === 'luft'), 'Fallschirmjäger verlassen das Flugzeug mit „Abspringen“.');
+    { const sperre = this.einsteigenGesperrt(e), ziel = b.ziel | 0;
+      if (sperre > 0 && !e.in && this.einheitenAuf(ziel).some((t) => t.volk === v.id && EINHEIT[t.typ]?.faehigkeiten?.includes('transport') && bereichVon(EINHEIT[t.typ]) === 'see'))
+        pruefe(false, `Nach einem Kampf kann die Einheit erst wieder an Bord, wenn sie bereit ist (noch ${Math.ceil(sperre / 60000)} min).`); }
     if (e.in) this.ausladen(e);
     e.angriff = null; e.nach_arbeit = null; e.strassenbau = null;
     if (e.modus === 'erkunden' || e.modus === 'auto_arbeit') e.modus = 'wach';

@@ -657,6 +657,7 @@ export const kampf = {
     pruefe(d.faehigkeiten?.includes('luftlandung'), 'Nur Fallschirmjäger können in Flugzeuge steigen.');
     pruefe(this.hatOption(v, 'luftlandung'), `Dafür fehlt die Forschung "${this.forschungsName(FREIGESCHALTET_DURCH['option:luftlandung'])}".`);
     pruefe(!e.pfad?.length && !e.in, 'Die Einheit ist gerade unterwegs oder schon an Bord.');
+    { const sperre = this.einsteigenGesperrt(e); pruefe(sperre <= 0, `Nach einem Kampf oder Absprung kann der Fallschirmjäger erst wieder einsteigen, wenn er bereit ist (noch ${Math.ceil(sperre / 60000)} min).`); }
     const f = this.z.einheiten[b.flugzeug];
     pruefe(this.fallschirmFlugzeug(f, v.id), 'Wähle ein eigenes Flugzeug (keine Rakete).');
     pruefe(this.einheitOrt(f) === e.feld && !f.pfad?.length, 'Das Flugzeug muss auf demselben Feld stehen.');

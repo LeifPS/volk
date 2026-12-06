@@ -311,7 +311,9 @@ function einheitAktionen(e) {
     } else if (!e.in) {
       const f = aktuellesFeld(e);
       const flieger = Object.values(Z.ansicht.einheiten).find((x) => x.volk === Z.volk && aktuellesFeld(x) === f && ['jaeger', 'bomber'].includes(EINHEIT[x.typ]?.klasse) && !x.pfad?.length && Object.values(Z.ansicht.einheiten).filter((y) => y.in === x.id).reduce((n, y) => n + 1 + (y.formation || 0), 0) + 1 + (e.formation || 0) <= 1 + (x.formation || 0));
-      k.push(aktKnopf('luft', 'In Flugzeug steigen', flieger ? () => ausfuehren({ art: 'fallschirm_einsteigen', einheit: e.id, flugzeug: flieger.id }, `Der Fallschirmjäger sitzt im ${EINHEIT[flieger.typ].name}. Flieg los und spring ab, wo du willst.`) : null, { aus: !flieger, tip: flieger ? `Steigt in den ${EINHEIT[flieger.typ].name} auf diesem Feld (ein Fallschirmjäger je Flugzeug, Staffel 2, Geschwader 3).` : 'Dafür muss ein eigenes Flugzeug mit freiem Platz auf demselben Feld stehen, etwa in einer Stadt mit Flugfeld.' }));
+      const sperre = Math.max(0, (e.abkling_bis || 0) - serverJetzt(), (e.sprung_bis || 0) - serverJetzt());
+      if (sperre > 0) k.push(aktKnopf('luft', 'In Flugzeug steigen', null, { aus: true, tip: `Nach einem Kampf oder Absprung erst wieder in ${Math.ceil(sperre / 60000)} min.` }));
+      else k.push(aktKnopf('luft', 'In Flugzeug steigen', flieger ? () => ausfuehren({ art: 'fallschirm_einsteigen', einheit: e.id, flugzeug: flieger.id }, `Der Fallschirmjäger sitzt im ${EINHEIT[flieger.typ].name}. Flieg los und spring ab, wo du willst.`) : null, { aus: !flieger, tip: flieger ? `Steigt in den ${EINHEIT[flieger.typ].name} auf diesem Feld (ein Fallschirmjäger je Flugzeug, Staffel 2, Geschwader 3).` : 'Dafür muss ein eigenes Flugzeug mit freiem Platz auf demselben Feld stehen, etwa in einer Stadt mit Flugfeld.' }));
     }
   }
   // Flugzeug mit Fallschirmjäger an Bord: direkt von hier abspringen lassen
