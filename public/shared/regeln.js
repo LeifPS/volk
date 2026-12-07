@@ -112,6 +112,8 @@ export const KAMPF = {
   unterversorgt: 5,
   fernGegenStadtFaktor: 0.5,
   belagerungGegenStadtFaktor: 1.5,
+  raketeGegenStadtFaktor: 1.2,   // Raketen (Einmal-Waffen) treffen Städte mit voller Wucht
+  raketeSplitter: 0.3,           // Anteil des Schadens, den Einheiten neben dem Einschlag abbekommen
   stadtReichweite: 2,
   stadtAbklingzeit: 5 * MIN,
   eroberungsRestBev: 0.4,

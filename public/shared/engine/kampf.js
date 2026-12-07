@@ -228,7 +228,7 @@ export const kampf = {
     let anVert = erwarteterSchaden(A.wert, D.wert);
     let anAngr = art === 'nah' ? erwarteterSchaden(D.wert, A.wert) : 0;
     if (ziel.stadt) {
-      if (art === 'fern' || art === 'luft') anVert = Math.round(anVert * (d.faehigkeiten?.includes('belagerung') ? KAMPF.belagerungGegenStadtFaktor : KAMPF.fernGegenStadtFaktor));
+      if (art === 'fern' || art === 'luft') anVert = Math.round(anVert * (d.klasse === 'rakete' ? KAMPF.raketeGegenStadtFaktor : d.faehigkeiten?.includes('belagerung') ? KAMPF.belagerungGegenStadtFaktor : KAMPF.fernGegenStadtFaktor));
       else if (d.faehigkeiten?.includes('belagerung')) anVert = Math.round(anVert * KAMPF.belagerungGegenStadtFaktor);
     } else if (art !== 'nah') {
       // Wer aus der Ferne oder aus der Luft angreift, nimmt keinen Schaden. Nur im Luftkampf (Flugzeug gegen Flugzeug) schießen beide.
@@ -362,7 +362,7 @@ export const kampf = {
     let anVert = schaden(vs.angreifer.wert, vs.verteidiger.wert, z1);
     let anAngr = vs.schadenAnAngreifer > 0 ? Math.round(schaden(vs.verteidiger.wert, vs.angreifer.wert, z2) * (vs.art === 'nah' || vs.art === 'luft' ? 1 : 0.5)) : 0;
     if (vs.stadt) {
-      if (vs.art !== 'nah') anVert = Math.round(anVert * (d.faehigkeiten?.includes('belagerung') ? KAMPF.belagerungGegenStadtFaktor : KAMPF.fernGegenStadtFaktor));
+      if (vs.art !== 'nah') anVert = Math.round(anVert * (d.klasse === 'rakete' ? KAMPF.raketeGegenStadtFaktor : d.faehigkeiten?.includes('belagerung') ? KAMPF.belagerungGegenStadtFaktor : KAMPF.fernGegenStadtFaktor));
       else if (d.faehigkeiten?.includes('belagerung')) anVert = Math.round(anVert * KAMPF.belagerungGegenStadtFaktor);
     }
     const zielVolk = ziel.volk;
@@ -666,6 +666,12 @@ export const kampf = {
     pruefe(!h, h);
     pruefe(!(ziel.stadt && this.hatWunder(ziel.stadt.volk, 'asteroidenschild')), 'Der Planetare Asteroidenschild fängt jede Rakete über dieser Stadt ab.');
     const erg = this.angriffAusfuehren(e, feld);
+    // Splitter: feindliche Einheiten neben dem Einschlag bekommen einen Teil des Schadens ab (sterben daran aber nicht)
+    const splitter = Math.round((erg?.schadenAnVerteidiger || 0) * KAMPF.raketeSplitter);
+    if (splitter > 0) for (const nb of nachbarn(feld)) for (const x of this.einheitenAuf(nb)) {
+      if (x.volk !== ziel.volk || !istMilitaer(EINHEIT[x.typ]) || x.in) continue;
+      this.hpAbrechnen?.(x); x.hp = Math.max(1, x.hp - splitter); this.markiere('e' + x.id);
+    }
     // Einmal-Waffen werden beim Einsatz verbraucht
     if (d.faehigkeiten?.includes('einmalig') && this.z.einheiten[e.id]) this.einheitEntfernen(e.id);
     return { ...erg, verbraucht: true };
