@@ -54,7 +54,7 @@ export const ansicht = {
       if (e.volk === vid) a.einheiten[e.id] = this.einheitAnsicht(e, true);
       else if (!e.in && sicht.has(e.feld)) {
         const d = EINHEIT[e.typ];
-        if ((d?.faehigkeiten?.includes('tarnung') || this.befMax(e, 'tarnung')) && !this.alleEinheiten().some((x) => x.volk === vid && abstand(x.feld, e.feld) <= 1)) continue;
+        if ((d?.faehigkeiten?.includes('tarnung') || this.befMax(e, 'tarnung')) && !this.getarntSichtbar(e, vid)) continue;
         a.einheiten[e.id] = this.einheitAnsicht(e, false, sicht);
       }
     }

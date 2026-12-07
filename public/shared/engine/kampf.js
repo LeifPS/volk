@@ -331,11 +331,22 @@ export const kampf = {
     return null;
   },
 
+  /** Sieht Volk vid die getarnte Einheit e? Ja, wenn eine seiner Einheiten oder Städte direkt daneben ist, oder wenn
+   *  e von genau diesem Feld aus angegriffen hat (Mündungsfeuer verrät sie – sobald sie weiterzieht, ist sie wieder unsichtbar). */
+  getarntSichtbar(e, vid) {
+    if (e.enttarnt_feld === e.feld) return true;
+    for (const x of this.alleEinheiten()) if (x.volk === vid && abstand(x.feld, e.feld) <= 1) return true;
+    for (const s of this.staedteVon(vid)) if (abstand(s.feld, e.feld) <= 1) return true;
+    return false;
+  },
+
   angriffAusfuehren(e, feld) {
     const d = EINHEIT[e.typ];
     const ziel = this.zielAuf(feld, e.volk, e);
     pruefe(ziel, 'Dort gibt es nichts anzugreifen.');
     this.pruefeNichtEingeschifft(e, 'angreifen');
+    // Wer aus der Tarnung angreift, verrät sich – bis er das Feld verlässt
+    if (d.faehigkeiten?.includes('tarnung') || this.befMax(e, 'tarnung')) { e.enttarnt_feld = e.feld; this.markiere('e' + e.id); }
     this.hpAbrechnen(e);
     // Zivilisten fangen
     if (ziel.zivil) {

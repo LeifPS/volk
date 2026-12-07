@@ -56,7 +56,7 @@ const BAUM_DATEN = {
     [2, 'guerilla', 'Guerilla', 'Nach einem Angriff 30 % kürzere Pause.', ['waldlaeufer', 'alpinist'], { abklingzeit_prozent: -30 }],
     [3, 'fernglas', 'Fernglas', '+1 Sicht.', ['wachposten'], { sicht: 1 }],
     [3, 'hinterhalt', 'Hinterhalt', '+20 Stärke in jeder Lage.', ['guerilla'], { mods: [m(20)] }],
-    [4, 'tarnung', 'Tarnung', 'Nur Gegner auf einem Nachbarfeld können die Einheit sehen.', ['fernglas', 'hinterhalt'], { tarnung: 1 }],
+    [4, 'tarnung', 'Tarnung', 'Nur Gegner auf einem Nachbarfeld (Einheit oder Stadt) können die Einheit sehen. Nach einem Angriff sichtbar, bis sie weiterzieht.', ['fernglas', 'hinterhalt'], { tarnung: 1 }],
   ],
   nahkampf: [
     [1, 'schlachtruf', 'Schlachtruf', '+7 Stärke gegen Nah- und Fernkämpfer.', [], { mods: [m(7, { gegen: ['nahkampf', 'fernkampf'] })] }],

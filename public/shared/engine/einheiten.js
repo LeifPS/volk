@@ -378,6 +378,7 @@ export const einheiten = {
     this.hpAbrechnen(e);
     const vorher = e.feld;
     e.feld = st.f;
+    if (e.enttarnt_feld != null) delete e.enttarnt_feld; // weitergezogen: wieder getarnt
     e.pfad.shift();
     for (const x of this.alleEinheiten()) if (x.in === e.id) { x.feld = e.feld; this.markiere('e' + x.id); }
     if (tausch) { tausch.feld = vorher; this.hpAbrechnen(tausch); this.markiere('e' + tausch.id); }

@@ -278,7 +278,7 @@ T.lexikon = {
   faehigkeitText: {
     gruenden: 'Gründet eine Stadt (wird dabei verbraucht).', arbeiten: 'Baut Verbesserungen auf Landfeldern.', see_arbeiten: 'Baut Verbesserungen auf dem Wasser.',
     handel: 'Richtet Handelsrouten ein und zieht frei durch fremdes Gebiet (Grenzen gelten für Händler nicht).', transport: 'Trägt 2 Landeinheiten über das Meer (Flotte 4, Armada 6; auch ein Korps oder eine Armee braucht nur einen Platz).', traeger: 'Trägt Flugzeuge (meist 3, neuere Träger mehr).',
-    tarnung: 'Getarnt: nur von Nachbarfeldern aus sichtbar.', abfangen: 'Fängt feindliche Bomber in Reichweite automatisch ab, bevor sie angreifen (wenn bereit).', heilen: 'Benachbarte Einheiten heilen schneller.',
+    tarnung: 'Getarnt: für Gegner unsichtbar, außer eine feindliche Einheit oder Stadt ist direkt daneben. Nach einem eigenen Angriff sichtbar, bis die Einheit weiterzieht.', abfangen: 'Fängt feindliche Bomber in Reichweite automatisch ab, bevor sie angreifen (wenn bereit).', heilen: 'Benachbarte Einheiten heilen schneller.',
     einmalig: 'Wird beim Angriff verbraucht.', flaechenschaden: 'Schaden im Umkreis von 2 Feldern.', belagerung: 'Stark gegen Städte, schwach im offenen Feld.',
     kein_gegenschaden: 'Greift aus der Ferne an und nimmt dabei keinen Schaden.', tiefsee: 'Darf auf die Tiefsee.', gelaende_ignorieren: 'Jedes Feld kostet nur 1 Bewegung.',
     raumschiff: 'Fliegt im All (zweite Karte).', raumtauglich: 'Kann über einen Raumhafen ins All starten und auf der Erde landen.',
