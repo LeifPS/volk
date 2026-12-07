@@ -243,12 +243,17 @@ export const einheiten = {
     const w = sucheWeg(e.feld, ziel, this.kostenFunktion(e, ziel, o.sicht || null), { minKosten: 0.12, zielNachbarReicht: !!o.nachbar });
     if (!w) return null;
     const bonus = this.tempoBonus(e, d);
+    // Eingeschiffte Landeinheiten fahren übers Wasser mit dem See-Tempo-Bonus (z. B. Panamakanal) statt dem Land-Bonus
+    const landEinheit = bereichVon(d) === 'land';
+    const bonusWasser = landEinheit ? bonus - (this.raten(e.volk).boni.tempo_land || 0) + (this.raten(e.volk).boni.tempo_see || 0) : bonus;
+    const k0 = karte();
     let t = this.t;
     const pfad = [];
-    const hyperloop = bereichVon(d) === 'land' && this.hatWunder(e.volk, 'kontinentalbahn');
+    const hyperloop = landEinheit && this.hatWunder(e.volk, 'kontinentalbahn');
     for (let j = 0; j < w.felder.length; j++) {
       const k = hyperloop && this.besitzer(w.felder[j]) === e.volk ? w.kosten[j] * 0.5 : w.kosten[j]; // Kontinental-Hyperloop: im eigenen Gebiet doppelt so schnell
-      t += schrittDauer(k, d.tempo || 2, bonus, d.zeitalter || 0);
+      const aufWasser = landEinheit && GELAENDE[k0.gelaende[w.felder[j]]]?.wasser;
+      t += schrittDauer(k, d.tempo || 2, aufWasser ? bonusWasser : bonus, d.zeitalter || 0);
       pfad.push({ f: w.felder[j], t });
     }
     return pfad;

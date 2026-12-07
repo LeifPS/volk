@@ -235,6 +235,11 @@ export const bau = {
         this.markiere('w' + b.id);
         this.wunderAufFeld(b.id, b.feld ?? this.wunderPlatzAutomatisch(s, b.id));
         if (b.id === 'internationale_raumstation') for (const st of this.staedteVon(v.id)) this.erkunde(v.id, st.feld, 5); // Satelliten
+        // Tempo-Wunder wirken sofort, auch auf Einheiten, die schon unterwegs sind: Wege neu planen
+        if (WUNDER_NACH_ID[b.id]?.reich?.tempo_see || WUNDER_NACH_ID[b.id]?.reich?.tempo_land || b.id === 'kontinentalbahn') {
+          delete this._raten[v.id];
+          for (const e of this.einheitenVon(v.id)) if (e.pfad?.length && !e.in && !e.einsatz) { const ziel = e.pfad[e.pfad.length - 1].f; this.bewegeNach(e, ziel, { still: true }); }
+        }
         this.meldung(v.id, `Weltwunder vollendet: ${d.name} in ${s.name}!`, { art: 'wunder', feld: s.feld, wichtig: true });
         for (const a of this.alleVoelker()) if (a.id !== v.id) this.meldung(a.id, `${v.name} hat das Weltwunder "${d.name}" vollendet.`, { art: 'wunder' });
         this.wunderRennenVerloren(b.id, v.id);
