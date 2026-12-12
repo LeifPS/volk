@@ -41,7 +41,10 @@ export const start = {
       this.einheitErzeugen(v.id, 'krieger', feld);
       this.einheitErzeugen(v.id, 'arbeiter', feld);
     }
-    for (const s of STADTSTAATEN) {
+    // o.stadtstaaten: Anzahl für neue Welten (Standard: alle). Welche, entscheidet der Zufall der Welt.
+    const n = Number.isInteger(o.stadtstaaten) ? Math.max(0, Math.min(STADTSTAATEN.length, o.stadtstaaten)) : STADTSTAATEN.length;
+    const auswahl = n === STADTSTAATEN.length ? STADTSTAATEN : [...STADTSTAATEN].map((x) => [this.zufall(), x]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]);
+    for (const s of auswahl) {
       const feld = this.startplatz(12);
       if (feld < 0) continue;
       const v = this.volkAnlegen({ art: 'stadtstaat', name: s.name, farbe: s.farbe, vorlage: s.id });

@@ -12,10 +12,9 @@ const env = { __eigeneUhr: true };
 async function serverMitSpieler(name = 'anna') {
   const sp = speicherAttrappe(), so = socketAttrappe();
   const srv = new WeltServer(sp, env, so);
-  const r = await srv.http('/api/registrieren', 'POST', { name, passwort: 'passwort1' }, 'ip-' + name);
-  const ws = so.neu(srv.verbindungPruefen(r.token)); srv.verbunden(ws);
+  const ws = so.neu(srv.verbindungPruefen(name)); srv.verbunden(ws);
   await srv.nachricht(ws, JSON.stringify({ t: 'volk_gruenden', id: 1, name: name + 'volk', farbe: '#1010f0' }));
-  return { sp, so, srv, ws, token: r.token, vid: ws.info.volk };
+  return { sp, so, srv, ws, vid: ws.info.volk };
 }
 
 test('Aktives Naturereignis übersteht einen Neustart des Durable Objects', async () => {
@@ -99,9 +98,8 @@ test('Automatischer Friedensvorschlag kommt nach Ablauf erneut', () => {
 test('Zwei Tabs: Schließen eines Tabs lässt den Spieler verbunden', async () => {
   const sp = speicherAttrappe(), so = socketAttrappe();
   const srv = new WeltServer(sp, env, so);
-  const r = await srv.http('/api/registrieren', 'POST', { name: 'zweitab', passwort: 'passwort1' }, 'z');
-  const w1 = so.neu(srv.verbindungPruefen(r.token)); srv.verbunden(w1);
-  const w2 = so.neu(srv.verbindungPruefen(r.token)); srv.verbunden(w2);
+  const w1 = so.neu(srv.verbindungPruefen('zweitab')); srv.verbunden(w1);
+  const w2 = so.neu(srv.verbindungPruefen('zweitab')); srv.verbunden(w2);
   await srv.nachricht(w1, JSON.stringify({ t: 'volk_gruenden', id: 1, name: 'Zweitabvolk', farbe: '#1010f0' }));
   const v = srv.spiel.z.voelker[w1.info.volk];
   assert.equal(v.verbunden, 2);

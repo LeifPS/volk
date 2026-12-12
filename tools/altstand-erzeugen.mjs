@@ -13,8 +13,7 @@ const so = socketAttrappe();
 const srv = new WeltServer(sp, { __eigeneUhr: true }, so);
 const sockets = [];
 for (const [i, name] of ['anna', 'bert', 'carla', 'dieter'].entries()) {
-  const r = await srv.http('/api/registrieren', 'POST', { name, passwort: 'passwort1' }, 'ip' + i);
-  const ws = so.neu(srv.verbindungPruefen(r.token)); srv.verbunden(ws);
+  const ws = so.neu(srv.verbindungPruefen(name)); srv.verbunden(ws);
   await srv.nachricht(ws, JSON.stringify({ t: 'volk_gruenden', id: 1, name: name + 'volk', farbe: ['#1010f0', '#ffffff', '#d010f0', '#10b0f0'][i] }));
   const v = srv.spiel.z.voelker[ws.info.volk];
   const sied = srv.spiel.einheitenVon(v.id).find((e) => e.typ === 'siedler');

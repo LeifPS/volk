@@ -1,0 +1,30 @@
+// Neuigkeiten im Hauptmenü: die größeren Updates für Spieler (neueste zuerst). Bei jedem großen Update oben ergänzen.
+export const NEUIGKEITEN = [
+  { datum: '2026-12-12', stufe: 'Großes Update', titel: 'Idas Update: mehrere Welten und ein Hauptmenü', punkte: [
+    'Neues Hauptmenü mit Fortsetzen, Spielen, Optionen, Lexikon, Neuigkeiten, Hilfe und Mitwirkenden.',
+    'Eigene Welten erstellen: Name, Kartengröße, Anzahl der Stadtstaaten und auf Wunsch ein Passwort.',
+    'Ein Konto für alle Welten, in jeder Welt ein eigenes Volk. Die Hauptwelt bleibt, wie sie ist.',
+    'Musik und Effekte haben eigene Lautstärken, die Oberfläche lässt sich größer oder kleiner stellen.'] },
+  { datum: '2026-12-12', stufe: 'Großes Update', titel: 'Alle Weltwunder fertig', punkte: [
+    'Neues Wunder Sprungtor im Interstellaren Zeitalter, das jetzt drei Wunder hat.',
+    'Jedes Wunder hat ein eigenes Kartenbild; eine große Anzeige feiert jedes fertige Wunder.',
+    'Künstliche Sonne, Kontinentalbahn und Farmstadt wirken jetzt spürbar auf das ganze Reich.'] },
+  { datum: '2026-12-12', stufe: 'Großes Update', titel: '10 neue Einheiten', punkte: [
+    'Fleute, Schwimmbagger, Dampftreck, Ballonaufklärer, Grenadier, Tarnhubschrauber, Kipprotor, Tauchroboter, Fusionsfrachter und Meeresformer.',
+    'Alle Händler und Frachter bringen mit jedem Schritt mehr Gold.'] },
+  { datum: '2026-12-12', stufe: 'Kleines Update', titel: 'Bessere Arbeiter', punkte: [
+    'Jede Arbeiter-Stufe baut deutlich schneller als die vorige; Bauroboter sind endlich besser als Ingenieure.',
+    'Geplünderte Felder lassen sich schnell instand setzen.'] },
+  { datum: '2026-12-06', stufe: 'Großes Update', titel: 'Weltraum, Fusion und KI-Zeitalter ausgebaut', punkte: [
+    'Viele neue Einheiten, Gebäude, Verbesserungen und Forschungen für die späten Zeitalter.'] },
+  { datum: '2026-12-05', stufe: 'Großes Update', titel: 'Weltwunder mit Spezialeffekten und Flugzeuge', punkte: [
+    '20 neue Weltwunder, jedes mit eigenem Spezialeffekt.',
+    'Flugzeuge fliegen wie normale Einheiten, in Staffeln und Geschwadern.',
+    'Der Kulturbaum ist weg; seine Boni stecken jetzt in den Forschungen.'] },
+  { datum: '2026-11-29', stufe: 'Großes Update', titel: 'Nur noch Stadtstaaten', punkte: [
+    'Keine KI-Völker mehr; dafür Stadtstaaten mit Einfluss und Gesandten.',
+    'Religion ist vorerst aus dem Spiel genommen.'] },
+  { datum: '2026-11-28', stufe: 'Großes Update', titel: 'Spionage, Korps und Diplomatie', punkte: [
+    'Spione, Korps und Armeen.',
+    'Handel und Diplomatie mit Beziehungswert, Handelsabkommen, Embargo und Gesandten.'] },
+];

@@ -55,14 +55,15 @@ test('Altstand: wird geladen und auf die aktuelle Version migriert, ohne Inhalte
   const kiIds = new Set(altVoelker.filter((v) => v.art === 'ki').map((v) => v.id));
   assert.equal(Object.keys(s.z.einheiten).length, altEinheiten.filter((e) => !kiIds.has(e.volk)).length);
   // Konten bleiben
-  assert.equal(Object.keys(srv.konten.konten).length, 4);
+  assert.equal(Object.keys(srv.altKonten.konten).length, 4, 'alte Konten bleiben für die Übernahme durch die Verwaltung lesbar');
+  assert.equal(Object.values(srv.mitglieder).filter(Boolean).length, 4, 'jedes alte Konto findet sein Volk');
 });
 
 test('Altstand: läuft nach der Migration einen Tag fehlerfrei weiter und übersteht einen Neustart', async () => {
   const { sp, so, srv } = altServer();
-  const r = await srv.http('/api/anmelden', 'POST', { name: 'anna', passwort: 'passwort1' }, 'ip-test');
-  assert.ok(r.ok, 'Anmeldung mit altem Konto: ' + r.fehler);
-  const ws = so.neu(srv.verbindungPruefen(r.token)); srv.verbunden(ws);
+  // Konten übernimmt seit den mehreren Welten die Verwaltung; das alte Konto findet sein Volk über die alte Zeile "konto:anna"
+  const ws = so.neu(srv.verbindungPruefen('anna')); srv.verbunden(ws);
+  assert.ok(ws.info.volk, 'altes Konto hat sein Volk');
   const voll = ws.empfangen.find((m) => m.t === 'voll');
   assert.ok(voll && Object.keys(voll.ansicht.staedte).length > 0, 'Ansicht nach Migration');
   const ende = uhr.jetzt() + 24 * STD;
@@ -137,8 +138,7 @@ test('Migration bis 6 mit dem echten Altstand: Diplomatie-Einträge haben Bezieh
 
 test('Last sparen: Alarme sichern gebündelt; ein Neustart aus dem letzten gesicherten Stand rechnet dasselbe nach', async () => {
   const { sp, so, srv } = altServer();
-  const r = await srv.http('/api/anmelden', 'POST', { name: 'anna', passwort: 'passwort1' }, 'ip-test');
-  const ws = so.neu(srv.verbindungPruefen(r.token)); srv.verbunden(ws);
+  const ws = so.neu(srv.verbindungPruefen('anna')); srv.verbunden(ws);
   let schreib = 0; const alt = sp.schreibe; sp.schreibe = (z) => { schreib++; alt(z); };
   const ende = uhr.jetzt() + 2 * STD;
   let alarme = 0;
@@ -163,8 +163,7 @@ test('Last sparen: Alarme sichern gebündelt; ein Neustart aus dem letzten gesic
 
 test('Review Ausbau: Wird das Durable Object zwischen Alarmen neu geladen (Socket bleibt offen), kommt der gesicherte Stand trotzdem voran', async () => {
   const { sp, so, srv } = altServer();
-  const r = await srv.http('/api/anmelden', 'POST', { name: 'anna', passwort: 'passwort1' }, 'ip-test');
-  const ws = so.neu(srv.verbindungPruefen(r.token)); srv.verbunden(ws);
+  const ws = so.neu(srv.verbindungPruefen('anna')); srv.verbunden(ws);
   const gesichert = () => JSON.parse(sp.m.get('kern')).zeit;
   const start = gesichert();
   let s = srv;

@@ -931,3 +931,38 @@ T.lexikon.regeln.push(
     'Misslingt eine Mission, flieht der Spion nach Hause oder wird gefangen. Wer erkannt wird, verschlechtert die Beziehung zum Opfer. Spione wirken auch gegen Spieler, die gerade offline sind: Schutz bieten nur eigene Gegenspione. Gegen Spieler im Neulingsschutz und gegen Verbündete gibt es keine Missionen.',
   ] },
 );
+
+// ---------- Hauptmenü (ui/hauptmenue.js) ----------
+T.menue_haupt = {
+  fortsetzen: 'Fortsetzen', spielen: 'Spielen', optionen: 'Optionen', lexikon: 'Lexikon', neuigkeiten: 'Neuigkeiten', hilfe: 'Hilfe', mitwirkende: 'Mitwirkende',
+  angemeldetAls: 'Angemeldet als', abmelden: 'Abmelden', abmeldenFrage: 'Auf diesem Gerät abmelden? Deine Völker spielen in allen Welten weiter.', anmelden: 'Anmelden', registrieren: 'Konto erstellen',
+  erstAnmelden: 'Bitte melde dich zuerst an.', weltWeg: 'Diese Welt gibt es nicht mehr.', weltPrivat: 'Diese Welt ist privat. Tritt ihr unter „Spielen“ mit dem Passwort bei.',
+  hauptmenue: 'Hauptmenü', hauptmenueFrage: 'Zurück ins Hauptmenü? Dein Volk lebt in dieser Welt weiter.',
+  welten: 'Welten', fehlerListe: 'Die Liste der Welten konnte nicht geladen werden.',
+  privat: 'privat', duSpielst: 'du spielst hier', hauptweltText: 'Die erste Welt, in der alle zusammen spielen',
+  erstelltVon: (wer, wann) => `von ${wer || '?'}, ${wann}`, spielerZahl: (n) => n === 1 ? '1 Spieler' : `${n} Spieler`, stadtstaatenZahl: (n) => n === 1 ? '1 Stadtstaat' : `${n} Stadtstaaten`,
+  weiterspielen: 'Weiterspielen', beitreten: 'Beitreten', weltPasswort: 'Passwort der Welt',
+  loeschen: 'Löschen', loeschenFrage: (n) => `Die Welt „${n}“ für immer löschen? Alle Völker darin verschwinden.`,
+  neueWelt: 'Neue Welt erstellen', weltName: 'Name der Welt', weltNameBeispiel: 'z. B. Idas Inseln', kartengroesse: 'Kartengröße', stadtstaaten: 'Stadtstaaten',
+  privatPasswort: 'Passwort (freiwillig)', passwortOptional: 'leer = öffentlich', privatText: 'Mit Passwort ist die Welt privat: Nur wer das Passwort kennt, kann beitreten.', erstellen: 'Welt erstellen und betreten',
+  ton: 'Ton', musik: 'Musik', musikText: 'Eigene Melodie für jedes Zeitalter', musikLautstaerke: 'Lautstärke Musik',
+  effekte: 'Effekte', effekteText: 'Klicks, Bauen, Kämpfe, Meldungen', effekteLautstaerke: 'Lautstärke Effekte', gesamt: 'Gesamtlautstärke',
+  grafik: 'Grafik', animationen: 'Animationen', animationenText: 'Wasser, Rauch, Einheiten, Effekte', voll: 'Voll', reduziert: 'Wenig', aus: 'Aus',
+  tagnacht: 'Tag und Nacht', tagnachtText: 'Die Karte wird nachts dunkler', wetter: 'Wetter', wetterText: 'Regen und Schnee auf der Karte',
+  uiGroesse: 'Größe der Oberfläche', uiGroesseText: 'Knöpfe, Fenster und Schrift (die Karte bleibt gleich)', an: 'An',
+  optionenHinweis: 'Diese Einstellungen gelten auf diesem Gerät. Im Spiel findest du sie auch unter Einstellungen.',
+  regelnImLexikon: 'Alle Regeln im Lexikon',
+  hilfeAbschnitte: [
+    ['Worum geht es?', 'Volk ist ein Aufbauspiel in Echtzeit: Du gründest Städte, erforschst neue Dinge und führst dein Volk durch elf Zeitalter – von der Steinzeit bis zu den Sternen. Die Welt läuft weiter, auch wenn du nicht online bist.'],
+    ['Welten', 'Unter „Spielen“ siehst du alle Welten. In der Hauptwelt spielen alle zusammen. Du kannst auch eigene Welten erstellen, zum Beispiel nur für deine Familie, und darin ein zweites Volk gründen. In jeder Welt hast du ein eigenes Volk.'],
+    ['Die ersten Schritte', 'Gründe mit dem Siedler deine erste Stadt, wähle eine Forschung und baue Krieger und Arbeiter. Der Knopf mit dem Fragezeichen (H) sagt dir im Spiel jederzeit, was als Nächstes sinnvoll ist.'],
+    ['Schutz für Neue', 'Neue Völker sind am Anfang vor Angriffen anderer Spieler geschützt. Der Schutz gilt in jeder Welt für sich.'],
+    ['Zurück ins Menü', 'Im Spiel bringt dich Einstellungen › Hauptmenü hierher zurück. Dein Volk lebt in der Welt weiter.'],
+  ],
+  mitwirkendeListe: [
+    ['Spiel', ['Idee, Spielregeln und Wünsche: die Familie, die Volk spielt', 'Mehrere Welten: Idas Update']],
+    ['Grafik und Musik', ['Alle Bilder sind Pixelart, im Code von Hand gezeichnet – keine KI-Bilder', 'Die Musik wird im Browser aus Noten erzeugt, für jedes Zeitalter eine eigene']],
+    ['Schriften (SIL Open Font License)', ['Pixelify Sans – The Pixelify Sans Project Authors', 'Silkscreen – The Silkscreen Project Authors', 'Jersey 10 – The Soft Type Project Authors']],
+    ['Technik', ['Läuft auf Cloudflare Workers mit Durable Objects']],
+  ],
+};

@@ -110,12 +110,15 @@ export function oeffneEinstellungen() {
       if (Z.demo) { location.href = location.pathname; return; }
       if (!(await frageJaNein(E.abmelden, E.abmeldenFrage, E.abmelden))) return;
       try { abmelden(); } catch (e) { console.error(e); }
-      setTimeout(() => location.reload(), 150);
+      setTimeout(() => { location.href = location.pathname; }, 150);
     } }, symbol('ui', 'pfeil_links'), Z.demo ? E.demoVerlassen : E.abmelden);
     i.append(el('div.einst-gruppe', el('h3', { text: E.konto }),
       d ? el('div.einst-info', el('span.lex-farbe', { style: { display: 'inline-block', width: '14px', height: '14px', border: '2px solid var(--rand)', background: d.farbe, verticalAlign: '-2px', marginRight: '6px' } }), el('b', { text: d.name || '' }), Z.konto && !Z.demo ? ` · ${E.angemeldet} ${typeof Z.konto === 'object' ? Z.konto.name || '' : Z.konto}` : '') : null,
       Z.demo ? el('div.einst-info.gold-t', { text: E.demo }) : null,
-      el('div.einst-knoepfe', abKnopf, neuKnopf),
+      el('div.einst-knoepfe', Z.demo ? null : el('button.knopf.gold', { onclick: async () => {
+        if (!(await frageJaNein(T.menue_haupt.hauptmenue, T.menue_haupt.hauptmenueFrage, T.menue_haupt.hauptmenue))) return;
+        (await import('./hauptmenue.js')).zumHauptmenue();
+      } }, symbol('ui', 'menue'), T.menue_haupt.hauptmenue), abKnopf, neuKnopf),
       el('div.einst-info', { text: E.neuanfangText, style: { marginTop: '6px' } })));
     // Info
     i.append(el('div.einst-gruppe', el('h3', { text: E.info }),

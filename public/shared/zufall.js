@@ -3,10 +3,14 @@
 // damit jede JS-Engine (V8 im Worker, Safari auf dem iPad, Firefox) bitgleich dieselbe Welt erzeugt.
 
 export const WELT_SEED = 1337;
+/** Seed der gerade aktiven Welt (jede Welt hat ihren eigenen, die Hauptwelt behält WELT_SEED). Siehe karte.js setzeKarte(). */
+let aktiverSeed = WELT_SEED;
+export function setzeSeed(s) { aktiverSeed = Number.isInteger(s) ? s : WELT_SEED; }
+export function seedAktiv() { return aktiverSeed; }
 
 /** 32-Bit-Ganzzahl-Hash aus beliebig vielen Ganzzahlen. */
 export function hash(...werte) {
-  let h = 0x9e3779b9 ^ WELT_SEED;
+  let h = 0x9e3779b9 ^ aktiverSeed;
   for (const w of werte) {
     h = Math.imul(h ^ (w | 0), 0x85ebca6b);
     h ^= h >>> 13;

@@ -3,7 +3,7 @@
   "main": "./src/worker.js",
   "compatibility_date": "2025-09-01",
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/ws", "/ws/*", "/api/*"] },
-  "durable_objects": { "bindings": [{ "name": "WELT", "class_name": "Welt" }] },
+  "durable_objects": { "bindings": [{ "name": "WELT", "class_name": "Welt" }, { "name": "VERWALTUNG", "class_name": "Verwaltung" }] },
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Welt"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Welt"] }, { "tag": "v2", "new_sqlite_classes": ["Verwaltung"] }]
 }

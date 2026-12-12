@@ -3,7 +3,8 @@ import { Z, an, du, eigeneStaedte, eigeneEinheiten, volk } from './kern/zustand.
 import * as netz from './kern/netz.js';
 import { el, toast, fehler, fenster, dauerText, uhrzeit } from './ui/basis.js';
 import { T } from './texte.js';
-import { karte } from '../shared/karte.js';
+import { karte, setzeKarte } from '../shared/karte.js';
+import { zeigeHauptmenue, hauptmenueWeg, uiGroesseAnwenden } from './ui/hauptmenue.js';
 import { FARB_VORSCHLAEGE, farbAbstand, volksnameFehler } from '../shared/namen.js';
 import './grafik/alle.js';
 import * as render from './karte/render.js';
@@ -20,18 +21,46 @@ let spielAufgebaut = false;
 const laden = (text, anteil) => window.volkLaden?.status(text, anteil);
 
 async function start() {
-  laden('Die Welt wird geformt …', 0.12);
-  await new Promise((r) => setTimeout(r, 30)); // Ladebildschirm einmal zeichnen lassen
-  karte(); // Karte einmal erzeugen (deterministisch aus dem Seed)
-  render.init(document.getElementById('karte'));
-  laden(null, 0.3);
-  if (params.get('demo')) { const demo = await import('./demo.js'); await demo.starteDemo(params); return; }
-  const token = netz.gespeichertesToken();
-  if (token) {
-    laden('Verbinde mit der Welt …', 0.4);
-    try { await verbindenMit(token); return; } catch (e) { netz.tokenSpeichern(null); }
+  uiGroesseAnwenden();
+  if (params.get('demo')) {
+    laden('Die Welt wird geformt …', 0.12);
+    await new Promise((r) => setTimeout(r, 30)); // Ladebildschirm einmal zeichnen lassen
+    karte();
+    render.init(document.getElementById('karte'));
+    laden(null, 0.3);
+    const demo = await import('./demo.js'); await demo.starteDemo(params); return;
   }
-  anmeldeMaske();
+  const weltId = params.get('welt');
+  const token = netz.gespeichertesToken();
+  if (!weltId) return hauptmenue();
+  if (!token) return hauptmenue({ fehlertext: T.menue_haupt.erstAnmelden });
+  try { await weltStarten(weltId, token); }
+  catch (e) { history.replaceState(null, '', location.pathname); hauptmenue({ fehlertext: e.message, welten: true }); }
+}
+
+/** Hauptmenü zeigen (Anmeldung über die bekannte Maske, danach zurück ins Menü). */
+function hauptmenue(o = {}) {
+  zeigeHauptmenue({ ...o, anmelden: (modus, fertig) => { hauptmenueWeg(); anmeldeMaske(modus, '', fertig); } });
+}
+
+/** Eine Welt betreten: Karte der Welt erzeugen, verbinden, Volk gründen oder Spielstand laden. */
+async function weltStarten(weltId, token) {
+  window.volkLaden?.zeigen?.('Die Welt wird geformt …');
+  laden('Die Welt wird geformt …', 0.12);
+  const liste = await netz.welten();
+  if (!liste.ok) throw new Error(liste.fehler || 'Die Welten sind gerade nicht erreichbar.');
+  const w = liste.welten.find((x) => x.id === weltId);
+  if (!w) throw new Error(T.menue_haupt.weltWeg);
+  if (!w.karte) throw new Error(T.menue_haupt.weltPrivat);
+  setzeKarte(w.karte);
+  Z.welt = w;
+  document.title = w.haupt ? T.spielname : `${w.name} · ${T.spielname}`;
+  await new Promise((r) => setTimeout(r, 30));
+  karte(); // Karte der Welt einmal erzeugen (deterministisch aus Seed und Größe)
+  render.init(document.getElementById('karte'));
+  laden('Verbinde mit der Welt …', 0.4);
+  try { await verbindenMit(token, weltId); }
+  catch (e) { if (/Sitzung/.test(e.message)) netz.tokenSpeichern(null); throw e; }
 }
 
 function zeigeStart(...inhalt) {
@@ -43,7 +72,7 @@ function zeigeStart(...inhalt) {
 }
 function startWeg() { document.getElementById('start')?.classList.add('versteckt'); }
 
-function anmeldeMaske(modus = 'anmelden', fehlertext = '') {
+function anmeldeMaske(modus = 'anmelden', fehlertext = '', fertig = null) {
   const name = el('input', { type: 'text', autocomplete: 'username', maxlength: 20 });
   const pw = el('input', { type: 'password', autocomplete: modus === 'anmelden' ? 'current-password' : 'new-password', maxlength: 200 });
   const meld = el('div.fehlertext', { text: fehlertext });
@@ -54,8 +83,9 @@ function anmeldeMaske(modus = 'anmelden', fehlertext = '') {
     const r = modus === 'anmelden' ? await netz.anmelden(name.value.trim(), pw.value) : await netz.registrieren(name.value.trim(), pw.value);
     if (!r.ok) { meld.textContent = r.fehler; return; }
     netz.tokenSpeichern(r.token);
-    window.volkLaden?.zeigen('Verbinde mit der Welt …');
-    try { await verbindenMit(r.token); } catch (e) { meld.textContent = e.message; }
+    startWeg();
+    if (fertig) return fertig();
+    hauptmenue();
   };
   const form = el('form', { onsubmit: los },
     el('div.formzeile', el('label', { text: T.benutzername }), name),
@@ -64,17 +94,18 @@ function anmeldeMaske(modus = 'anmelden', fehlertext = '') {
     el('button.knopf.gold', { type: 'submit', style: { width: '100%' } }, modus === 'anmelden' ? T.anmelden : T.registrieren),
   );
   zeigeStart(
-    el('div.reiter', el('button.knopf' + (modus === 'anmelden' ? '.an' : ''), { text: T.anmelden, onclick: () => anmeldeMaske('anmelden') }), el('button.knopf' + (modus === 'registrieren' ? '.an' : ''), { text: T.registrieren, onclick: () => anmeldeMaske('registrieren') })),
+    el('div.reiter', el('button.knopf' + (modus === 'anmelden' ? '.an' : ''), { text: T.anmelden, onclick: () => anmeldeMaske('anmelden', '', fertig) }), el('button.knopf' + (modus === 'registrieren' ? '.an' : ''), { text: T.registrieren, onclick: () => anmeldeMaske('registrieren', '', fertig) })),
     modus === 'registrieren' ? el('p.klein', { text: T.kontoHinweis }) : null,
     form,
-    el('p', { style: { textAlign: 'center' } }, el('a', { href: '?demo=1', style: { color: 'var(--text2)' }, text: T.demo })),
+    el('p', { style: { textAlign: 'center' } }, el('a', { href: '#', style: { color: 'var(--text2)' }, text: '‹ ' + T.menue_haupt.hauptmenue, onclick: (e) => { e.preventDefault(); startWeg(); hauptmenue(); } }), ' · ', el('a', { href: '?demo=1', style: { color: 'var(--text2)' }, text: T.demo })),
   );
   setTimeout(() => name.focus(), 50);
 }
 
-async function verbindenMit(token) {
-  const hallo = await netz.verbinden(token);
-  an('sitzung_ungueltig', () => { netz.tokenSpeichern(null); anmeldeMaske('anmelden', T.sitzungAbgelaufen); });
+async function verbindenMit(token, weltId) {
+  const hallo = await netz.verbinden(token, weltId);
+  an('sitzung_ungueltig', () => { netz.tokenSpeichern(null); location.href = location.pathname; });
+  an('welt_geloescht', () => { location.href = location.pathname; });
   an('verbindung', (ok) => { if (spielAufgebaut) toast(ok ? T.verbindungDa : T.verbindungWeg, ok ? 'erfolg' : 'warnung'); });
   if (!hallo.volk) volkMaske(hallo.farben || []);
   else warteAufAnsicht();

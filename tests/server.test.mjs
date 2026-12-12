@@ -7,15 +7,14 @@ import { Konten, passwortHash } from '../src/konten.js';
 const env = { __eigeneUhr: true, ADMIN_TOKEN: 'admin-geheim-1234567890' };
 function neuerServer(sp = speicherAttrappe(), so = socketAttrappe()) { return { srv: new WeltServer(sp, env, so), sp, so }; }
 async function spielerAnmelden(srv, so, name) {
-  const r = await srv.http('/api/registrieren', 'POST', { name, passwort: 'passwort1' }, '1.2.3.' + name.length);
-  assert.equal(r.ok, true, r.fehler);
-  const info = srv.verbindungPruefen(r.token);
+  // Konten liegen in der Verwaltung; die Welt bekommt nur das schon geprüfte Konto
+  const info = srv.verbindungPruefen(name);
   const ws = so.neu(info);
   srv.verbunden(ws);
   await srv.nachricht(ws, JSON.stringify({ t: 'volk_gruenden', id: 1, name: name + 'volk', farbe: ['#1010f0', '#ffffff', '#d010f0', '#10b0f0'][so.liste.length - 1] }));
   const a = ws.empfangen.find((m) => m.t === 'antwort' && m.id === 1);
   assert.equal(a.ok, true, a.fehler);
-  return { ws, token: r.token, volk: a.volk };
+  return { ws, volk: a.volk };
 }
 const antwort = (ws, id) => ws.empfangen.find((m) => m.t === 'antwort' && m.id === id);
 let nid = 100;
@@ -44,17 +43,12 @@ test('Konten: Registrierung, Login, falsches Passwort, Rate-Limit, Namenskollisi
   assert.equal(k.sitzung(r.token), null);
 });
 
-test('Admin: nur mit ADMIN_TOKEN aktiv, Passwort-Reset, Sperren', async () => {
+test('Admin: nur mit ADMIN_TOKEN aktiv, Statistik der Welt; Test-Zeitregler ohne Dev-Variable aus', async () => {
   const ohne = new WeltServer(speicherAttrappe(), { __eigeneUhr: true }, socketAttrappe());
   assert.equal((await ohne.http('/api/admin/statistik', 'GET', null, 'x', 'Bearer irgendwas')).ok, false);
   const { srv } = neuerServer();
-  await srv.http('/api/registrieren', 'POST', { name: 'oma', passwort: 'passwort1' }, 'ipx');
-  assert.equal((await srv.http('/api/admin/passwort', 'POST', { name: 'oma', passwort: 'neu12345' }, 'x', 'Bearer falsch')).ok, false);
-  assert.equal((await srv.http('/api/admin/passwort', 'POST', { name: 'oma', passwort: 'neu12345' }, 'x', 'Bearer ' + env.ADMIN_TOKEN)).ok, true);
-  assert.equal((await srv.http('/api/anmelden', 'POST', { name: 'oma', passwort: 'neu12345' }, 'ipy')).ok, true);
-  assert.equal((await srv.http('/api/admin/sperren', 'POST', { name: 'oma' }, 'x', 'Bearer ' + env.ADMIN_TOKEN)).ok, true);
-  assert.equal((await srv.http('/api/anmelden', 'POST', { name: 'oma', passwort: 'neu12345' }, 'ipz')).ok, false);
-  // Test-Zeitregler ist ohne Dev-Variable aus
+  assert.equal((await srv.http('/api/admin/statistik', 'GET', null, 'x', 'Bearer falsch')).ok, false);
+  assert.equal((await srv.http('/api/admin/statistik', 'GET', null, 'x', 'Bearer ' + env.ADMIN_TOKEN)).ok, true);
   assert.equal((await srv.http('/api/dev/zeit', 'POST', { sprung_ms: 1000 }, 'x')).ok, false);
 });
 
@@ -122,7 +116,7 @@ test('Speicherung: nach Neustart (neuer Server aus demselben Speicher) ist alles
   const nachher = JSON.stringify({ v: srv2.spiel.z.voelker[A.volk].forschung, s: srv2.spiel.staedteVon(A.volk).map((x) => [x.bev, x.gebiet.length]) });
   assert.equal(nachher, vorher);
   assert.equal(srv2.spiel.nebelText(A.volk), srv.spiel.nebelText(A.volk));
-  assert.equal(srv2.konten.sitzung(A.token), 'carla');
+  assert.equal(srv2.volkVon('carla'), A.volk, 'Mitgliedschaft (Konto -> Volk) übersteht den Neustart');
 });
 
 test('Deltas: nach einer Änderung bekommt der Client nur die Unterschiede', async () => {

@@ -2,27 +2,49 @@
 // Nur exakte Arithmetik (siehe zufall.js), damit Client und Server auf jeder Engine dieselbe Karte erhalten.
 import { BREITE, HOEHE, ANZAHL, GESAMT, RAUM_START, nachbarn, nachbar, umkreis, xVon, yVon } from './hex.js';
 import { weltraumErzeugen } from './weltraumkarte.js';
-import { fbm, hash01, wertrauschen } from './zufall.js';
+import { fbm, hash01, wertrauschen, setzeSeed, WELT_SEED } from './zufall.js';
 import { GELAENDE, GELAENDE_NR as G } from './daten/gelaende.js';
 import { ROHSTOFFE } from './daten/rohstoffe.js';
 
 export const LANDANTEIL = 0.45;
 
-let CACHE = null;
+/**
+ * Kartengrößen für neue Welten. Das Raster (192×120) bleibt überall gleich; kleinere Welten haben weniger und kleinere
+ * Kontinente, damit die Völker näher beieinander starten. 'gross' ist die Karte der Hauptwelt (bitgleich zum Stand vor den Welten).
+ */
+export const KARTEN_GROESSEN = {
+  klein: { name: 'Klein', text: '2 Kontinente, wenig Land – man trifft sich schnell', spalten: 2, zeilen: 1, inseln: 8, land: 0.3 },
+  mittel: { name: 'Mittel', text: '4 Kontinente', spalten: 2, zeilen: 2, inseln: 12, land: 0.38 },
+  gross: { name: 'Groß', text: '6 Kontinente wie in der Hauptwelt', spalten: 3, zeilen: 2, inseln: 16, land: LANDANTEIL },
+};
 
-/** Liefert die (gecachte) Weltkarte. */
+// Mehrere Welten können im selben Prozess laufen (Durable Objects teilen sich manchmal ein Isolat): Jede Karte wird je
+// Seed und Größe gecacht, und jeder Einstieg einer Welt setzt mit setzeKarte() zuerst ihre Karte und ihren Seed aktiv.
+const CACHE = new Map();
+let aktiv = { seed: WELT_SEED, groesse: 'gross' };
+
+/** Macht die Karte einer Welt aktiv: { seed, groesse } (fehlende Werte = Hauptwelt). Setzt auch den Seed für hash(). */
+export function setzeKarte(e = {}) {
+  aktiv = { seed: Number.isInteger(e?.seed) ? e.seed : WELT_SEED, groesse: KARTEN_GROESSEN[e?.groesse] ? e.groesse : 'gross' };
+  setzeSeed(aktiv.seed);
+}
+export function aktiveKarte() { return { ...aktiv }; }
+
+/** Liefert die (gecachte) Karte der aktiven Welt. */
 export function karte() {
-  if (!CACHE) CACHE = erzeuge();
-  return CACHE;
+  const k = aktiv.seed + ':' + aktiv.groesse;
+  let x = CACHE.get(k);
+  if (!x) { setzeSeed(aktiv.seed); x = erzeuge(KARTEN_GROESSEN[aktiv.groesse]); CACHE.set(k, x); }
+  return x;
 }
 
 function pixelPos(x, y) { return [x + (y & 1) * 0.5, y * 0.866]; }
 
-function erzeuge() {
+function erzeuge(groesse = KARTEN_GROESSEN.gross) {
   const hoehe = new Float64Array(ANZAHL);
   // Kontinente: 6 große Landmassen auf einem versetzten Raster, getrennt durch Meeresstraßen (Voronoi-Grenzen)
   const zentren = [];
-  const SP = 3, ZE = 2, PH = HOEHE * 0.866;
+  const SP = groesse.spalten, ZE = groesse.zeilen, PH = HOEHE * 0.866;
   for (let a = 0; a < SP; a++) for (let b = 0; b < ZE; b++) {
     const k = a * ZE + b;
     const cx = (a + 0.5) * BREITE / SP + (hash01(k, 1) - 0.5) * BREITE / SP * 0.35;
@@ -30,7 +52,7 @@ function erzeuge() {
     zentren.push([cx, cy, 30 + hash01(k, 3) * 10, 1]);
   }
   // Inseln
-  for (let k = 0; k < 16; k++) {
+  for (let k = 0; k < groesse.inseln; k++) {
     zentren.push([10 + hash01(k, 11) * (BREITE - 20), 8 + hash01(k, 12) * (PH - 16), 3 + hash01(k, 13) * 5, 0]);
   }
   for (let i = 0; i < ANZAHL; i++) {
@@ -57,7 +79,7 @@ function erzeuge() {
   }
   // Schwelle für den gewünschten Landanteil
   const sortiert = Float64Array.from(hoehe).sort();
-  const schwelle = sortiert[Math.floor(ANZAHL * (1 - LANDANTEIL))];
+  const schwelle = sortiert[Math.floor(ANZAHL * (1 - groesse.land))];
   const land = new Uint8Array(ANZAHL);
   for (let i = 0; i < ANZAHL; i++) land[i] = hoehe[i] > schwelle ? 1 : 0;
 

@@ -1,8 +1,10 @@
-// Die Server-Logik der einen Welt, unabhängig von Cloudflare testbar.
+// Die Server-Logik einer Welt, unabhängig von Cloudflare testbar.
 // Hält den Spielzustand im Speicher, schreibt nur geänderte Zeilen (gebündelt in Eimern), schickt Ansichten als Deltas.
+// Konten und Sitzungen liegen seit den mehreren Welten im Verwaltungs-Objekt (verwaltung.js); hier steht nur, welches Konto
+// in dieser Welt welches Volk hat ("mitglied:<konto>"). Die Hauptwelt hat dafür noch ihre alten Zeilen "konto:<name>" (Feld volk).
 import { Spiel, leererZustand } from '../public/shared/engine/spiel.js';
 import { setzeUhr, jetzt } from '../public/shared/uhr.js';
-import { Konten } from './konten.js';
+import { setzeKarte } from '../public/shared/karte.js';
 
 import { SPIEL_VERSION } from '../public/shared/version.js';
 export const VERSION = SPIEL_VERSION;
@@ -69,24 +71,31 @@ function zustandAusZeilen(zeilen) {
  * speicher: { alle(): Map<string,string>, schreibe(Map<string,string|null>) }
  * env: { ADMIN_TOKEN?, ZEITFAKTOR_ERLAUBT? }
  * sockets: { alle(): Array<ws>, sende(ws, text), info(ws) -> {konto, volk}, setzeInfo(ws, info) }
+ * opt: { einstellungen } beim Anlegen einer neuen Welt: { seed, groesse, stadtstaaten } (die Hauptwelt hat keine: Standardkarte).
  */
 export class WeltServer {
-  constructor(speicher, env, sockets) {
+  constructor(speicher, env, sockets, opt = {}) {
     this.speicher = speicher; this.env = env || {}; this.sockets = sockets;
     this.letzte = new Map(); // ws -> letzte gesendete Ansicht
     const zeilen = speicher.alle();
+    // Einstellungen der Welt (Karte, Stadtstaaten); einmal beim Anlegen gespeichert
+    this.einstellungen = zeilen.get('einstellungen') ? JSON.parse(zeilen.get('einstellungen')) : (opt.einstellungen || null);
+    if (opt.einstellungen && !zeilen.get('einstellungen')) speicher.schreibe(new Map([['einstellungen', JSON.stringify(opt.einstellungen)]]));
     // Uhr (Test-Zeitregler nur lokal, wenn ZEITFAKTOR_ERLAUBT gesetzt ist)
     this.uhr = zeilen.get('uhr') ? JSON.parse(zeilen.get('uhr')) : { anker_real: Date.now(), anker_spiel: Date.now(), faktor: 1 };
     if (!this.zeitreglerErlaubt()) this.uhr = { anker_real: 0, anker_spiel: 0, faktor: 1, echt: true };
-    if (!this.env.__eigeneUhr) setzeUhr(() => this.spielzeit());
-    const kontenDaten = { konten: Object.create(null), sitzungen: Object.create(null) };
+    this.aktivieren();
+    // Mitglieder: Konto -> Volk in dieser Welt (neu: "mitglied:<konto>", Hauptwelt zusätzlich alte "konto:<name>"-Zeilen)
+    this.mitglieder = Object.create(null);
+    this.altKonten = { konten: Object.create(null), sitzungen: Object.create(null) };   // nur für die einmalige Übernahme durch die Verwaltung
     for (const [k, v] of zeilen) {
-      if (k.startsWith('konto:')) kontenDaten.konten[k.slice(6)] = JSON.parse(v);
-      else if (k.startsWith('sitzung:')) kontenDaten.sitzungen[k.slice(8)] = JSON.parse(v);
+      if (k.startsWith('konto:')) { const x = JSON.parse(v); this.altKonten.konten[k.slice(6)] = x; if (x?.volk && !(k.slice(6) in this.mitglieder)) this.mitglieder[k.slice(6)] = x.volk; }
+      else if (k.startsWith('sitzung:')) this.altKonten.sitzungen[k.slice(8)] = JSON.parse(v);
     }
-    this.konten = new Konten(kontenDaten, () => jetzt());
+    for (const [k, v] of zeilen) if (k.startsWith('mitglied:')) this.mitglieder[k.slice(9)] = JSON.parse(v).volk ?? null;
+    this.mitgliederSchmutzig = new Set();
     this.spiel = new Spiel(zeilen.has('kern') ? zustandAusZeilen(zeilen) : leererZustand(jetzt()));
-    if (!this.spiel.z.global.initialisiert) { this.spiel.t = jetzt(); this.spiel.weltInitialisieren(); }
+    if (!this.spiel.z.global.initialisiert) { this.spiel.t = jetzt(); this.spiel.weltInitialisieren({ stadtstaaten: this.einstellungen?.stadtstaaten }); }
     this.spiel.barbarenFarbeAktualisieren();
     // Verbindungszähler aus den tatsächlich offenen Sockets neu aufbauen
     const zaehler = {};
@@ -94,6 +103,14 @@ export class WeltServer {
     for (const v of this.spiel.alleVoelker()) if (v.art === 'spieler' && (v.verbunden || 0) !== (zaehler[v.id] || 0)) { v.verbunden = zaehler[v.id] || 0; if (!v.verbunden && !v.getrennt_seit) v.getrennt_seit = jetzt(); this.spiel.markiere('v' + v.id); }
     this.speichern();
   }
+
+  /** Vor jedem Einstieg: Karte, Seed und Uhr dieser Welt aktiv setzen (mehrere Welten können sich einen Prozess teilen). */
+  aktivieren() {
+    setzeKarte(this.einstellungen || {});
+    if (!this.env.__eigeneUhr) setzeUhr(() => this.spielzeit());
+  }
+  /** Volk eines Kontos in dieser Welt (oder null). */
+  volkVon(konto) { const v = this.mitglieder[konto]; return v && this.spiel.z.voelker[v] ? v : null; }
 
   zeitreglerErlaubt() { return this.env.ZEITFAKTOR_ERLAUBT === '1' || this.env.ZEITFAKTOR_ERLAUBT === 1 || this.env.ZEITFAKTOR_ERLAUBT === true; }
   spielzeit() { const u = this.uhr; return u.echt ? Date.now() : Math.round(u.anker_spiel + (Date.now() - u.anker_real) * u.faktor); }
@@ -106,13 +123,15 @@ export class WeltServer {
     this.letzteSicherung = this.spiel.t;
     const z = zeilenFuer(this.spiel, this.spiel.schmutzig);
     this.spiel.schmutzig.clear();
-    for (const [k, v] of this.konten.aenderungen()) z.set(k, v);
+    for (const k of this.mitgliederSchmutzig) z.set('mitglied:' + k, JSON.stringify({ volk: this.mitglieder[k] ?? null }));
+    this.mitgliederSchmutzig.clear();
     if (z.size) this.speicher.schreibe(z);
     return z.size;
   }
 
   /** Spielzeit des nächsten Alarms oder null: nächstes Ereignis, ohne Verbindungen frühestens nach RUHE_ALARM_MS. */
   naechsterAlarmSpielzeit() {
+    this.aktivieren();
     const t = this.spiel.naechsteZeit();
     if (t == null) return null;
     if (!this.sockets.alle().length) return Math.max(t, jetzt() + RUHE_ALARM_MS);
@@ -137,6 +156,7 @@ export class WeltServer {
   }
 
   alarm() {
+    this.aktivieren();
     const rest = this.aufholen();
     // Sichern gebündelt (siehe SICHERUNG_MS); ohne Verbindungen kommt ohnehin nur alle 30 Minuten ein Alarm. Beim Aufholen immer sichern.
     if (rest || this.spiel.t - (this.letzteSicherung || 0) >= SICHERUNG_MS || !this.sockets.alle().length) this.speichern();
@@ -175,11 +195,9 @@ export class WeltServer {
 
   // ---------- HTTP ----------
   async http(pfad, methode, daten, ip, auth) {
+    this.aktivieren();
     const rest = this.aufholen();
     if (pfad === '/api/status') return { ok: true, version: VERSION, build: this.env.CF_VERSION_METADATA?.id || null, rueckstand_min: rest ? Math.round(this.rueckstand() / 60e3) : 0, spieler: this.spiel.alleVoelker().filter((v) => v.art === 'spieler').length, online: this.spiel.alleVoelker().filter((v) => v.art === 'spieler' && v.verbunden > 0).length, zeit: jetzt(), zeitregler: this.zeitreglerErlaubt() };
-    if (pfad === '/api/registrieren' && methode === 'POST') { const r = await this.konten.registrieren(daten?.name, daten?.passwort, ip); this.speichern(); return r; }
-    if (pfad === '/api/anmelden' && methode === 'POST') { const r = await this.konten.anmelden(daten?.name, daten?.passwort, ip); this.speichern(); if (r.ok) { const k = this.konten.konten[r.name.toLowerCase()]; r.volk = k?.volk || null; } return r; }
-    if (pfad === '/api/abmelden' && methode === 'POST') { this.konten.abmelden(daten?.token); this.speichern(); return { ok: true }; }
     if (pfad.startsWith('/api/admin/')) return this.admin(pfad.slice(11), daten, auth);
     if (pfad === '/api/dev/zeit') {
       if (!this.zeitreglerErlaubt()) return { ok: false, fehler: 'Der Test-Zeitregler ist nur lokal verfügbar.', status: 404 };
@@ -197,15 +215,15 @@ export class WeltServer {
     const soll = this.env.ADMIN_TOKEN;
     if (!soll || typeof soll !== 'string' || soll.length < 16) return { ok: false, fehler: 'Admin-Zugang ist deaktiviert (kein ADMIN_TOKEN gesetzt).', status: 404 };
     if (auth !== 'Bearer ' + soll) return { ok: false, fehler: 'Nicht berechtigt.', status: 403 };
+    return this.adminDaten(befehl);
+  }
+
+  /** Admin-Auskünfte ohne Prüfung (nur über admin() oder intern von der Verwaltung, die das Token schon geprüft hat). */
+  adminDaten(befehl) {
     let r;
-    if (befehl === 'passwort') r = await this.konten.passwortSetzen(daten?.name, daten?.passwort);
-    else if (befehl === 'sperren') r = this.konten.sperren(daten?.name, daten?.gesperrt !== false);
-    else if (befehl === 'loeschen') {
-      r = this.konten.loeschen(daten?.name);
-      if (r.ok && r.volk) this.volkEntfernen(r.volk);
-    } else if (befehl === 'statistik') {
+    if (befehl === 'statistik') {
       const s = this.spiel;
-      r = { ok: true, konten: Object.values(this.konten.konten).map((k) => ({ name: k.name, volk: k.volk, gesperrt: k.gesperrt, erstellt: k.erstellt })), voelker: s.alleVoelker().map((v) => ({ id: v.id, name: v.name, art: v.art, staedte: s.staedteVon(v.id).length, einheiten: s.einheitenVon(v.id).length, zeitalter: v.zeitalter || 0, online: s.istOnline(v.id) })), fehler: s.z.global.fehler || [], zeit: jetzt() };
+      r = { ok: true, mitglieder: Object.entries(this.mitglieder).map(([konto, volk]) => ({ konto, volk })), voelker: s.alleVoelker().map((v) => ({ id: v.id, name: v.name, art: v.art, staedte: s.staedteVon(v.id).length, einheiten: s.einheitenVon(v.id).length, zeitalter: v.zeitalter || 0, online: s.istOnline(v.id) })), fehler: s.z.global.fehler || [], zeit: jetzt() };
     } else if (befehl === 'karte') {
       const s = this.spiel;
       r = {
@@ -242,25 +260,45 @@ export class WeltServer {
     s.positionenNeu();
   }
 
+  /** Interne Aufrufe (nur von Worker und Verwaltung, nie von außen erreichbar). */
+  intern(pfad, daten) {
+    this.aktivieren();
+    if (pfad === '/intern/konten-export') return { ok: true, konten: this.altKonten.konten, sitzungen: this.altKonten.sitzungen };
+    if (pfad === '/intern/info') {
+      const sp = this.spiel.alleVoelker().filter((v) => v.art === 'spieler');
+      return { ok: true, spieler: sp.length, online: sp.filter((v) => v.verbunden > 0).length, zeitalter: sp.reduce((m, v) => Math.max(m, v.zeitalter || 0), 0) };
+    }
+    if (pfad === '/intern/admin') return this.adminDaten(String(daten?.befehl || ''));
+    if (pfad === '/intern/volk-entfernen') {
+      this.aufholen();
+      const v = this.volkVon(String(daten?.konto || '').toLowerCase());
+      if (v) { this.volkEntfernen(v); this.mitglieder[String(daten.konto).toLowerCase()] = null; this.mitgliederSchmutzig.add(String(daten.konto).toLowerCase()); this.nachAenderung(); }
+      return { ok: true, entfernt: !!v };
+    }
+    return { ok: false, fehler: 'Unbekannt.', status: 404 };
+  }
+
   // ---------- WebSocket ----------
-  /** Prüft das Token für eine neue Verbindung. Liefert {konto, volk} oder null. */
-  verbindungPruefen(token) {
-    const k = this.konten.sitzung(token);
-    if (!k) return null;
-    this.speichern();
-    return { konto: k, volk: this.konten.konten[k]?.volk || null };
+  /** Neue Verbindung eines (von der Verwaltung schon geprüften) Kontos. Liefert {konto, volk}. */
+  verbindungPruefen(konto) {
+    this.aktivieren();
+    if (typeof konto !== 'string' || !konto) return null;
+    const k = konto.toLowerCase();
+    return { konto: k, volk: this.volkVon(k) };
   }
 
   verbunden(ws) {
+    this.aktivieren();
     const info = this.sockets.info(ws);
     this.aufholen();
     if (info?.volk && this.spiel.z.voelker[info.volk] && !info.gezaehlt) { this.spiel.verbindung(info.volk, true); this.sockets.setzeInfo(ws, { ...info, gezaehlt: true }); }
     this.letzte.delete(ws);
-    this.sockets.sende(ws, JSON.stringify({ t: 'hallo', konto: info?.konto, volk: info?.volk || null, zeit: jetzt(), version: VERSION, build: this.env.CF_VERSION_METADATA?.id || null, farben: this.spiel.alleVoelker().map((v) => v.farbe) }));
+    this.sockets.sende(ws, JSON.stringify({ t: 'hallo', konto: info?.konto, volk: info?.volk || null, zeit: jetzt(), version: VERSION, build: this.env.CF_VERSION_METADATA?.id || null, farben: this.spiel.alleVoelker().map((v) => v.farbe), karte: { seed: this.einstellungen?.seed ?? null, groesse: this.einstellungen?.groesse || 'gross' } }));
     this.nachAenderung();
   }
 
   getrennt(ws) {
+    this.aktivieren();
     const info = this.sockets.info(ws);
     this.letzte.delete(ws);
     this.aufholen();
@@ -269,6 +307,7 @@ export class WeltServer {
   }
 
   async nachricht(ws, text) {
+    this.aktivieren();
     let m;
     try { m = JSON.parse(text); } catch { return; }
     if (!m || typeof m !== 'object' || typeof text !== 'string' || text.length > 20000) return;
@@ -279,10 +318,11 @@ export class WeltServer {
     if ((m.t === 'volk_gruenden' || m.t === 'befehl') && this.rueckstand() > BEFEHL_RUECKSTAND_MS) return antwort({ ok: false, fehler: 'Die Welt holt gerade verpasste Spielzeit nach. Bitte gleich noch einmal versuchen.' });
     if (m.t === 'volk_gruenden') {
       if (info.volk && this.spiel.z.voelker[info.volk]) return antwort({ ok: false, fehler: 'Du hast schon ein Volk.' });
+      if (this.volkVon(info.konto)) return antwort({ ok: false, fehler: 'Du hast in dieser Welt schon ein Volk.' });
       this.spiel.verarbeite(jetzt());
       try {
         const v = this.spiel.neuesSpielerVolk(info.konto, m.name, m.farbe);
-        this.konten.konten[info.konto].volk = v.id; this.konten.schmutzig.add('konto:' + info.konto);
+        this.mitglieder[info.konto] = v.id; this.mitgliederSchmutzig.add(info.konto);
         // alle Sockets dieses Kontos zuordnen und zählen
         for (const w of this.sockets.alle()) { const i = this.sockets.info(w); if (i && i.konto === info.konto) { this.sockets.setzeInfo(w, { ...i, volk: v.id, gezaehlt: true }); this.spiel.verbindung(v.id, true); } }
         antwort({ ok: true, volk: v.id });

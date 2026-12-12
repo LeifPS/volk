@@ -3,7 +3,7 @@
 //             musikRendern(zeitalter, sekunden) -> Promise<AudioBuffer>, wavAusBuffer(buffer) -> ArrayBuffer.
 
 const SPEICHER = 'volk_ton';
-const E = { ton: true, musik: true, lautstaerke: 0.6 };
+const E = { ton: true, musik: true, lautstaerke: 0.6, musik_laut: 1, effekte_laut: 1 }; // Gesamt, Musik und Effekte getrennt (Hauptmenü › Optionen)
 try { const s = JSON.parse(localStorage.getItem(SPEICHER) || 'null'); if (s) uebernehmen(s); } catch { /* kein Speicher */ }
 function uebernehmen(o) {
   if (!o || typeof o !== 'object') return;
@@ -11,10 +11,12 @@ function uebernehmen(o) {
   if (typeof o.musik === 'boolean') E.musik = o.musik;
   const l = Number(o.lautstaerke);
   if (o.lautstaerke != null && Number.isFinite(l)) E.lautstaerke = Math.min(1, Math.max(0, l));
+  for (const k of ['musik_laut', 'effekte_laut']) { const x = Number(o[k]); if (o[k] != null && Number.isFinite(x)) E[k] = Math.min(1, Math.max(0, x)); }
 }
 
 // ---------------------------------------------------------------- Grundlagen
 const PEGEL_MUSIK = 0.5, PEGEL_EFFEKTE = 0.8;
+const musikPegel = () => PEGEL_MUSIK * E.musik_laut;
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function zufall(seed) { // mulberry32, fester Seed -> reproduzierbare Variation
   let a = seed >>> 0;
@@ -438,6 +440,8 @@ function lautstaerkeAnwenden() {
   if (!ctx) return;
   const t = ctx.currentTime, v = E.lautstaerke;
   master.gain.setTargetAtTime(v * v * 0.6 + v * 0.4, t, 0.05); // leicht gehörrichtig
+  musikBus.gain.setTargetAtTime(musikPegel(), t, 0.05);
+  effektBus.gain.setTargetAtTime(PEGEL_EFFEKTE * E.effekte_laut, t, 0.05);
 }
 
 export function tonStarten() {
@@ -449,8 +453,8 @@ export function tonStarten() {
   const kompr = ctx.createDynamicsCompressor();
   kompr.threshold.value = -14; kompr.knee.value = 10; kompr.ratio.value = 4; kompr.attack.value = 0.005; kompr.release.value = 0.2;
   master.connect(kompr); kompr.connect(ctx.destination);
-  musikBus = ctx.createGain(); musikBus.gain.value = PEGEL_MUSIK; musikBus.connect(master);
-  effektBus = ctx.createGain(); effektBus.gain.value = PEGEL_EFFEKTE; effektBus.connect(master);
+  musikBus = ctx.createGain(); musikBus.gain.value = musikPegel(); musikBus.connect(master);
+  effektBus = ctx.createGain(); effektBus.gain.value = PEGEL_EFFEKTE * E.effekte_laut; effektBus.connect(master);
   gestartet = true;
   lautstaerkeAnwenden();
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
@@ -506,6 +510,9 @@ export function musikZeitalter(z) {
   musikAktualisieren();
 }
 
+/** Aktuelle Ton-Einstellungen (Kopie). */
+export function tonEinstellungen() { return { ...E }; }
+
 export function einstellungenSetzen(o) {
   uebernehmen(o);
   try { localStorage.setItem(SPEICHER, JSON.stringify(E)); } catch { /* iframe ohne Speicher */ }
@@ -550,7 +557,7 @@ export function ton(art) {
   zuletzt[art] = jetzt; fenster.push(jetzt);
   const t = jetzt + 0.01;
   if (art === 'zeitalter' || art === 'sieg' || art === 'wunder') { // Musik kurz absenken
-    const g = musikBus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(PEGEL_MUSIK * 0.35, t, 0.1); g.setTargetAtTime(PEGEL_MUSIK, t + (art === 'sieg' ? 2.2 : 1.6), 0.6);
+    const g = musikBus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(musikPegel() * 0.35, t, 0.1); g.setTargetAtTime(musikPegel(), t + (art === 'sieg' ? 2.2 : 1.6), 0.6);
   }
   for (const x of liste) {
     try {

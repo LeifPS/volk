@@ -248,3 +248,46 @@ h1 { font-size: 24px; } h2 { font-size: 18px; color: var(--akzent); } h3 { font-
 @keyframes wf-dreh { to { transform: rotate(360deg); } }
 @keyframes wf-heben { from { transform: translateY(30px) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #wunder-ani .wf-strahlen, #wunder-ani .wf-bild { animation: none; } }
+
+/* Hauptmenü (ui/hauptmenue.js): unter den Fenstern (z 40), über der Karte */
+#hauptmenue { position: fixed; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto; background: #141a33; }
+#hauptmenue.versteckt { display: none; }
+#menue-bild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; image-rendering: crisp-edges; }
+.menue-mitte { position: relative; width: min(380px, 100%); display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.menue-titel { font-size: 72px; line-height: 1; text-align: center; color: var(--akzent); letter-spacing: 6px; text-shadow: 4px 4px 0 #2a1408, -2px -2px 0 #fbe3a0, 0 0 0 #000; margin: 0; }
+.menue-unter { text-align: center; color: #f6e7c8; text-shadow: 2px 2px 0 #000; margin: 0 0 10px; }
+.menue-liste { display: flex; flex-direction: column; gap: 6px; }
+.menue-knopf { display: grid; grid-template-columns: 30px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 10px; text-align: left; padding: 9px 14px; min-height: 48px; font-size: 18px; cursor: pointer;
+  background: #2c3450; color: var(--text); border: 3px solid var(--rand); box-shadow: inset 3px 3px 0 #4b5679, inset -3px -3px 0 #1a1f30, 4px 4px 0 rgba(0,0,0,.45); }
+.menue-knopf > canvas { grid-row: span 2; width: 24px; height: 24px; }
+.menue-knopf small { grid-column: 2; font-size: 12px; color: var(--text2); }
+.menue-knopf:hover, .menue-knopf:focus-visible { background: #39446a; transform: translate(-1px, -1px); box-shadow: inset 3px 3px 0 #5b6893, inset -3px -3px 0 #222842, 5px 5px 0 rgba(0,0,0,.45); outline: none; }
+.menue-knopf:active { transform: translate(2px, 2px); box-shadow: inset 3px 3px 0 #1a1f30, inset -3px -3px 0 #4b5679, 1px 1px 0 rgba(0,0,0,.45); }
+.menue-knopf.gold { background: #8a5a2b; box-shadow: inset 3px 3px 0 #d9a441, inset -3px -3px 0 #5a3517, 4px 4px 0 rgba(0,0,0,.45); }
+.menue-knopf.gold small { color: #f6e7c8; }
+.menue-konto { text-align: center; color: #f6e7c8; text-shadow: 1px 1px 0 #000; font-size: 14px; margin-top: 6px; }
+.menue-konto a { color: var(--akzent); }
+.menue-version { text-align: center; color: #9aa0bd; font-size: 12px; text-shadow: 1px 1px 0 #000; }
+#hauptmenue .fehlertext { text-align: center; background: rgba(0,0,0,.55); padding: 4px; }
+.welten-liste { display: flex; flex-direction: column; gap: 6px; }
+.welt-zeile { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--panel2); border: 2px solid var(--rand); }
+.welt-zeile.haupt { box-shadow: inset 0 0 0 2px var(--akzent2); }
+.welt-sym canvas { width: 32px; height: 32px; }
+.welt-txt { flex: 1; min-width: 0; }
+.welt-marke { display: inline-block; margin-left: 6px; padding: 0 5px; font-size: 11px; background: #3f4862; border: 1px solid var(--rand); }
+.welt-marke.gruen { background: #3c7a2c; }
+.welt-knoepfe { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.welt-knoepfe input { background: #0e1119; color: var(--text); border: 2px solid var(--rand); padding: 7px; }
+.welt-groessen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.welt-groessen .knopf { flex-direction: column; align-items: flex-start; text-align: left; }
+.welt-groessen .knopf small { font-size: 11px; color: var(--text2); }
+.welt-groessen .knopf.an { background: #8a5a2b; box-shadow: inset 2px 2px 0 #d9a441, inset -2px -2px 0 #5a3517; }
+.neu-eintrag { padding: 8px 0; border-bottom: 1px solid #353d52; }
+.neu-kopf { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.neu-datum { color: var(--text2); font-size: 13px; }
+.neu-stufe { font-size: 11px; padding: 0 5px; background: #3f4862; }
+.neu-stufe.gross { background: #8a5a2b; }
+.neu-eintrag ul { margin: 4px 0 0 18px; }
+/* Größe der Oberfläche (Optionen): alles außer der Karte */
+body.ui-gezoomt > :not(#karte):not(#laden) { zoom: var(--ui-zoom, 1); }
+@media (max-width: 520px) { .menue-titel { font-size: 52px; } .welt-zeile { flex-wrap: wrap; } .welt-groessen { grid-template-columns: 1fr; } }
