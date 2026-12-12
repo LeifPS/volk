@@ -1,5 +1,9 @@
 // Neuigkeiten im Hauptmenü: die größeren Updates für Spieler (neueste zuerst). Bei jedem großen Update oben ergänzen.
 export const NEUIGKEITEN = [
+  { datum: '2026-12-12', stufe: 'Kleines Update', titel: 'Städte tauschen', punkte: [
+    'In Tauschangeboten kannst du jetzt bis zu 3 Städte anbieten oder fordern (nur zwischen Spielern, nie die Hauptstadt).',
+    'Eine übergebene Stadt behält nur, was ihr neuer Besitzer schon erforscht hat: Unbekannte Gebäude, Distrikte, Weltwunder und Verbesserungen verschwinden, Gebäude werden wo möglich auf die bekannte Vorstufe herabgestuft.',
+    'Das Angebot zeigt vorher genau, was dabei verloren geht.'] },
   { datum: '2026-12-12', stufe: 'Kleines Update', titel: 'Aufgeräumt und Fehler behoben', punkte: [
     'Neun Eurekas waren ohne Religion und Kulturbaum unerfüllbar – sie haben jetzt neue, machbare Aufgaben.',
     'Korps und Armeen belegen im Transportschiff so viele Plätze, wie sie Einheiten haben.',

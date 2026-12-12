@@ -183,6 +183,13 @@ export const T = {
       kiHinweis: 'KI-Völker und Stadtstaaten antworten sofort. Sie wollen etwas mehr bekommen, als sie geben.',
       spielerHinweis: (n) => `${n} kann das Angebot annehmen oder ablehnen. Bis dahin kannst du es zurückziehen.`,
       senden: 'Angebot senden', gesendet: (n) => `Tauschangebot an ${n} gesendet.`,
+      staedteTitel: 'Städte', stadt: (n) => `Stadt ${n}`, stadtTip: (b) => `${b} Einwohner`,
+      staedteNurSpieler: 'Städte tauschen nur Spieler untereinander.', keineEigenenStaedte: 'Du hast keine Stadt, die du abgeben kannst (die Hauptstadt bleibt immer).',
+      keineFremdenStaedte: (n) => `Du kennst keine Stadt von ${n}, die abgegeben werden kann (die Hauptstadt bleibt immer).`,
+      staedteMax: 'Höchstens 3 Städte je Seite.',
+      staedteHinweis: 'Eine Stadt behält nur, was ihr neuer Besitzer schon erforscht hat. Gebäude, Distrikte, Weltwunder und Verbesserungen aus noch unbekannten Forschungen verschwinden (Gebäude werden, wo möglich, auf die bekannte Vorstufe herabgestuft). Bauaufträge werden abgebrochen und erstattet.',
+      stadtVerlust: (n, du, l) => `${n}: ${du ? 'Du hast' : 'Sie haben'} noch nicht erforscht – verschwindet: ${l.join(', ')}`,
+      stadtOhneVerlust: (n) => `${n}: wird vollständig übergeben.`,
     },
     regeln: {
       titel: 'So schützt das Spiel dich',

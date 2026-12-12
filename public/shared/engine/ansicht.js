@@ -10,6 +10,20 @@ const rund = (x) => Math.round(x * 100) / 100;
 
 export const ansicht = {
   /** Vollständige Ansicht für ein Volk. */
+  /** Tauschangebote mit Städten: Namen und was bei der Übergabe verloren geht (live nach dem aktuellen Forschungsstand). */
+  angebotAnsicht(an) {
+    if (an.art !== 'tausch' || !(an.gibt?.staedte?.length || an.will?.staedte?.length)) return an;
+    const info = {};
+    for (const [teil, empf] of [[an.gibt, an.an], [an.will, an.von]]) for (const id of teil?.staedte || []) {
+      const st = this.z.staedte[id];
+      if (!st) { info[id] = { name: '?', weg: true }; continue; }
+      let verlust = [];
+      try { verlust = this.stadtUebergabeText(this.stadtUebergabePlan(st, empf)); } catch { /* egal */ }
+      info[id] = { name: st.name, bev: st.bev, feld: st.feld, verlust };
+    }
+    return { ...an, stadt_info: info };
+  },
+
   ansichtFuer(vid) {
     const v = this.z.voelker[vid];
     const r = this.raten(vid);
@@ -78,7 +92,7 @@ export const ansicht = {
     for (const [wid, w] of Object.entries(this.z.wunder)) a.wunder[wid] = { volk: w.volk, stadt: w.stadt, fertig: !!w.fertig, t: w.t, feld: w.feld ?? null };
     a.welt.im_bau = [];
     for (const s of this.alleStaedte()) for (const b of s.bau || []) if (b.art === 'wunder' && (!b.geheim || s.volk === vid)) a.welt.im_bau.push({ wunder: b.id, volk: s.volk, fertig_um: s.volk === vid ? b.fertig_um : null });
-    for (const an of Object.values(this.z.angebote)) if (an.von === vid || an.an === vid || an.parteien?.includes(vid)) a.angebote[an.id] = an;
+    for (const an of Object.values(this.z.angebote)) if (an.von === vid || an.an === vid || an.parteien?.includes(vid)) a.angebote[an.id] = this.angebotAnsicht(an);
     a.welt.jahreszeit = this.z.global.jahreszeit || 0;
     a.welt.jahreszeit_um = this.z.global.jahreszeit_um || null;
     a.welt.ereignisse = (this.z.global.ereignisse || []).filter((ev) => erk(ev.mitte)).map((ev) => ({ id: ev.id, typ: ev.typ, mitte: ev.mitte, start: ev.start, ende: ev.ende, aktiv: ev.aktiv }));

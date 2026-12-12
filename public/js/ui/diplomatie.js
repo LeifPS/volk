@@ -139,9 +139,10 @@ function boniText(b) { return Object.entries(b || {}).map(([k, x]) => (D().boni[
 function angebotsArtName(art) { return D().arten[art] || art; }
 
 /** Beschreibt eine Tausch-Seite als Text. */
-function tauschText(t) {
+function tauschText(t, info = null) {
   if (!t) return D().nichts;
   const teile = [];
+  for (const id of t.staedte || []) teile.push(D().tausch.stadt(info?.[id]?.name || Z.ansicht?.staedte?.[id]?.name || '?'));
   if (t.gold) teile.push(`${zahl(t.gold)} ${LAGER_NAMEN.gold}`);
   for (const [g, n] of Object.entries(t.lager || {})) teile.push(`${zahl(n)} ${LAGER_NAMEN[g] || g}`);
   for (const l of t.luxus || []) teile.push(ROHSTOFF_NACH_ID[l]?.name || l);
@@ -267,7 +268,12 @@ function angebotZeile(a, eingehend) {
   text.append(el('div', farbe(anderer), ' ', el('b', { text: eingehend ? D().vonVolk(name) : D().anVolk(name) }), ' · ', el('span.gold-t', { text: angebotsArtName(a.art) }), el('span.klein', { text: '  ' + seit(a.t) })));
   if (a.art === 'tausch') {
     const bekomme = eingehend ? a.gibt : a.will, gebe = eingehend ? a.will : a.gibt;
-    text.append(el('div.klein', el('span.gruen-t', { text: D().duBekommst + ': ' }), tauschText(bekomme)), el('div.klein', el('span.rot-t', { text: D().duGibst + ': ' }), tauschText(gebe)));
+    text.append(el('div.klein', el('span.gruen-t', { text: D().duBekommst + ': ' }), tauschText(bekomme, a.stadt_info)), el('div.klein', el('span.rot-t', { text: D().duGibst + ': ' }), tauschText(gebe, a.stadt_info)));
+    // Städte: was bei der Übergabe verschwindet, weil der neue Besitzer es noch nicht erforscht hat
+    for (const [teil, wer] of [[bekomme, 'du'], [gebe, 'sie']]) for (const id of teil?.staedte || []) {
+      const x = a.stadt_info?.[id]; if (!x) continue;
+      text.append(el('div.klein' + (x.verlust?.length ? '.rot-t' : ''), { text: x.verlust?.length ? D().tausch.stadtVerlust(x.name, wer === 'du', x.verlust) : D().tausch.stadtOhneVerlust(x.name) }));
+    }
   } else if (a.art === 'forschungsabkommen') text.append(el('div.klein', { text: D().abkommenKosten(a.kosten, FORSCHUNGSABKOMMEN.bonus) }));
   else if (D().artErklaerung[a.art]) text.append(el('div.klein', { text: D().artErklaerung[a.art] }));
   const knoepfe = el('div.knoepfe');
@@ -471,7 +477,7 @@ async function tributFordern(o) {
 // ---------- Tausch-Editor ----------
 function tauschEditor(o) {
   stil();
-  const t = { gibt: { gold: 0, lager: {}, luxus: new Set(), karte: false }, will: { gold: 0, lager: {}, luxus: new Set(), karte: false } };
+  const t = { gibt: { gold: 0, lager: {}, luxus: new Set(), karte: false, staedte: new Set() }, will: { gold: 0, lager: {}, luxus: new Set(), karte: false, staedte: new Set() } };
   const zusammenfassung = el('div.diplo-zusammen');
   let senden;
   const aktualisiere = () => {
@@ -503,9 +509,10 @@ function saeubern(s) {
   if (Object.keys(lager).length) r.lager = lager;
   if (s.luxus.size) r.luxus = [...s.luxus];
   if (s.karte) r.karte = true;
+  if (s.staedte?.size) r.staedte = [...s.staedte];
   return r;
 }
-const leer = (t) => !t.gold && !t.lager && !t.luxus && !t.karte;
+const leer = (t) => !t.gold && !t.lager && !t.luxus && !t.karte && !t.staedte;
 
 function zahlFeld(wert, max, setze) {
   const i = el('input.diplo-zahl', { type: 'number', min: 0, max: max ?? undefined, step: 1, value: wert || '', placeholder: '0', inputmode: 'numeric' });
@@ -552,5 +559,25 @@ function seite(s, gebe, o, aktualisiere) {
   const kb = el('button.knopf.klein', { disabled: !!fehlt }, symbol('ui', 'karte_tausch'), gebe ? tt.karteGeben : tt.karteWollen);
   kb.addEventListener('click', () => { s.karte = !s.karte; kb.classList.toggle('an', s.karte); kb.classList.toggle('gold', s.karte); aktualisiere(); });
   k.push(el('div', kb), el('p.klein', { text: fehlt ? D().fehltForschung + ' ' + (FORSCHUNG[fehlt]?.name || fehlt) : gebe ? tt.karteGebenHinweis : tt.karteWollenHinweis }));
+  // Städte (nur zwischen Spielern; die Hauptstadt bleibt immer)
+  k.push(el('h3', { text: tt.staedteTitel }));
+  if (o.art !== 'spieler') k.push(el('p.klein', { text: tt.staedteNurSpieler }));
+  else {
+    const liste = Object.values(Z.ansicht?.staedte || {}).filter((x) => x.volk === (gebe ? Z.volk : o.id) && !x.hauptstadt).sort((a, b) => (b.bev || 0) - (a.bev || 0) || a.name.localeCompare(b.name));
+    if (!liste.length) k.push(el('p.klein', { text: gebe ? tt.keineEigenenStaedte : tt.keineFremdenStaedte(o.name) }));
+    else k.push(el('div.diplo-chips', liste.map((x) => {
+      const b = el('button.knopf.klein', { tip: tt.stadtTip(x.bev) }, symbol('ui', 'stadt'), `${x.name} (${x.bev})`);
+      const setze = () => { b.classList.toggle('an', s.staedte.has(x.id)); b.classList.toggle('gold', s.staedte.has(x.id)); };
+      b.addEventListener('click', () => {
+        if (s.staedte.has(x.id)) s.staedte.delete(x.id);
+        else if (s.staedte.size >= 3) { fehler(tt.staedteMax); return; }
+        else s.staedte.add(x.id);
+        setze(); aktualisiere();
+      });
+      setze();
+      return b;
+    })));
+    k.push(el('p.klein', { text: tt.staedteHinweis }));
+  }
   return el('div.diplo-tausch-seite', k);
 }

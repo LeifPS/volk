@@ -1,9 +1,13 @@
 // Diplomatie, Online-/Offline-Schutz, Angebote (Frieden, Grenzen, Bündnis, Abkommen, Tausch, Tribut), Handelsrouten, Stadtstaaten.
 import { abstand, umkreis } from '../hex.js';
-import { EINHEIT, FREIGESCHALTET_DURCH, VERBESSERUNG } from '../daten/index.js';
+import { EINHEIT, FREIGESCHALTET_DURCH, VERBESSERUNG, VERBESSERUNGEN, GEBAEUDE_NACH_ID, DISTRIKT, DISTRIKT_VON_GEBAEUDE, WUNDER_NACH_ID } from '../daten/index.js';
 import { GELAENDE } from '../daten/gelaende.js';
 import { karte } from '../karte.js';
-import { SCHUTZ, OFFLINE, STD, MIN, FORSCHUNGSABKOMMEN, STADTSTAAT, TAG, HANDELSROUTE_MAX_FELDER } from '../regeln.js';
+import { SCHUTZ, OFFLINE, STD, MIN, FORSCHUNGSABKOMMEN, STADTSTAAT, TAG, HANDELSROUTE_MAX_FELDER, MAX_STAEDTE } from '../regeln.js';
+import { VERDECKT } from './spionage.js';
+
+/** Höchstens so viele Städte je Seite eines Tauschs. */
+export const STADT_TAUSCH_MAX = 3;
 import { LAGERGUETER, LAGER_NAMEN, ROHSTOFF_NACH_ID } from '../daten/rohstoffe.js';
 import { pruefe } from './spiel.js';
 import { istMilitaer } from './einheiten.js';
@@ -322,6 +326,127 @@ export const diplomatie = {
       pruefe((this.luxusBestand(geber)[l] || 0) >= 1, `${geber.name} besitzt ${ROHSTOFF_NACH_ID[l].name} nicht.`);
     }
     if (t.karte) pruefe(this.hatOption(geber, 'karten_tausch'), `Kartentausch erfordert die Forschung "${this.forschungsName(FREIGESCHALTET_DURCH['option:karten_tausch'])}".`);
+    if (t.staedte?.length) this.stadtTauschPruefen(geber, t.staedte, gegen);
+  },
+  /** Dürfen diese Städte von geber an empfaenger gehen? (empfaenger kann beim Angebot fehlen) */
+  stadtTauschPruefen(geber, ids, empfaenger) {
+    pruefe(ids.length <= STADT_TAUSCH_MAX, `Höchstens ${STADT_TAUSCH_MAX} Städte je Seite.`);
+    pruefe(geber.art === 'spieler', `${geber.name} gibt keine Städte ab – Städte tauschen nur Spieler untereinander.`);
+    if (empfaenger) {
+      pruefe(empfaenger.art === 'spieler', `${empfaenger.name} nimmt keine Städte an – Städte tauschen nur Spieler untereinander.`);
+      pruefe(this.staedteVon(empfaenger.id).length + ids.length <= MAX_STAEDTE, `${empfaenger.name} hätte dann mehr als ${MAX_STAEDTE} Städte.`);
+    }
+    for (const id of ids) {
+      const st = this.z.staedte[id];
+      pruefe(st && st.volk === geber.id, `${st ? st.name : 'Diese Stadt'} gehört nicht (mehr) ${geber.name}.`);
+      pruefe(!st.hauptstadt, `${st.name} ist die Hauptstadt von ${geber.name} – die Hauptstadt kann man nicht abgeben.`);
+    }
+  },
+
+  /**
+   * Was bei der Übergabe der Stadt s an Volk vid verschwindet oder herabgestuft wird, weil vid es noch nicht erforscht hat
+   * (Gebäude, Distrikte samt ihrer Gebäude, Weltwunder, Feldverbesserungen und Wege im Stadtgebiet). Ändert nichts.
+   */
+  stadtUebergabePlan(s, vid) {
+    const v = this.z.voelker[vid];
+    const frei = (art, id) => this.freigeschaltet(v, art, id);
+    const plan = { gebaeude: [], herab: [], distrikte: [], wunder: [], felder: [] };
+    // Distrikte zuerst: Ihre Gebäude fallen mit weg
+    const distriktWeg = new Set(Object.keys(s.distrikte || {}).filter((d) => !frei('distrikt', d)));
+    plan.distrikte = [...distriktWeg];
+    const bleibt = new Set();
+    for (const gid of Object.keys(s.gebaeude || {})) {
+      if (gid === 'palast') { plan.gebaeude.push(gid); continue; }
+      if (distriktWeg.has(DISTRIKT_VON_GEBAEUDE[gid])) { plan.gebaeude.push(gid); continue; }
+      if (frei('gebaeude', gid)) { bleibt.add(gid); continue; }
+      // auf die Vorstufe herabstufen, die der Empfänger kennt (z. B. Fabrik -> Manufaktur)
+      let alt = GEBAEUDE_NACH_ID[gid]?.ersetzt;
+      while (alt && !frei('gebaeude', alt)) alt = GEBAEUDE_NACH_ID[alt]?.ersetzt;
+      if (alt && !s.gebaeude[alt] && !distriktWeg.has(DISTRIKT_VON_GEBAEUDE[alt])) { plan.herab.push([gid, alt]); bleibt.add(alt); } else plan.gebaeude.push(gid);
+    }
+    // Gebäude, deren Voraussetzung wegfällt, fallen ebenfalls weg (z. B. Universität ohne Bibliothek)
+    for (let n = true; n;) {
+      n = false;
+      for (const gid of [...bleibt]) if ((GEBAEUDE_NACH_ID[gid]?.benoetigt || []).some((x) => !bleibt.has(x))) {
+        bleibt.delete(gid); n = true;
+        const h = plan.herab.findIndex(([, a]) => a === gid);
+        if (h >= 0) plan.gebaeude.push(plan.herab.splice(h, 1)[0][0]); else plan.gebaeude.push(gid);
+      }
+    }
+    for (const [wid, w] of Object.entries(this.z.wunder)) if (w.stadt === s.id && w.fertig && !frei('wunder', wid)) plan.wunder.push(wid);
+    // Feldverbesserungen, Wege und Brücken: auf die beste bekannte Stufe derselben Kette, sonst entfernen
+    const bestes = (id) => {
+      const vb = VERBESSERUNG[id]; if (!vb) return null;
+      const l = VERBESSERUNGEN.filter((x) => x.kette === vb.kette && (x.schicht || 'feld') === (vb.schicht || 'feld') && (x.stufe || 0) < (vb.stufe || 0) && frei('verbesserung', x.id));
+      return l.sort((a, b) => (b.stufe || 0) - (a.stufe || 0))[0]?.id || null;
+    };
+    for (const i of s.gebiet || []) {
+      const f = this.z.felder[i]; if (!f) continue;
+      const patch = {};
+      if (f.v && !frei('verbesserung', f.v)) { patch.v = bestes(f.v); if (!patch.v) patch.pl = null; }
+      if (f.w && !frei('verbesserung', f.w)) patch.w = bestes(f.w);
+      if (f.br && VERBESSERUNG.bruecke && !frei('verbesserung', 'bruecke')) patch.br = null;
+      if (Object.keys(patch).length) plan.felder.push([i, patch, { v: f.v, w: f.w, br: f.br }]);
+    }
+    return plan;
+  },
+
+  /** Lesbare Liste der Verluste (für Angebot und Meldungen). */
+  stadtUebergabeText(plan) {
+    const n = [];
+    for (const g of plan.gebaeude) if (g !== 'palast') n.push(GEBAEUDE_NACH_ID[g]?.name || g);
+    for (const [g, a] of plan.herab) n.push(`${GEBAEUDE_NACH_ID[g]?.name || g} → ${GEBAEUDE_NACH_ID[a]?.name || a}`);
+    for (const d of plan.distrikte) n.push(`Distrikt ${DISTRIKT[d]?.name || d}`);
+    for (const w of plan.wunder) n.push(`Weltwunder ${WUNDER_NACH_ID[w]?.name || w}`);
+    const vb = {};
+    for (const [, p, alt] of plan.felder) for (const k of ['v', 'w']) if (k in p && alt[k]) { const x = VERBESSERUNG[alt[k]]?.name || alt[k]; vb[x] = (vb[x] || 0) + 1; }
+    for (const [x, m] of Object.entries(vb)) n.push(m > 1 ? `${x} (${m}×)` : x);
+    return n;
+  },
+
+  /** Übergibt Stadt s friedlich an Volk vid (Tausch). Alles, was vid noch nicht erforscht hat, verschwindet oder wird herabgestuft. */
+  stadtUebergeben(s, vid) {
+    const alt = s.volk, va = this.z.voelker[alt], vn = this.z.voelker[vid];
+    const plan = this.stadtUebergabePlan(s, vid);
+    this.aendern(alt); this.aendern(vid);
+    // laufende Bauaufträge abbrechen und dem bisherigen Besitzer erstatten
+    for (const b of s.bau || []) {
+      if (b.art === 'wunder') this.wunderBaustelleWeg?.(b);
+      if (b.art === 'distrikt' && b.feld != null && this.z.felder[b.feld]?.db === b.id) this.setzeFeld(b.feld, { db: null });
+      if (b.bezahlt) this.erstatte(va, b.bezahlt, 1);
+    }
+    s.bau = []; s.schlange = []; s.manuell = false;
+    for (const g of plan.gebaeude) delete s.gebaeude[g];
+    for (const [g, a] of plan.herab) { delete s.gebaeude[g]; s.gebaeude[a] = 1; }
+    for (const d of plan.distrikte) {
+      const x = s.distrikte[d];
+      if (x?.feld != null) this.setzeFeld(x.feld, { d: null, pl: null });
+      delete s.distrikte[d];
+    }
+    for (const w of plan.wunder) {
+      for (const i of s.gebiet || []) if (this.z.felder[i]?.wu === w) this.setzeFeld(i, { wu: null });
+      delete this.z.wunder[w]; this.markiere('w' + w);
+    }
+    for (const [i, p] of plan.felder) this.setzeFeld(i, p);
+    for (const [wid, w] of Object.entries(this.z.wunder)) if (w.stadt === s.id) { w.volk = vid; this.markiere('w' + wid); }
+    // Handelsrouten von und zu der Stadt enden, fremde Einheiten verlassen das Gebiet, Spione des Empfängers kehren heim
+    for (const x of this.alleEinheiten()) if (x.route && (x.route.von === s.id || x.route.nach === s.id)) this.routeBeenden(x, `Die Handelsroute endet, weil ${s.name} den Besitzer gewechselt hat.`);
+    const gebiet = new Set(s.gebiet);
+    for (const x of this.alleEinheiten()) if (x.volk === alt && gebiet.has(x.feld) && !x.in) this.einheitHeimschicken(x);
+    for (const x of this.alleEinheiten()) if (x.in === VERDECKT && x.volk === vid && x.spion?.stadt === s.id && x.spion.phase !== 'heim') this.spionHeimschicken?.(x);
+    s.volk = vid;
+    s.hauptstadt = false;
+    this.positionenNeu();
+    this.listenNeu();
+    this.autoBewirtschaften?.(s);
+    this.markiere('s' + s.id);
+    for (const i of s.gebiet || []) this.markiere('f' + i);
+    this.erkunde?.(vid, s.feld, 3);
+    delete this._raten[alt]; delete this._raten[vid];
+    const verlust = this.stadtUebergabeText(plan);
+    this.meldung(vid, `${s.name} gehört jetzt dir (von ${va.name}).` + (verlust.length ? ` Was du noch nicht erforscht hast, ist verschwunden: ${verlust.join(', ')}.` : ''), { art: 'diplomatie', feld: s.feld, wichtig: true });
+    this.meldung(alt, `${s.name} gehört jetzt ${vn.name}.`, { art: 'diplomatie', feld: s.feld });
+    return plan;
   },
 
   befehl_tausch_angebot(v, b) {
@@ -333,7 +458,9 @@ export const diplomatie = {
     pruefe(!this.hatEmbargo(v.id, o.id), 'Wegen eines Embargos gibt es keinen Handel mit diesem Volk.');
     const gibt = this.tauschSaeubern(b.gibt), will = this.tauschSaeubern(b.will);
     pruefe(this.tauschLeer(gibt) === false || this.tauschLeer(will) === false, 'Das Angebot ist leer.');
-    this.tauschPruefen(v, gibt);
+    this.tauschPruefen(v, gibt, o);
+    // Geforderte Städte: müssen dem anderen gehören und abgebbar sein (seine Vorräte prüft erst die Annahme)
+    if (will.staedte?.length) this.stadtTauschPruefen(o, will.staedte, v);
     const id = this.neueId();
     this.z.angebote[id] = { id, von: v.id, an: o.id, art: 'tausch', gibt, will, t: this.t };
     this.markiere('a' + id);
@@ -348,21 +475,25 @@ export const diplomatie = {
     if (t.lager && typeof t.lager === 'object') { r.lager = {}; for (const [k, n] of Object.entries(t.lager)) if (+n > 0) r.lager[k] = Math.floor(+n); }
     if (Array.isArray(t.luxus)) r.luxus = [...new Set(t.luxus.filter((x) => typeof x === 'string'))].slice(0, 10);
     if (t.karte) r.karte = true;
+    if (Array.isArray(t.staedte)) { const l = [...new Set(t.staedte.map((x) => x | 0).filter((x) => x > 0))].slice(0, STADT_TAUSCH_MAX + 1); if (l.length) r.staedte = l; }
     return r;
   },
-  tauschLeer(t) { return !t.gold && !Object.keys(t.lager || {}).length && !(t.luxus || []).length && !t.karte; },
+  tauschLeer(t) { return !t.gold && !Object.keys(t.lager || {}).length && !(t.luxus || []).length && !t.karte && !(t.staedte || []).length; },
 
   tauschAusfuehren(a) {
     const von = this.z.voelker[a.von], an = this.z.voelker[a.an];
     pruefe(!this.imKrieg(von.id, an.id), 'Im Krieg wird nicht gehandelt.');
     pruefe(!this.hatEmbargo(von.id, an.id), 'Wegen eines Embargos gibt es keinen Handel.');
-    this.tauschPruefen(von, a.gibt); this.tauschPruefen(an, a.will);
+    this.tauschPruefen(von, a.gibt, an); this.tauschPruefen(an, a.will, von);
+    const netto = (a.gibt?.staedte || []).length - (a.will?.staedte || []).length;
+    pruefe(this.staedteVon(an.id).length + netto <= MAX_STAEDTE && this.staedteVon(von.id).length - netto <= MAX_STAEDTE, `Nach dem Tausch hätte jemand mehr als ${MAX_STAEDTE} Städte.`);
     this.aendern(von.id); this.aendern(an.id);
     const uebertrage = (g, n, t) => {
       if (t.gold) { g.gold -= t.gold; n.gold += t.gold; }
       for (const [gut, x] of Object.entries(t.lager || {})) { g.lager[gut] -= x; n.lager[gut] = (n.lager[gut] || 0) + x; }
       for (const l of t.luxus || []) { (g.luxus_abgabe ||= []).push({ id: l, bis: this.t + 2 * TAG }); (n.luxus_handel ||= []).push({ id: l, bis: this.t + 2 * TAG, von: g.id }); this.ablaufPlanen(g.id, this.t + 2 * TAG); this.ablaufPlanen(n.id, this.t + 2 * TAG); }
       if (t.karte) { const ng = this.nebel(g.id), nn = this.nebel(n.id); for (let i = 0; i < ng.length; i++) nn[i] |= ng[i]; this.z.nebel[n.id] = null; this.markiere('n' + n.id); (this._volleKarte ||= new Set()).add(n.id); }
+      for (const sid of t.staedte || []) this.stadtUebergeben(this.z.staedte[sid], n.id);
     };
     uebertrage(von, an, a.gibt || {});
     uebertrage(an, von, a.will || {});
