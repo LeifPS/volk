@@ -10,6 +10,7 @@ import * as render from './karte/render.js';
 import * as eingabe from './eingabe.js';
 import * as hud from './ui/hud.js';
 import { starteZeitalterAnimation } from './ui/zeitalter.js';
+import { starteWunderAnzeige } from './ui/wunder_fertig.js';
 import * as F from './ui/fenster.js';
 import { tonStarten, ton, musikZeitalter, einstellungenSetzen } from './audio.js';
 
@@ -137,6 +138,7 @@ export function spielAufbauen(neu = false) {
   Z.volk = Z.volk || du().id;
   hud.aufbauen();
   starteZeitalterAnimation();
+  starteWunderAnzeige();
   eingabe.init(document.getElementById('karte'));
   einstellungenSetzen(du().einstellungen || {});
   musikZeitalter(du().zeitalter || 0);

@@ -531,6 +531,10 @@ function effektNoten(art) { // [verzögerung s, instrument, midi, dauer s, pegel
       ['@', 'trommel', 0, 0.35], ['@', 'trommel', 0.16, 0.4], ['@', 'trommel', 0.32, 0.45], ['@', 'trommel', 0.46, 0.55], ['@', 'trommel', 0.58, 0.6], ['@', 'trommel', 0.68, 0.7], ['@', 'trommel', 0.77, 0.8],
       ['@', 'trommel', 0.9, 1.0], ['@', 'kick', 0.9, 0.9], ['@', 'tamb', 0.9, 0.3],
       [0.9, 'floete', 67, 1.5, 0.55], [0.9, 'floete', 72, 1.5, 0.5], [0.9, 'lyra', 60, 1.5, 0.4], [0.9, 'bass', 48, 1.5, 0.6], [1.35, 'glocke', 84, 0.8, 0.3]];
+    case 'wunder': return [ // Glockenspiel steigt auf, dann ein voller Chor aus Flöten und Lyra
+      [0, 'glocke', 72, 0.4, 0.35], [0.18, 'glocke', 76, 0.4, 0.35], [0.36, 'glocke', 79, 0.4, 0.38], [0.54, 'glocke', 84, 0.6, 0.4],
+      ['@', 'tamb', 0.72, 0.25], ['@', 'kick', 0.72, 0.7],
+      [0.72, 'floete', 72, 1.8, 0.5], [0.72, 'floete', 76, 1.8, 0.45], [0.72, 'lyra', 67, 1.8, 0.4], [0.72, 'bass', 48, 1.8, 0.55], [1.3, 'glocke', 91, 0.9, 0.28]];
     case 'sieg': return [[0, 'puls', 67, 0.1, 0.4], [0.12, 'puls', 67, 0.1, 0.4], [0.24, 'puls', 67, 0.1, 0.4], [0.36, 'floete', 72, 0.35, 0.55], [0.36, 'bass', 48, 0.35, 0.6], [0.72, 'puls', 70, 0.12, 0.4], [0.86, 'floete', 74, 0.12, 0.5], [1.0, 'floete', 79, 1.0, 0.6], [1.0, 'lyra', 67, 1.0, 0.45], [1.0, 'bass', 43, 1.0, 0.6], ['@', 'trommel', 1.0, 0.7], ['@', 'tamb', 1.0, 0.3]];
   }
   return null;
@@ -542,10 +546,10 @@ export function ton(art) {
   const jetzt = ctx.currentTime;
   if (jetzt - (zuletzt[art] ?? -9) < (MINABSTAND[art] ?? 0.1)) return;
   fenster = fenster.filter((t) => jetzt - t < 0.25);
-  if (fenster.length >= 4 && art !== 'zeitalter' && art !== 'sieg') return; // Drosselung bei Ansturm
+  if (fenster.length >= 4 && art !== 'zeitalter' && art !== 'sieg' && art !== 'wunder') return; // Drosselung bei Ansturm
   zuletzt[art] = jetzt; fenster.push(jetzt);
   const t = jetzt + 0.01;
-  if (art === 'zeitalter' || art === 'sieg') { // Musik kurz absenken
+  if (art === 'zeitalter' || art === 'sieg' || art === 'wunder') { // Musik kurz absenken
     const g = musikBus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(PEGEL_MUSIK * 0.35, t, 0.1); g.setTargetAtTime(PEGEL_MUSIK, t + (art === 'sieg' ? 2.2 : 1.6), 0.6);
   }
   for (const x of liste) {

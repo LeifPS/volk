@@ -231,3 +231,20 @@ h1 { font-size: 24px; } h2 { font-size: 18px; color: var(--akzent); } h3 { font-
 .update-hinweis.wichtig { border-color: #5a1a12; background: #3a2024; }
 .update-text { line-height: 1.35; }
 .update-knoepfe { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+
+/* Weltwunder vollendet (ui/wunder_fertig.js) */
+#wunder-ani { position: fixed; inset: 0; z-index: 9001; display: flex; align-items: center; justify-content: center; cursor: pointer; background: rgba(0, 0, 0, .55); animation: za-rein .5s ease-out both; }
+#wunder-ani.raus { animation: za-raus .45s ease-in both; }
+#wunder-ani .wf-karte { position: relative; max-width: min(92vw, 520px); padding: 22px 28px 16px; text-align: center; background: radial-gradient(ellipse at 50% 30%, rgba(60, 46, 18, .96), rgba(16, 12, 6, .96) 70%); border: 2px solid rgba(241, 196, 15, .75); box-shadow: 0 0 0 4px rgba(0, 0, 0, .5), 0 0 40px rgba(241, 196, 15, .35); overflow: hidden; }
+#wunder-ani .wf-strahlen { position: absolute; left: 50%; top: 120px; width: 600px; height: 600px; margin: -300px 0 0 -300px; background: repeating-conic-gradient(rgba(255, 220, 120, .12) 0 8deg, transparent 8deg 20deg); animation: wf-dreh 24s linear infinite; pointer-events: none; }
+#wunder-ani .wf-bild { position: relative; display: flex; justify-content: center; animation: wf-heben 1.2s cubic-bezier(.2, 1.4, .4, 1) both; }
+#wunder-ani .wf-bild canvas, #wunder-ani .wf-bild img { image-rendering: pixelated; }
+#wunder-ani .wf-label { position: relative; font-family: 'Silkscreen', var(--kopf), monospace; font-size: clamp(11px, 1.8vmin, 15px); letter-spacing: .3em; text-transform: uppercase; color: #e8c766; margin-top: 6px; }
+#wunder-ani .wf-name { position: relative; font-family: 'Silkscreen', var(--kopf), monospace; font-weight: 700; font-size: clamp(26px, 6vmin, 46px); line-height: 1.1; color: #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, .55); margin: 4px 0; }
+#wunder-ani .wf-stadt { position: relative; color: #e8dcc0; margin-bottom: 8px; }
+#wunder-ani .wf-wirkung { position: relative; list-style: none; padding: 8px 0 0; margin: 0; border-top: 1px solid rgba(241, 196, 15, .35); color: #b8f0a0; }
+#wunder-ani .wf-wirkung li { margin: 3px 0; }
+#wunder-ani .wf-hinweis { position: relative; margin-top: 10px; opacity: .6; }
+@keyframes wf-dreh { to { transform: rotate(360deg); } }
+@keyframes wf-heben { from { transform: translateY(30px) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #wunder-ani .wf-strahlen, #wunder-ani .wf-bild { animation: none; } }

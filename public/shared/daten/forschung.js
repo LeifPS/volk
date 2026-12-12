@@ -470,7 +470,7 @@ const ROH = [
   ['regenerationsmedizin', 'Regenerationsmedizin', 'wissen', 63, ['orbitalmedizin', 'gravitationsphysik'], ['e:regenerator'], 'Verlorenes Gewebe wächst in Minuten nach.'],
   ['phasenschiffe', 'Phasenschiffe', 'see', 63, ['schwebeflotte', 'gravitationsphysik'], ['e:phasenfregatte', 'e:phasen_u_boot'], 'Schiffe, die für einen Augenblick aus der Wirklichkeit verschwinden.'],
   ['nanoformung', 'Nanoformung', 'industrie', 63, ['exotische_werkstoffe', 'tiefseebergbau'], ['e:nanoformer'], 'Wolken aus Nanomaschinen bauen Land in Stunden um.'],
-  ['galaktischer_handel', 'Galaktischer Handel', 'wirtschaft', 64, ['interplanetarer_handel', 'sternenantrieb'], ['g:galaktische_boerse'], 'Der Handel greift nach den Sternen.'],
+  ['galaktischer_handel', 'Galaktischer Handel', 'wirtschaft', 64, ['interplanetarer_handel', 'sternenantrieb'], ['g:galaktische_boerse', 'w:sprungtor'], 'Der Handel greift nach den Sternen: Ein Sprungtor faltet den Raum für Waren und Truppen.'],
   ['holodecks', 'Holodecks', 'staat', 64, ['kosmisches_erbe', 'gravitationsphysik'], ['g:holodeck'], 'Räume, in denen jede Welt Wirklichkeit wird.'],
   // Spalte 64
   ['sternenobservatorien', 'Sternenobservatorien', 'wissen', 64, ['gravitationsphysik', 'raumstationsnetz', 'bahnberechnung'], ['w:leuchtfeuer', 'g:sternenobservatorium', 'b:sicht=1'], 'Teleskope so groß wie Städte blicken bis an den Rand des Alls.'],

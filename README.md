@@ -47,7 +47,7 @@ Karte: `public/shared/karte.js` (Erde, deterministisch, Hash festgeschrieben) un
 |---|---|
 | `sprites.js`, `pixel.js` | Register, Cache, Pinsel (Rechtecke, Linien, Umriss, Spielerfarbe) |
 | `sprites/einheiten_land.js`, `einheiten_see_luft.js`, `einheiten_zukunft_land.js`, `einheiten_zukunft_luft_see.js` | Einheiten (eine Zeichenfunktion je ID) |
-| `sprites/gebaeude.js`, `gebaeude_zukunft.js`, `wunder.js`, `wunder_zukunft.js`, `distrikte.js`, `naturwunder.js` | Gebäude-Symbole, Weltwunder, Distrikte, Naturwunder |
+| `sprites/gebaeude.js`, `gebaeude_zukunft.js`, `wunder_bezirk.js`, `distrikte.js`, `naturwunder.js` | Gebäude-Symbole, Weltwunder (alle im Bezirks-Stil, 64×56, stehen auf ihrem Feld), Distrikte, Naturwunder |
 | `sprites/staedte.js`, `kolonie.js` | Städte je Zeitalter-Stil (holz … stern) und Größe, Kolonien im All |
 | `sprites/verbesserungen.js`, `rohstoffe.js`, `deko.js`, `tiere.js`, `religion.js`, `ui.js`, `forschung.js` | Verbesserungen, Rohstoffe, Gelände-Deko, Tiere, Missionar/Apostel/Gesandter, UI-Symbole, Zweig-Symbole |
 | `einheiten_symbole.js` | Bannersymbole: ein 13×13-Pixelmuster je Einheit |

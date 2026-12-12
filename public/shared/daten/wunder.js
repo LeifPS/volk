@@ -88,8 +88,8 @@ export const WUNDER = [
     beschreibung: 'Ein Stern von Menschenhand liefert Energie ohne Ende. Jede Farm und jede Mine arbeitet mehr.',
     kosten: { zeit: 6 * TAG, gold: 20000, stein: 900, marmor: 150, deuterium: 12 }, unterhalt: 0, benoetigt: ['fusionsreaktor'], ersetzt: null,
     platz: { flach: true, text: 'auf flachem Land' },
-    reich: {},
-    spezial: 'Verbesserte Felder (Farmen, Minen, Lager …) geben +1 auf ihren Hauptertrag.',
+    reich: { produktion_prozent: 10 },
+    spezial: 'Verbesserte Felder (Farmen, Minen, Lager …) geben +1 auf ihren Hauptertrag. Dazu +10 % Produktion im ganzen Reich.',
     wirkung: { produktion: 25 },
   },
   {
@@ -251,8 +251,8 @@ export const WUNDER = [
     beschreibung: 'Kapseln rasen in Vakuumröhren von Küste zu Küste. Im eigenen Land ist alles nah.',
     kosten: { zeit: 6 * TAG, gold: 19000, stein: 1000, marmor: 120, deuterium: 8 }, unterhalt: 0, benoetigt: [], ersetzt: null,
     platz: { flach: true, text: 'auf flachem Land' },
-    reich: {},
-    spezial: 'Landeinheiten bewegen sich im eigenen Gebiet doppelt so schnell.',
+    reich: { handel_gold_prozent: 20 },
+    spezial: 'Landeinheiten bewegen sich im eigenen Gebiet doppelt so schnell. Dazu bringen Handelsrouten 20 % mehr Gold.',
     wirkung: { gold: 20 },
   },
   {
@@ -260,8 +260,8 @@ export const WUNDER = [
     beschreibung: 'Türme voller Gewächshäuser ernten das ganze Jahr. Städte wachsen schneller.',
     kosten: { zeit: 6 * TAG, gold: 20000, stein: 800, marmor: 140, deuterium: 10 }, unterhalt: 0, benoetigt: [], ersetzt: null,
     platz: { land: true, text: 'auf einem Landfeld' },
-    reich: {},
-    spezial: 'Städte brauchen 30 % weniger Nahrung zum Wachsen.',
+    reich: { nahrung_prozent: 10 },
+    spezial: 'Städte brauchen 30 % weniger Nahrung zum Wachsen. Dazu +10 % Nahrung im ganzen Reich.',
     wirkung: { nahrung: 15 },
   },
   {
@@ -290,6 +290,15 @@ export const WUNDER = [
     reich: {},
     spezial: 'Dein Einfluss bei allen bekannten Stadtstaaten wächst von selbst, bis sie deine Freunde sind.',
     wirkung: { wissenschaft: 30 },
+  },
+  {
+    id: 'sprungtor', name: 'Sprungtor', zeitalter: 10, kategorie: 'gold',
+    beschreibung: 'Ein gewaltiger Ring, der den Raum faltet. Waren und Truppen springen in Augenblicken von Ort zu Ort.',
+    kosten: { zeit: 8 * TAG, gold: 39000, stein: 1100, marmor: 200, titan: 20, antimaterie: 9 }, unterhalt: 0, benoetigt: [], ersetzt: null,
+    platz: { flach: true, text: 'auf flachem Land' },
+    reich: { tempo_land: 25, tempo_see: 25, handelsrouten: 2, handel_gold_prozent: 30 },
+    spezial: 'Alle Einheiten bewegen sich 25 % schneller, du kannst zwei Handelsrouten mehr betreiben, und jede Route bringt 30 % mehr Gold.',
+    wirkung: { gold: 30 },
   },
 ];
 // Nach Zeitalter sortiert (stabil: die bisherige Reihenfolge innerhalb eines Zeitalters bleibt).

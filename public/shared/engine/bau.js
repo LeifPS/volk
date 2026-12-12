@@ -240,7 +240,7 @@ export const bau = {
           delete this._raten[v.id];
           for (const e of this.einheitenVon(v.id)) if (e.pfad?.length && !e.in && !e.einsatz) { const ziel = e.pfad[e.pfad.length - 1].f; this.bewegeNach(e, ziel, { still: true }); }
         }
-        this.meldung(v.id, `Weltwunder vollendet: ${d.name} in ${s.name}!`, { art: 'wunder', feld: s.feld, wichtig: true });
+        this.meldung(v.id, `Weltwunder vollendet: ${d.name} in ${s.name}!`, { art: 'wunder', feld: s.feld, wichtig: true, wunder: b.id });
         for (const a of this.alleVoelker()) if (a.id !== v.id) this.meldung(a.id, `${v.name} hat das Weltwunder "${d.name}" vollendet.`, { art: 'wunder' });
         this.wunderRennenVerloren(b.id, v.id);
         for (const a of this.alleVoelker()) delete this._raten[a.id];

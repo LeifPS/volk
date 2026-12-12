@@ -5,7 +5,7 @@ import { definiere } from '../sprites.js';
 import { PAL, hell, dunkel, mische } from '../pixel.js';
 import { BEZIRK } from './distrikte.js';
 
-const { teil, quader, giebeldach, satteldach, flachdach, kuppel, fenster, tuer, fahne, zypresse, baum, busch, toene, zylinder, kegel, bodenWasser, schiff, STEIN, WASSER, GLAS, STAHL } = BEZIRK;
+const { teil, quader, giebeldach, satteldach, flachdach, kuppel, fenster, tuer, fahne, zypresse, baum, busch, toene, zylinder, kegel, bodenWasser, schiff, s2, STEIN, WASSER, GLAS, STAHL } = BEZIRK;
 const BX = 32, BY = 45.5;
 
 /** Platz des Wunders: Bodenellipse mit goldenen Randmarken. b = [Rand, Fläche, dunkel]. */
@@ -597,5 +597,257 @@ definiere('wunder', 'solarfeld', {
     });
     teil(p, (q) => { q.rect(9, 30, 1, 14, STAHL[1]); q.rect(7, 31, 5, 1, STAHL[1]); q.rect(54, 30, 1, 14, STAHL[1]); q.rect(52, 31, 5, 1, STAHL[1]); q.linie(9, 31, 28, 25, '#5a6a73'); q.linie(36, 25, 54, 31, '#5a6a73'); });
     teil(p, (q) => fahne(q, 46, 53, 8, 4, '#5a5e60'));
+  },
+});
+
+// =====================================================================================================
+// Fusions-, Weltraum- und Interstellares Zeitalter im Bezirks-Stil (Ausbau 2026-12). Jedes Bild eigenständig gezeichnet.
+// =====================================================================================================
+const FUS = { weiss: ['#ffffff', '#eceef2', '#c4c8d2', '#8e94a2'], glut: '#f2a33a', glutH: '#ffd27a', glutD: '#c46a1c', kern: '#fff6dc' };
+const RAUM = { rumpf: ['#f3f4f7', '#d3d6de', '#9a9eac', '#666a7a'], vio: '#8e7cc3', vioH: '#c4b8ee', vioD: '#5d4e93', glow: '#e4dcff', dunkel: '#3a3450' };
+const STERN = { kristall: ['#ffffff', '#dbe6f2', '#9fb4d0', '#6a7fa6'], eis: '#a6dcff', eisD: '#6aa6d8', vio: '#b48cf0', vioD: '#7a58c8', licht: '#f3ecff', glow: '#8ff0ff' };
+const METALLB = ['#b8bec8', '#c8ced6', '#8a909a'];
+const REGOLITH = ['#9a8f86', '#aca298', '#766c64'];
+const KRISTALLB = ['#c4cde0', '#d6deec', '#98a4c0'];
+
+/** Lichtpunkt mit Hof. */
+function glimmen(q, x, y, c, hof) { q.px(x, y, c); if (hof) { q.px(x - 1, y, hof).px(x + 1, y, hof).px(x, y - 1, hof).px(x, y + 1, hof); } }
+
+// ---------- Künstliche Sonne (Fusion): Tokamak-Ring mit schwebender Plasmakugel ----------
+definiere('wunder', 'kuenstliche_sonne', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, METALLB);
+    // hinterer Teil des Rings
+    teil(p, (q) => { q.ellipse(32, 38, 17, 6, FUS.weiss[2]); q.ellipse(32, 38, 12, 3.5, null); });
+    // Plasmakugel mit Strahlenkranz
+    teil(p, (q) => {
+      for (let a = 0; a < 16; a++) { const w = a / 16 * Math.PI * 2; q.linie(32, 22, 32 + Math.cos(w) * 11, 22 + Math.sin(w) * 9, a % 2 ? FUS.glutH : '#ffe9b0'); }
+      q.kreis(32, 22, 7, FUS.glutD); q.kreis(32, 22, 6, FUS.glut); q.kreis(31, 21, 4, FUS.glutH); q.kreis(30, 20, 2, FUS.kern); q.px(29, 19, '#ffffff');
+    }, null);
+    // Plasmabogen von der Kugel in den Ring
+    teil(p, (q) => { for (let y = 29; y <= 37; y++) { q.px(32 + Math.round(Math.sin(y * 0.9) * 1.5), y, y % 2 ? FUS.glutH : FUS.kern); } }, null);
+    // vorderer Teil des Rings mit Magnetspulen
+    teil(p, (q) => {
+      for (let x = 15; x <= 49; x++) {
+        const t = (x - 32) / 17; const y = Math.round(38 + 6 * Math.sqrt(Math.max(0, 1 - t * t)));
+        q.rect(x, y - 2, 1, 4, x < 24 ? FUS.weiss[0] : x < 42 ? FUS.weiss[1] : FUS.weiss[2]);
+        if (x % 4 === 0) q.rect(x, y - 3, 1, 6, FUS.glutD).px(x, y - 3, FUS.glut);
+      }
+    });
+    // Stützpfeiler und Leitwarte
+    teil(p, (q) => { quader(q, 7, 48, 7, 9, 3, FUS.weiss[1], FUS.weiss[2]); flachdach(q, 7, 48, 7, 9, 3, FUS.weiss[0], FUS.weiss[3]); q.rect(8, 42, 5, 1, FUS.glut); q.px(9, 44, '#3c404c').px(11, 44, '#3c404c'); });
+    teil(p, (q) => { zylinder(q, 50, 50, 5, 7, FUS.weiss, true); q.rect(50, 46, 5, 1, FUS.glut); });
+    teil(p, (q) => fahne(q, 53, 43, 8, 4, '#5a5e60'));
+  },
+});
+
+// ---------- Kontinental-Hyperloop (Fusion): Bahnhofshalle mit Glasbogen, Röhrenbahn quer über das Feld ----------
+definiere('wunder', 'kontinentalbahn', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, PFLASTER);
+    // Röhre auf Stelzen von links nach rechts (leicht ansteigend)
+    teil(p, (q) => {
+      for (let x = 1; x <= 63; x++) { const y = Math.round(44 - x * 0.12); q.rect(x, y - 3, 1, 4, x % 6 === 0 ? FUS.weiss[2] : FUS.weiss[1]); q.px(x, y - 3, FUS.weiss[0]); q.px(x, y - 1, x % 3 ? '#9ad0e8' : '#ffffff'); }
+      for (let x = 4; x < 62; x += 10) { const y = Math.round(44 - x * 0.12); q.rect(x, y + 1, 2, 7, FUS.weiss[3]); }
+    });
+    // Kapsel in der Röhre
+    teil(p, (q) => { q.rect(44, 36, 9, 3, FUS.weiss[0]); q.rect(44, 38, 9, 1, FUS.glut); q.px(53, 37, FUS.glutH); q.rect(46, 36, 5, 1, '#5a8fb0'); }, null);
+    // Bahnhofshalle mit Tonnendach aus Glas
+    teil(p, (q) => {
+      quader(q, 18, 47, 26, 9, 5, FUS.weiss[1], FUS.weiss[2]);
+      for (let x = 18; x < 44; x++) { const t = (x - 31) / 13; const h = Math.round(8 * Math.sqrt(Math.max(0, 1 - t * t))); for (let k = 0; k < h; k++) q.px(x, 38 - k, k === h - 1 ? '#eef9ff' : (x % 3 === 0 ? FUS.weiss[2] : '#b6dcec')); }
+      for (let i = 0; i < 5; i++) for (let k = 0; k < 6; k++) q.px(44 + i, 37 - k - Math.round(i / 2), i % 2 ? '#80b6ce' : '#b6dcec');
+      q.rect(20, 43, 22, 1, FUS.glut); for (let x = 21; x < 42; x += 4) q.px(x, 43, FUS.glutH);
+      tuer(q, 29, 47, '#3c404c', 3); tuer(q, 33, 47, '#3c404c', 3);
+    });
+    teil(p, (q) => fahne(q, 45, 30, 7, 4, '#5a5e60'));
+  },
+});
+
+// ---------- Vertikale Farmstadt (Fusion): Terrassenturm mit grünen Etagen, Gewächshauskuppeln ----------
+definiere('wunder', 'farmstadt', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, GRAS);
+    // kleine Felder im Vordergrund
+    teil(p, (q) => { for (let i = 0; i < 6; i++) { const x = 15 + i * 6; q.rect(x, 49, 5, 2, i % 2 ? '#7cc46a' : '#c8b04a'); q.rect(x, 50, 5, 1, i % 2 ? '#5aa84f' : '#a8903a'); } }, null);
+    // Gewächshauskuppeln links und rechts
+    teil(p, (q) => { kuppel(q, 13, 46, 6, 5, ['#eef9ff', '#b6dcec', '#80b6ce', '#4f87a2']); q.px(11, 43, '#5aa84f').px(14, 44, '#7cc46a').px(12, 45, '#3d7f38'); });
+    teil(p, (q) => { kuppel(q, 51, 46, 5, 4, ['#eef9ff', '#b6dcec', '#80b6ce', '#4f87a2']); q.px(50, 44, '#7cc46a').px(52, 45, '#5aa84f'); });
+    // Terrassenturm: fünf Etagen, jede schmaler, mit grünem Rand und Hängepflanzen
+    teil(p, (q) => {
+      for (let e = 0; e < 5; e++) {
+        const w = 22 - e * 3, x = 32 - Math.floor(w / 2) - 2, y = 47 - e * 6;
+        quader(q, x, y, w, 5, 4, FUS.weiss[1], FUS.weiss[2]);
+        q.rect(x, y - 4, w, 1, '#5aa84f'); q.rect(x, y - 3, w, 1, '#3d7f38');
+        for (let k = x + 1; k < x + w; k += 3) q.px(k, y - 2, '#7cc46a').px(k, y - 1, '#5aa84f');
+        for (let i = 0; i < 4; i++) q.px(x + w + i, y - 4 - s2(i), '#4d8a3c');
+        q.rect(x + 1, y - 1, w - 2, 1, '#9ad0e8');
+      }
+      q.kreis(30, 14, 3, '#5aa84f'); q.kreis(29, 13, 2, '#7cc46a'); q.rect(30, 17, 1, 2, '#8a6a3a');   // Baum auf dem Dach
+    });
+    // Wasserturm mit orangem Band
+    teil(p, (q) => { zylinder(q, 44, 40, 4, 8, FUS.weiss, true); q.rect(44, 36, 4, 1, FUS.glut); q.rect(45, 40, 1, 6, FUS.weiss[3]); q.rect(47, 40, 1, 6, FUS.weiss[3]); });
+    teil(p, (q) => fahne(q, 20, 40, 7, 4, '#5a5e60'));
+  },
+});
+
+// ---------- Weltraumaufzug (Weltraum): Ankerstation, Seil bis in den Himmel, Kletterkapsel ----------
+definiere('wunder', 'weltraumaufzug', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, REGOLITH);
+    // Seil bis zum oberen Bildrand mit violetten Lichtern
+    teil(p, (q) => { for (let y = 0; y <= 36; y++) { q.px(31, y, RAUM.rumpf[1]); q.px(32, y, RAUM.rumpf[3]); if (y % 5 === 0) q.px(31, y, RAUM.vioH); } }, null);
+    // Kletterkapsel auf halber Höhe
+    teil(p, (q) => { q.rect(28, 12, 8, 6, RAUM.rumpf[1]); q.rect(28, 12, 8, 1, RAUM.rumpf[0]); q.rect(35, 13, 1, 5, RAUM.rumpf[3]); q.rect(29, 14, 6, 1, RAUM.glow); q.rect(27, 15, 1, 2, RAUM.vio).rect(36, 15, 1, 2, RAUM.vio); q.rect(29, 18, 6, 1, RAUM.vioD); });
+    // Abspannseile
+    teil(p, (q) => { q.linie(31, 30, 13, 44, RAUM.rumpf[2]); q.linie(32, 30, 51, 44, RAUM.rumpf[2]); }, null);
+    // Ankerstation: Ringplattform mit Kegel und Lichtband
+    teil(p, (q) => {
+      q.ellipse(32, 44, 13, 4.5, RAUM.rumpf[3]); q.ellipse(32, 43, 13, 4.5, RAUM.rumpf[1]); q.ellipse(31, 42.5, 10, 3, RAUM.rumpf[0]);
+      for (let a = 0; a < 20; a++) { const w = a / 20 * Math.PI * 2; if (Math.sin(w) > 0) q.px(32 + Math.cos(w) * 12, 44 + Math.sin(w) * 4, a % 2 ? RAUM.vio : RAUM.vioH); }
+      kegel(q, 32, 41, 5, 8, RAUM.rumpf); q.rect(30, 33, 5, 1, RAUM.vioD); q.px(32, 32, RAUM.glow);
+    });
+    // Ankerpunkte
+    teil(p, (q) => { quader(q, 10, 46, 5, 4, 2, RAUM.rumpf[1], RAUM.rumpf[2]); quader(q, 49, 46, 5, 4, 2, RAUM.rumpf[1], RAUM.rumpf[2]); q.px(12, 43, RAUM.vioH).px(51, 43, RAUM.vioH); });
+    teil(p, (q) => fahne(q, 42, 48, 8, 4, '#5a5e60'));
+  },
+});
+
+// ---------- Große Orbitalwerft (Weltraum): Montagegerüst um ein halbfertiges Raumschiff, Schweißfunken ----------
+definiere('wunder', 'orbitalwerft_gross', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, METALLB);
+    // Raumschiff liegend im Bau: vorne fertig, hinten offene Spanten
+    teil(p, (q) => {
+      q.poly([[14, 36], [40, 34], [50, 38], [40, 42], [14, 40]], RAUM.rumpf[1]);
+      q.linie(14, 36, 40, 34, RAUM.rumpf[0]); q.linie(40, 34, 50, 38, RAUM.rumpf[0]); q.linie(14, 40, 40, 42, RAUM.rumpf[3]);
+      q.rect(30, 37, 14, 1, RAUM.vio); q.px(46, 37, RAUM.glow).px(47, 38, '#9ab0e8');
+      for (let x = 15; x < 28; x += 3) { q.rect(x, 35, 1, 6, RAUM.rumpf[3]); q.rect(x + 1, 36, 2, 4, RAUM.dunkel); }
+    });
+    // Montagegerüst: zwei Türme mit Brückenkran
+    teil(p, (q) => {
+      for (const x of [9, 52]) { q.rect(x, 22, 2, 25, RAUM.rumpf[2]); for (let y = 24; y < 46; y += 4) q.linie(x, y, x + 1, y + 3, RAUM.vioD); }
+      q.rect(9, 21, 45, 2, RAUM.rumpf[1]); q.rect(9, 21, 45, 1, RAUM.rumpf[0]);
+      q.rect(30, 23, 3, 2, RAUM.dunkel); q.rect(31, 25, 1, 8, RAUM.rumpf[3]); q.rect(29, 32, 5, 1, RAUM.vio);
+    });
+    // Schweißfunken
+    teil(p, (q) => { glimmen(q, 25, 36, '#ffffff', '#ffe896'); q.px(24, 34, '#ffd27a').px(27, 33, '#ffd27a').px(23, 37, '#fff4c8').px(26, 38, '#ffe896'); }, null);
+    // Werkhalle
+    teil(p, (q) => { quader(q, 38, 50, 12, 5, 4, RAUM.rumpf[1], RAUM.rumpf[2]); flachdach(q, 38, 50, 12, 5, 4, RAUM.rumpf[0], RAUM.rumpf[3]); q.rect(40, 47, 8, 2, RAUM.dunkel); q.rect(40, 47, 8, 1, RAUM.vio); });
+    teil(p, (q) => fahne(q, 9, 20, 7, 4, '#5a5e60'));
+  },
+});
+
+// ---------- Asteroidenschild (Weltraum): Emitterschüssel, Strahl nach oben, sechseckiger Schirm am Himmel ----------
+definiere('wunder', 'asteroidenschild', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, REGOLITH);
+    // Schildbogen aus Sechsecken (durchscheinend)
+    teil(p, (q) => {
+      for (let i = -4; i <= 4; i++) {
+        const cx = 32 + i * 6, cy = 8 + Math.round(i * i * 0.45);
+        for (const [dx, dy] of [[-2, 0], [-1, -2], [1, -2], [2, 0], [1, 2], [-1, 2]]) q.px(cx + dx, cy + dy, '#8ff0ff');
+        q.px(cx, cy, i % 2 ? '#d8fbff' : '#b0f4ff');
+        if (i < 4) q.linie(cx + 2, cy, cx + 4, cy + Math.round((2 * i + 1) * 0.45), '#5ac8e0');
+      }
+    }, null);
+    // Strahl
+    teil(p, (q) => { for (let y = 10; y <= 27; y++) { q.px(31, y, '#8ff0ff'); q.px(32, y, '#ffffff'); q.px(33, y, y % 3 ? '#5ac8e0' : '#8ff0ff'); } }, null);
+    // Emitterschüssel auf Sockel
+    teil(p, (q) => {
+      quader(q, 25, 46, 14, 6, 4, RAUM.rumpf[1], RAUM.rumpf[2]); flachdach(q, 25, 46, 14, 6, 4, RAUM.rumpf[0], RAUM.rumpf[3]);
+      q.rect(31, 33, 3, 7, RAUM.rumpf[2]);
+      q.ellipse(32, 30, 9, 3, RAUM.rumpf[3]); q.ellipse(32, 29, 8, 2.4, RAUM.rumpf[1]); q.ellipse(31, 28.5, 6, 1.5, RAUM.rumpf[0]);
+      q.rect(31, 24, 3, 5, RAUM.vioD); glimmen(q, 32, 25, '#ffffff', '#8ff0ff');
+      q.rect(27, 43, 10, 1, RAUM.vio);
+    });
+    // zwei Nebenemitter
+    teil(p, (q) => { for (const x of [12, 50]) { zylinder(q, x, 47, 3, 8, RAUM.rumpf, true); q.px(x + 1, 38, '#8ff0ff'); q.linie(x + 1, 38, x < 32 ? x + 7 : x - 5, 18, '#5ac8e0'); } }, null);
+    teil(p, (q) => fahne(q, 41, 47, 8, 4, '#5a5e60'));
+  },
+});
+
+// ---------- Sternenarche (Interstellar): kristallene Spindel aufrecht in der Startwiege ----------
+definiere('wunder', 'sternenarche', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, KRISTALLB);
+    // Startwiege: zwei schräge Arme
+    teil(p, (q) => { q.linie(20, 47, 26, 20, STERN.kristall[3]); q.linie(21, 47, 27, 20, STERN.kristall[2]); q.linie(44, 47, 38, 20, STERN.kristall[3]); q.linie(43, 47, 37, 20, STERN.kristall[2]); }, null);
+    // Spindel: Kristallkörper, links hell, rechts dunkel, mit Fensterbändern
+    teil(p, (q) => {
+      for (let y = 4; y <= 44; y++) {
+        const t = (y - 4) / 40, b = Math.round(1 + 7 * Math.sin(t * Math.PI) ** 0.7);
+        for (let dx = -b; dx <= b; dx++) q.px(32 + dx, y, dx < -b / 3 ? STERN.kristall[0] : dx < b / 3 ? STERN.kristall[1] : STERN.kristall[2]);
+        if (y % 5 === 0 && b > 3) for (let dx = -b + 2; dx < b - 1; dx += 2) q.px(32 + dx, y, STERN.eis);
+      }
+      q.rect(28, 30, 9, 1, STERN.vio); q.rect(29, 18, 7, 1, STERN.vio);
+      q.px(32, 3, '#ffffff');
+    });
+    // Triebwerksglühen unten
+    teil(p, (q) => { q.ellipse(32, 46, 5, 1.6, STERN.vioD); q.ellipse(32, 46, 3, 1, STERN.vio); q.px(32, 46, STERN.licht); }, null);
+    // Gartendeck-Ring um die Mitte
+    teil(p, (q) => { q.ellipse(32, 27, 10, 2.2, STERN.kristall[3]); q.ellipse(32, 26.5, 10, 2, STERN.kristall[1]); for (let x = 24; x <= 40; x += 2) q.px(x, 27, '#5aa84f'); });
+    teil(p, (q) => fahne(q, 46, 50, 8, 4, '#5a5e60'));
+  },
+});
+
+// ---------- Interstellares Leuchtfeuer (Interstellar): Kristallturm mit Lichtsäule und Signalringen ----------
+definiere('wunder', 'leuchtfeuer', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, KRISTALLB);
+    // Lichtsäule und Signalringe am Himmel
+    teil(p, (q) => {
+      for (let y = 0; y <= 14; y++) { q.px(31, y, STERN.glow); q.px(32, y, '#ffffff'); q.px(33, y, STERN.glow); }
+      for (let r = 0; r < 3; r++) for (let a = 0; a < 48; a++) { const w = a / 48 * Math.PI * 2; q.px(32 + Math.cos(w) * (6 + r * 5), 6 + Math.sin(w) * (1.5 + r), r === 1 ? STERN.vio : STERN.eis); }
+    }, null);
+    // vier Antennennadeln um den Turm
+    teil(p, (q) => { for (const [x, h] of [[13, 12], [20, 18], [44, 18], [51, 12]]) { q.poly([[x - 1, 47], [x + 1, 47], [x, 47 - h]], STERN.kristall[2]); q.px(x - 1, 46, STERN.kristall[0]); glimmen(q, x, 46 - h, STERN.licht, null); } });
+    // Hauptturm: sechseckige Kristallsäule mit Linse oben
+    teil(p, (q) => {
+      for (let y = 18; y <= 48; y++) { const b = y < 22 ? 2 + (y - 18) : 6; for (let dx = -b; dx <= b; dx++) q.px(32 + dx, y, dx < -2 ? STERN.kristall[0] : dx < 2 ? STERN.kristall[1] : STERN.kristall[2]); }
+      for (let y = 24; y < 47; y += 4) q.rect(28, y, 9, 1, STERN.eisD);
+      q.ellipse(32, 16, 4, 3, STERN.eis); q.ellipse(31, 15, 2, 1.5, '#ffffff');
+      q.rect(29, 40, 7, 1, STERN.vio);
+    });
+    teil(p, (q) => fahne(q, 40, 50, 8, 4, '#5a5e60'));
+  },
+});
+
+// ---------- Sprungtor (Interstellar): aufrechter Ring mit wirbelndem Portal auf einer Plattform ----------
+definiere('wunder', 'sprungtor', {
+  w: 64, h: 56, umriss: false,
+  zeichne(p) {
+    platz(p, KRISTALLB);
+    // Portal-Wirbel im Ring
+    teil(p, (q) => {
+      for (let y = 9; y <= 41; y++) for (let x = 20; x <= 44; x++) {
+        const dx = (x - 32) / 11, dy = (y - 25) / 15; const r = dx * dx + dy * dy; if (r > 1) continue;
+        const w = Math.atan2(dy, dx) + r * 5;
+        q.px(x, y, r < 0.08 ? '#ffffff' : Math.sin(w * 3) > 0.3 ? STERN.vio : Math.sin(w * 3) > -0.4 ? STERN.glow : STERN.vioD);
+      }
+    }, null);
+    // Ring: Segmente mit Leuchtknoten
+    teil(p, (q) => {
+      for (let a = 0; a < 120; a++) {
+        const w = a / 120 * Math.PI * 2, x = 32 + Math.cos(w) * 13, y = 25 + Math.sin(w) * 17;
+        const c = Math.cos(w) < -0.3 ? STERN.kristall[0] : Math.cos(w) > 0.3 ? STERN.kristall[2] : STERN.kristall[1];
+        q.px(x, y, c); q.px(x + Math.cos(w), y + Math.sin(w), STERN.kristall[3]);
+      }
+      for (let k = 0; k < 8; k++) { const w = k / 8 * Math.PI * 2; glimmen(q, Math.round(32 + Math.cos(w) * 13.5), Math.round(25 + Math.sin(w) * 17.5), '#ffffff', STERN.glow); }
+    });
+    // Sockel mit Stufen
+    teil(p, (q) => { quader(q, 22, 48, 20, 4, 4, STERN.kristall[1], STERN.kristall[2]); flachdach(q, 22, 48, 20, 4, 4, STERN.kristall[0], STERN.kristall[3]); q.rect(24, 46, 16, 1, STERN.vio); });
+    // Pylonen links und rechts mit Energiefluss zum Ring
+    teil(p, (q) => { for (const x of [11, 52]) { q.poly([[x - 2, 48], [x + 2, 48], [x, 30]], STERN.kristall[2]); q.linie(x - 1, 47, x, 31, STERN.kristall[0]); glimmen(q, x, 30, STERN.licht, STERN.glow); } });
+    teil(p, (q) => { q.linie(12, 30, 19, 26, STERN.glow); q.linie(51, 30, 45, 26, STERN.glow); }, null);
+    teil(p, (q) => fahne(q, 45, 50, 8, 4, '#5a5e60'));
   },
 });

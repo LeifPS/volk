@@ -177,3 +177,20 @@ test('Migration 15->16: Volk heißt wieder Leif, Hauptstadt Lévaincourt, andere
   assert.equal(v.name, 'Leif');
   assert.equal(stadt.name, 'Lévaincourt');
 });
+
+test('Sprungtor und verstärkte Fusionswunder geben ihre Reichsboni', () => {
+  const s = neueWelt();
+  const { v, stadt } = spielerMitStadt(s);
+  const b0 = { ...rate(s, v).boni };
+  mitWunder(s, v, stadt, 'sprungtor');
+  const b1 = rate(s, v).boni;
+  assert.equal((b1.tempo_land || 0) - (b0.tempo_land || 0), 25);
+  assert.equal((b1.tempo_see || 0) - (b0.tempo_see || 0), 25);
+  assert.equal((b1.handelsrouten || 0) - (b0.handelsrouten || 0), 2);
+  mitWunder(s, v, stadt, 'kuenstliche_sonne');
+  assert.equal((rate(s, v).boni.produktion_prozent || 0) - (b0.produktion_prozent || 0), 10);
+});
+
+test('Interstellares Zeitalter hat mindestens drei Weltwunder', () => {
+  assert.ok(WUNDER.filter((w) => w.zeitalter === 10).length >= 3);
+});
