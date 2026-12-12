@@ -18,6 +18,8 @@ import * as R from '../../shared/regeln.js';
 import * as F from './fenster.js';
 
 const L = T.lexikon;
+// Regeln zu Systemen, die gerade aus dem Spiel sind, nicht anzeigen (die Texte bleiben für später)
+L.regeln = L.regeln.filter((r) => !(r.id === 'kulturbaum' && !R.FUNKTIONEN.civics) && !(r.id === 'religion' && !R.FUNKTIONEN.religion));
 const REIHENFOLGE = ['regel', 'einheit', 'gebaeude', 'distrikt', 'wunder', 'naturwunder', 'forschung', ...(R.FUNKTIONEN.civics ? ['civic', 'regierung', 'politikkarte'] : []), ...(R.FUNKTIONEN.religion ? ['religion'] : []), 'rohstoff', 'gelaende', 'verbesserung', 'befoerderung', 'zeitalter', 'akteur'];
 const DISTRIKT = Object.fromEntries(DISTRIKTE.map((d) => [d.id, d]));
 /** Religion: ein Eintrag je Pantheon (p:), Religion (r:) und Glaubenssatz (g:). */

@@ -18,7 +18,7 @@ import { EINHEIT } from '../daten/index.js';
 //  - Jeder Schritt hat einen Test mit dem echten Altstand (tests/daten/altstand-v1.json) in tests/migration.test.mjs.
 
 /** Aktuelle Version des Spielzustands. */
-export const ZUSTAND_VERSION = 17;
+export const ZUSTAND_VERSION = 18;
 
 /** Schritte: SCHRITTE[n] hebt einen Zustand von Version n auf n + 1. */
 export const SCHRITTE = {
@@ -382,6 +382,16 @@ export const SCHRITTE = {
   16(z, spiel) {
     if (!spiel?.kontakteAusKarte) return;
     for (const v of Object.values(z.voelker)) if (v.art === 'spieler' || v.art === 'ki') { try { spiel.kontakteAusKarte(v.id); } catch { /* weiter */ } }
+  },
+  // 17 -> 18: Sank ein Träger, blieben Fallschirmjäger aus seinen Flugzeugen als Ladung einer fehlenden Einheit zurück
+  // (unsichtbar, nicht steuerbar, kosteten Unterhalt). Solche verwaisten Einheiten wären mit untergegangen: entfernen.
+  17(z, spiel) {
+    const E = z.einheiten || {};
+    let weg = true;
+    while (weg) { // mehrstufig: Ladung einer verwaisten Einheit ist danach selbst verwaist
+      weg = false;
+      for (const [id, e] of Object.entries(E)) if (e && typeof e.in === 'number' && e.in > 0 && !E[e.in]) { delete E[id]; spiel?.markiere?.('e' + id); weg = true; }
+    }
   },
 };
 

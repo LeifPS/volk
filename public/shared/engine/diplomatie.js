@@ -404,6 +404,7 @@ export const diplomatie = {
     pruefe(ss && ss.art === 'stadtstaat', 'Das ist kein Stadtstaat.');
     pruefe(this.kennt(v.id, ss.id), 'Du kennst diesen Stadtstaat noch nicht.');
     pruefe(!this.imKrieg(v.id, ss.id), 'Im Krieg nimmt der Stadtstaat keine Geschenke an.');
+    pruefe(this.staedteVon(ss.id).length > 0, `${ss.name} hat keine Stadt mehr und kann keine Geschenke annehmen.`);
     const gold = Math.floor(+b.gold);
     pruefe(gold >= 25 && gold <= 100000, 'Ein Geschenk muss mindestens 25 Gold sein.');
     pruefe(v.gold >= gold, 'Du hast nicht genug Gold.');

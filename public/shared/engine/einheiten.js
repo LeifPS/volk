@@ -125,7 +125,8 @@ export const einheiten = {
   /** Belegte Plätze: jede Einheit an Bord zählt einen Platz, auch ein Korps oder eine Armee. */
   ladungBelegt(t, ausser = null) {
     let n = 0;
-    for (const x of this.alleEinheiten()) if (x.in === t.id && x.id !== ausser) n += 1;
+    // Ein Verband (Korps/Armee) belegt so viele Plätze, wie er Einheiten hat (wie beim Einsteigen geprüft)
+    for (const x of this.alleEinheiten()) if (x.in === t.id && x.id !== ausser) n += this.formationGroesse(x);
     return n;
   },
   /** Restzeit (ms), bis eine Einheit wieder in ein Schiff oder Flugzeug steigen darf: nach einem Angriff erst,
@@ -149,8 +150,11 @@ export const einheiten = {
     const e = this.z.einheiten[id]; if (!e) return;
     const v = this.z.voelker[e.volk];
     if (v && v.art !== 'tiere') this.aendern(e.volk);
-    // verladene Einheiten gehen mit unter
-    for (const x of this.alleEinheiten()) if (x.in === id) { if (o.ladungRetten) { x.in = null; x.feld = e.feld; } else { delete this.z.einheiten[x.id]; this.markiere('e' + x.id); } }
+    // verladene Einheiten gehen mit unter, samt deren eigener Ladung (Fallschirmjäger im Flugzeug auf einem Träger)
+    for (const x of this.alleEinheiten().filter((u) => u.in === id)) {
+      if (o.ladungRetten) { x.in = null; x.feld = e.feld; this.markiere('e' + x.id); }
+      else this.einheitEntfernen(x.id);
+    }
     delete this.z.einheiten[id];
     this.listenNeu();
     this.markiere('e' + id);

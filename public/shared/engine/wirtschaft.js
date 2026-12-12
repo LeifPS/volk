@@ -49,6 +49,7 @@ export const wirtschaft = {
       if (ss.art !== 'stadtstaat') continue;
       const e = ss.einfluss?.[v.id] || 0;
       const def = STADTSTAATEN.find((x) => x.id === ss.vorlage); if (!def) continue;
+      if (!this.staedteVon(ss.id).length) continue; // erobert: Ein Stadtstaat ohne Stadt gewährt nichts mehr
       if (e >= STADTSTAAT.freund) for (const [k, x] of Object.entries(def.bonus || {})) if (k in b) b[k] += x;
       if (ss.verbuendet === v.id) for (const [k, x] of Object.entries(def.buendnis_bonus || {})) if (k in b) b[k] += x;
     }

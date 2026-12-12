@@ -57,8 +57,8 @@ export function tippsSammeln() {
   // Keine Forschung
   if (!d.forschung?.aktiv) add(95, ['ui', 'forschung'], H.t.forschung, () => { alleFensterZu(); F.forschung(); }, true);
   // Kulturbaum: keine Civic gewählt, freier Kartentausch nicht genutzt
-  if (d.civics && !d.civics.aktiv && staedte.length) add(80, ['ui', 'kultur'], H.t.civic, () => { alleFensterZu(); F.kultur(); });
-  if (d.freier_tausch && staedte.length) add(55, ['ui', 'krone'], H.t.karten, () => { alleFensterZu(); F.regierung(); });
+  if (FUNKTIONEN.civics && d.civics && !d.civics.aktiv && staedte.length) add(80, ['ui', 'kultur'], H.t.civic, () => { alleFensterZu(); F.kultur(); });
+  if (FUNKTIONEN.civics && d.freier_tausch && staedte.length) add(55, ['ui', 'krone'], H.t.karten, () => { alleFensterZu(); F.regierung(); });
   // Religion: Pantheon bezahlbar, aber noch keins
   if (FUNKTIONEN.religion && !d.pantheon && (d.glaube || 0) >= 60) add(60, ['ui', 'religion'], H.t.pantheon, () => { alleFensterZu(); F.religion(); });
   // Gute Beziehung ohne Handelsabkommen (Hinweis, eher niedrig)

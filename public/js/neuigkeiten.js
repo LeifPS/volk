@@ -1,5 +1,13 @@
 // Neuigkeiten im Hauptmenü: die größeren Updates für Spieler (neueste zuerst). Bei jedem großen Update oben ergänzen.
 export const NEUIGKEITEN = [
+  { datum: '2026-12-12', stufe: 'Kleines Update', titel: 'Aufgeräumt und Fehler behoben', punkte: [
+    'Neun Eurekas waren ohne Religion und Kulturbaum unerfüllbar – sie haben jetzt neue, machbare Aufgaben.',
+    'Korps und Armeen belegen im Transportschiff so viele Plätze, wie sie Einheiten haben.',
+    'Sinkt ein Träger, verschwinden die Fallschirmjäger in seinen Flugzeugen nicht mehr als unsichtbare Geister-Einheiten.',
+    'Ein eroberter Stadtstaat ohne Stadt gibt keine Boni mehr und nimmt kein Gold mehr an.',
+    'Plündern von Distrikten zählt jetzt auch die Plünder-Boni aus Forschungen.',
+    'Keine Aufrüstung macht eine Einheit mehr langsamer oder kurzsichtiger (u. a. Kampfroboter, Schwebepanzer, Galeone, Linienschiff).',
+    'Lexikon, Hilfe und Tastenliste nennen keine Civics, Regierungen oder Religion mehr.'] },
   { datum: '2026-12-12', stufe: 'Großes Update', titel: 'Idas Update: mehrere Welten und ein Hauptmenü', punkte: [
     'Neues Hauptmenü mit Fortsetzen, Spielen, Optionen, Lexikon, Neuigkeiten, Hilfe und Mitwirkenden.',
     'Eigene Welten erstellen: Name, Kartengröße, Anzahl der Stadtstaaten und auf Wunsch ein Passwort.',

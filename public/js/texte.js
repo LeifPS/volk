@@ -538,7 +538,7 @@ T.hilfe = {
   tutorial: 'Tutorial neu starten', lexikon: 'Lexikon', tasten: 'Tastenkürzel', tastenTitel: 'Tastenkürzel und Bedienung',
   tastenListe: [
     ['Leertaste', 'Nächste Aktion (Einheit oder Stadt, die einen Befehl braucht)'], ['Esc', 'Fenster schließen / Auswahl aufheben'],
-    ['F1', 'Forschung'], ['F2', 'Reich und Städte'], ['F3', 'Diplomatie und Handel'], ['F4', 'Rangliste'], ['F5', 'Lexikon'], ['F6', 'Kulturbaum'], ['F7', 'Regierung und Politikkarten'], ['F8', 'Religion'], ['E', 'Erde / All umschalten'],
+    ['F1', 'Forschung'], ['F2', 'Reich und Städte'], ['F3', 'Diplomatie und Handel'], ['F4', 'Rangliste'], ['F5', 'Lexikon'], ['E', 'Erde / All umschalten'],
     ['H', 'Was soll ich tun?'], ['N', 'Meldungen'], ['+ / −', 'Zoomen'], ['Pfeile / W A S D', 'Karte verschieben'],
   ],
   mausListe: [
@@ -875,9 +875,9 @@ T.lexikon.regeln.push(
     'Civics schalten [[kat:regierung|Regierungen]], [[kat:politikkarte|Politikkarten]] und Boni frei. Im Regierungsfenster (F7) wählst du eine Regierung und legst Karten in ihre Plätze (Militär, Wirtschaft, Diplomatie, Joker). Nach jeder abgeschlossenen Civic ist der nächste Kartentausch kostenlos, sonst kostet er etwas Gold.',
     'Nach einem Regierungswechsel wirkt die neue Regierung einige Stunden lang nur halb.',
   ] },
-  { id: 'eurekas', titel: 'Eurekas und Inspirationen', sym: 'eureka', absaetze: () => [
-    'Jede Forschung hat eine **Eureka** und jede Civic eine **Inspiration**: eine Aufgabe, die du durch ganz normales Spielen erfüllst, zum Beispiel „Baue 2 Minen“ oder „Gründe eine Küstenstadt“.',
-    'Ist sie erfüllt, kostet die Forschung oder Civic **40 % weniger**. Läuft sie gerade, springt der Fortschritt sofort; sonst wird es gemerkt. Im Baum steht die Aufgabe unter jedem Knoten, erfüllte leuchten magenta.',
+  { id: 'eurekas', titel: 'Eurekas', sym: 'eureka', absaetze: () => [
+    'Jede Forschung hat eine **Eureka**: eine Aufgabe, die du durch ganz normales Spielen erfüllst, zum Beispiel „Baue 2 Minen“ oder „Gründe eine Küstenstadt“.',
+    'Ist sie erfüllt, kostet die Forschung **40 % weniger**. Läuft sie gerade, springt der Fortschritt sofort; sonst wird es gemerkt. Im Baum steht die Aufgabe unter jedem Knoten, erfüllte leuchten magenta.',
   ] },
   { id: 'religion', titel: 'Religion', sym: 'religion', absaetze: () => [
     '**Glaube** kommt aus dem Distrikt Heiligtum. Mit Glaube wählst du zuerst ein [[kat:religion|Pantheon]] (kleiner Dauerbonus, jedes nur einmal in der Welt).',
@@ -920,8 +920,8 @@ T.spionage = {
 };
 T.lexikon.regeln.push(
   { id: 'korps', titel: 'Korps und Armeen', sym: 'staerke', absaetze: () => [
-    'Mit dem Civic **Nationalgefühl** können sich zwei gleiche Kampfeinheiten, die nebeneinander stehen, zu einem **Korps** zusammenschließen (Schiffe: **Flotte**). Der Verband hat **+10 Kampfstärke**.',
-    'Mit dem Civic **Kriegswirtschaft** wird aus einem Korps und einer dritten gleichen Einheit eine **Armee** (Schiffe: **Armada**) mit **+17 Kampfstärke**. Mehr als drei Einheiten gehen nicht in einen Verband.',
+    'Mit der Forschung [[forschung:kavallerietaktik|Kavallerietaktik]] können sich zwei gleiche Kampfeinheiten, die nebeneinander stehen, zu einem **Korps** zusammenschließen (Schiffe: **Flotte**, Flugzeuge: **Staffel**). Der Verband hat **+10 Kampfstärke**.',
+    'Mit der Forschung [[forschung:maschinengewehre|Maschinengewehre]] wird aus einem Korps und einer dritten gleichen Einheit eine **Armee** (Schiffe: **Armada**, Flugzeuge: **Geschwader**) mit **+17 Kampfstärke**. Mehr als drei Einheiten gehen nicht in einen Verband.',
     'Ein Verband ist eine einzige Einheit auf einem Feld: Er kämpft stärker, verliert aber alles, wenn er fällt. Unterhalt, Aufrüsten und Auflösen zählen jede Einheit darin. Lebenspunkte werden gemittelt, die erfahrenere Einheit bringt ihre Beförderungen mit. Nach dem Zusammenlegen ordnet sich die Truppe 10 Minuten lang.',
   ] },
   { id: 'spionage', titel: 'Spionage', sym: 'sicht', absaetze: () => [

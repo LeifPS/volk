@@ -626,8 +626,10 @@ export const kampf = {
       pruefe(bes != null && bes !== v.id, 'Das eigene Land plündert man nicht.');
       const hd = this.kampfHindernis(v.id, bes); pruefe(!hd, hd);
       pruefe(this.distriktPluendern(e.feld, v.id), 'Dieser Distrikt ist schon geplündert.');
-      const pg0 = Math.round(this.pluenderBeute(v, 2) * (1 + this.befMax(e, 'pluendern_prozent') / 100));
+      // Distrikte: doppelte Beute; Forschungs-Boni zum Plündern zählen wie bei Verbesserungen (fehlte bisher)
+      const pg0 = Math.round(this.pluenderBeute(v, 2) * (1 + (this.befMax(e, 'pluendern_prozent') + (this.raten(v.id).boni.pluendern_prozent || 0)) / 100));
       this.aendern(v.id); v.gold += pg0; this.epGeben(e, EP.pluendern, bes); this.befoerderungPruefen(e); this.kampfVermerken(v.id, bes);
+      delete this._raten[bes]; delete this._raten[v.id];
       const geheilt0 = this.pluenderFolgen(e);
       return { gold: pg0, geheilt: geheilt0 };
     }
