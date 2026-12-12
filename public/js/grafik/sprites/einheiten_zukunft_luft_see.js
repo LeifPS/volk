@@ -915,3 +915,91 @@ einheit('sternenfaehre', (p) => {
   for (const x of [13, 18]) { p.rect(x, 25, 2, 1, ST_LICHT); p.rect(x, 26, 2, 1, ST_EIS); p.px(x, 27, ST_VIO).px(x + 1, 28, ST_VIO_D); }
   p.rect(9, 29, 15, 1, '#5a6a8a');
 });
+
+// ================================================================ Neue Stufen der Einheitenreihen (Ausbau 2026-12)
+
+einheit('kipprotor', (p) => {
+  // Kipprotor-Kampfflieger (Seitenansicht): schlanker Rumpf, Flügel mit Triebwerksgondel, Rotor nach vorn gekippt (Scheibe)
+  const f = KI;
+  schatten(p, 15, 8, 30);
+  // Leitwerk (V-Form) und Rumpf
+  p.poly([[1, 8], [4, 8], [7, 15], [3, 15]], f.d); p.px(1, 8, S).px(2, 8, S);
+  koerper(p, [[3, 15], [12, 13], [24, 13], [29, 16], [27, 19], [5, 18]], f);
+  p.poly([[22, 13], [26, 13], [29, 16], [23, 16]], KI_GLAS); p.linie(23, 14, 25, 14, KI_GLAS_H);
+  p.rect(8, 15, 10, 1, S).px(8, 15, SH);
+  // Flügel und Gondel (gekippt nach vorn)
+  p.poly([[12, 17], [20, 17], [18, 19], [11, 19]], f.x);
+  koerper(p, [[15, 10], [22, 10], [23, 12], [15, 13]], f);
+  p.px(22, 11, KI_SENSOR);
+  // Rotorscheibe senkrecht vor der Gondel (verwischt)
+  for (let y = 2; y <= 21; y++) p.px(24, y, (y % 3) ? '#a9b4c4' : '#e6edf6');
+  p.px(25, 11, f.x).px(25, 12, f.x);
+  // Bugkanone und Waffenstation
+  p.rect(27, 18, 3, 1, '#2a2d33'); p.rect(9, 19, 4, 2, '#3a3f48').px(12, 20, '#c0392b');
+  p.px(10, 21, f.x).px(18, 20, f.x).px(18, 21, f.x);
+});
+
+einheit('tauchroboter', (p) => {
+  // Bauroboter unter Wasser: Wasseroberfläche oben, gelber Rahmen mit Auftriebskörper, zwei Greifarme, Schrauben, Luftblasen
+  for (let x = 0; x < 32; x++) p.px(x, 5, (x % 5) ? PAL.wasser : PAL.wasserH);
+  for (let x = 0; x < 32; x += 3) p.px(x, 6, mische(PAL.wasser, '#1a3a5a', 0.4));
+  const g = '#e8b030', gd = '#a87a1c', gh = '#ffe08a';
+  koerper(p, [[7, 12], [22, 12], [24, 15], [22, 17], [7, 17]], { h: '#e9edf2', d: '#a6aeb8', l: '#ffffff' });   // Auftriebskörper
+  p.rect(8, 13, 13, 1, S).px(8, 13, SH);
+  p.rect(7, 18, 16, 5, g); p.rect(7, 18, 16, 1, gh); p.rect(7, 22, 16, 1, gd);   // Rahmen
+  p.rect(9, 19, 3, 3, '#3a3f48').rect(14, 19, 3, 3, '#3a3f48');                  // Fächer
+  p.px(10, 20, '#7a8a9a').px(15, 20, '#7a8a9a');
+  p.kreis(23, 20, 2, KI_GLAS_D); p.px(23, 20, KI_SENSOR).px(22, 19, KI_GLAS_H);  // Kamerakopf
+  // Greifarme
+  p.linie(20, 23, 25, 26, KI.d).linie(25, 26, 28, 25, KI.d).px(29, 24, KI.l).px(29, 26, KI.l);
+  p.linie(12, 23, 14, 27, KI.d).linie(14, 27, 18, 28, KI.d).px(19, 27, KI.l).px(19, 29, KI.l);
+  // Schrauben hinten
+  p.rect(4, 18, 3, 3, KI.x); p.linie(3, 17, 3, 22, '#9fb0c0');
+  // Scheinwerferkegel nach vorn unten, Luftblasen
+  for (let i = 0; i < 5; i++) p.px(26 + i, 21 + i, mische(KI_SENSOR, PAL.wasser, 0.4));
+  p.px(12, 9, '#cfe6f7').px(13, 7, '#cfe6f7').px(18, 10, '#cfe6f7').px(17, 8, PAL.wasserH);
+  for (let x = 0; x < 32; x++) p.px(x, 31, x % 3 ? '#6a5a40' : '#8a7a5a');         // Meeresgrund
+});
+
+einheit('fusionsfrachter', (p) => {
+  // weißer Riesenfrachter mit orangem Leuchtband, runde Frachtkapseln statt Containern, Reaktorkuppel achtern
+  const f = FU;
+  rumpf(p, 1, 28, 20, 27, -2, 2, f, 1.15);
+  p.rect(2, 22, 26, 1, FU_GLUT); for (let x = 3; x < 27; x += 4) p.px(x, 22, FU_GLUT_H);
+  p.rect(2, 25, 25, 1, f.x);
+  // Frachtkapseln (liegende Zylinder) in zwei Lagen
+  const farben = [S, '#4a9ad0', '#e2b23a', '#6ab07a'];
+  for (let i = 0; i < 5; i++) {
+    const x = 10 + i * 3.6, c = farben[i % farben.length];
+    p.ellipse(x, 18, 1.8, 1.4, c); p.px(Math.round(x) - 1, 17, c === S ? SH : hell(c, 0.35));
+    if (i % 2 === 0) { p.ellipse(x + 1.8, 15.5, 1.6, 1.2, farben[(i + 2) % 4]); }
+  }
+  // Reaktorkuppel und Brückenturm achtern
+  p.rect(2, 12, 6, 8, f.h); p.rect(2, 12, 6, 1, f.l); p.rect(7, 13, 1, 7, f.d);
+  p.rect(3, 14, 4, 1, '#3c404c');
+  p.ellipse(5, 11, 2.6, 2, f.l); leuchten(p, 5, 11, 1.4, [FU_GLUT, FU_KERN]);
+  antenne(p, 3, 7, 9, f.d, FU_GLUT_H);
+  p.px(28, 19, FU_GLUT_H);
+  wasser(p, 0, 31);
+});
+
+einheit('meeresformer', (p) => {
+  // schwimmendes Umbauwerk: halb getauchter Ring-Ponton mit violetten Akzenten, Druckkopf tief unter Wasser, Ausleger
+  const f = RA;
+  for (let x = 0; x < 32; x++) p.px(x, 18, (x % 4) ? PAL.wasser : PAL.wasserH);
+  koerper(p, [[3, 13], [28, 13], [30, 17], [1, 17]], f);
+  p.rect(3, 15, 26, 1, RA_VIO).px(3, 15, RA_VIO_H);
+  for (let x = 5; x < 28; x += 5) p.px(x, 14, RA_VIO_D);
+  // Werkhalle mit Kuppel
+  p.rect(9, 7, 12, 6, f.h); p.rect(9, 7, 12, 1, f.l); p.rect(20, 8, 1, 5, f.d);
+  p.ellipse(15, 6, 4, 2.2, RA_VIO_H); p.ellipse(15, 6, 2.5, 1.2, RA_VIO); p.px(14, 5, '#ffffff');
+  p.rect(11, 9, 8, 1, RA_SOLAR).px(12, 9, RA_SOLAR_H).px(16, 9, RA_SOLAR_H);
+  p.rect(10, 11, 3, 1, S).px(10, 11, SH);
+  // Ausleger mit Greifer
+  p.linie(21, 8, 29, 4, f.x).linie(29, 4, 30, 9, f.x).px(30, 10, RA_VIO_H).px(29, 10, RA_VIO_H);
+  // Schaft und Druckkopf unter Wasser, violettes Formfeld
+  for (let y = 19; y <= 28; y++) p.px(15, y, mische(f.d, PAL.wasser, 0.35)).px(16, y, mische(f.h, PAL.wasser, 0.35));
+  p.ellipse(15.5, 29, 3.5, 1.4, RA_VIO_D); p.ellipse(15.5, 29, 2, 0.8, RA_VIO_H);
+  for (let x = 8; x <= 23; x++) if (x % 2) p.px(x, 31, mische(RA_VIO, PAL.wasser, 0.5));
+  eintauchen(p, 19, 30, 0.2, 0.03);
+});

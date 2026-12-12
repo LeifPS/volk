@@ -175,7 +175,7 @@ const ROH = [
   ['ballistik', 'Ballistik', 'militaer', 19, ['schiesspulver', 'physik'], ['e:kanone'], 'Die Flugbahn jeder Kugel lässt sich berechnen.'],
   ['kuerassiere', 'Kürassiere', 'militaer', 19, ['ritterwesen', 'musketen'], ['e:kuerassier'], 'Brustpanzer und Pistolen für die schwere Reiterei.'],
   ['hochseeschifffahrt', 'Hochseeschifffahrt', 'see', 19, ['takelage', 'physik'], ['o:tiefsee_einschiffen', 'b:tempo_see=5'], 'Wochenlang ohne Land in Sicht über den Ozean.'],
-  ['merkantilismus', 'Merkantilismus', 'wirtschaft', 19, ['bankwesen', 'plantagenwirtschaft'], ['g:handelskompanie', 'b:handel_gold_prozent=10', 'o:embargo'], 'Mehr ausführen als einführen: Gold füllt die Schatzkammer.'],
+  ['merkantilismus', 'Merkantilismus', 'wirtschaft', 19, ['bankwesen', 'plantagenwirtschaft'], ['g:handelskompanie', 'b:handel_gold_prozent=10', 'o:embargo', 'e:fleute'], 'Mehr ausführen als einführen: Gold füllt die Schatzkammer.'],
   ['bastionen', 'Bastionen', 'militaer', 19, ['schiesspulver', 'wallanlagen'], ['g:festungsmauer', 'b:stadt_staerke=3'], 'Sternförmige Festungen halten auch Kanonen stand.'],
   ['manufakturwesen', 'Manufakturwesen', 'industrie', 19, ['bankwesen', 'physik'], ['g:manufaktur'], 'Arbeitsteilung macht Werkstätten zu Manufakturen.'],
   // Spalte 20
@@ -207,8 +207,8 @@ const ROH = [
   ['kavallerietaktik', 'Kavallerietaktik', 'militaer', 23, ['kuerassiere', 'militaerwissenschaft'], ['e:kavallerie'], 'Schnelle Reiterei für Aufklärung und Verfolgung.'],
   // Spalte 24
   ['industrialisierung', 'Industrialisierung', 'industrie', 24, ['dampfmaschine', 'kohleabbau'], ['g:fabrik', 'b:produktion_prozent=3'], 'Schornsteine wachsen in den Himmel.'],
-  ['eisenbahnbau', 'Eisenbahnbau', 'industrie', 24, ['dampfmaschine', 'kanalbau'], ['v:eisenbahn', 'g:bahnhof'], 'Die Dampflok verbindet Städte in Stunden statt Tagen.'],
-  ['dampfschifffahrt', 'Dampfschifffahrt', 'see', 24, ['dampfmaschine', 'chronometer'], ['e:transportschiff', 'b:tempo_see=5'], 'Schaufelräder und Schrauben machen Schiffe unabhängig vom Wind.'],
+  ['eisenbahnbau', 'Eisenbahnbau', 'industrie', 24, ['dampfmaschine', 'kanalbau'], ['v:eisenbahn', 'g:bahnhof', 'e:dampftreck'], 'Die Dampflok verbindet Städte in Stunden statt Tagen.'],
+  ['dampfschifffahrt', 'Dampfschifffahrt', 'see', 24, ['dampfmaschine', 'chronometer'], ['e:transportschiff', 'b:tempo_see=5', 'e:schwimmbagger'], 'Schaufelräder und Schrauben machen Schiffe unabhängig vom Wind.'],
   ['feldartillerie', 'Feldartillerie', 'militaer', 24, ['gezogene_laeufe'], ['e:feldgeschuetz'], 'Leichte Geschütze begleiten die Infanterie.'],
   ['anatomie', 'Anatomie', 'wissen', 24, ['aufklaerung', 'alchemie'], ['e:sanitaeter', 'b:heilung_prozent=10'], 'Ärzte verstehen endlich, was im Körper geschieht.'],
   ['archaeologie', 'Archäologie', 'wissen', 24, ['bildungsreform'], ['g:museum', 'b:kultur_prozent=3'], 'Ausgrabungen bringen vergessene Schätze ans Licht.'],
@@ -223,12 +223,12 @@ const ROH = [
   // Spalte 26
   ['glas_und_eisenbau', 'Glas- und Eisenbau', 'industrie', 26, ['stahlerzeugung', 'naturkunde'], ['w:kristallpalast'], 'Hallen aus Glas und Stahl, hell wie ein Kristall.'],
   ['dampfhaefen', 'Dampfhäfen', 'see', 26, ['panzerschiffe', 'eisenbahnbau'], ['g:grosshafen', 'b:handel_gold_prozent=10'], 'Dampfkräne und Gleise bis an die Kaimauer.'],
-  ['dynamit', 'Dynamit', 'militaer', 26, ['stahlerzeugung', 'feldartillerie'], ['e:artillerie'], 'Sprengstoff für Bergbau und Schlachtfeld.'],
+  ['dynamit', 'Dynamit', 'militaer', 26, ['stahlerzeugung', 'feldartillerie'], ['e:artillerie', 'e:grenadier'], 'Sprengstoff für Bergbau und Schlachtfeld.'],
   ['elektrifizierung', 'Elektrifizierung', 'industrie', 26, ['elektrizitaet', 'stahlerzeugung'], ['g:kraftwerk', 'b:produktion_prozent=3'], 'Kraftwerke bringen Strom in jede Fabrik.'],
   ['logistik', 'Logistik', 'staat', 26, ['eisenbahnbau', 'generalstab'], ['g:depot', 'e:ingenieur', 'b:arbeiter_tempo=15'], 'Nachschub per Bahn: Truppen und Material genau zur rechten Zeit.'],
   ['erdoelfoerderung', 'Erdölförderung', 'industrie', 26, ['industrialisierung', 'naturkunde'], ['r:oel', 'v:bohrturm'], 'Aus der Tiefe sprudelt der Treibstoff der Zukunft.'],
   // Spalte 27
-  ['telegrafie', 'Telegrafie', 'wissen', 27, ['elektrizitaet'], ['b:wissenschaft_prozent=2', 'b:handel_gold_prozent=10'], 'Nachrichten rasen in Sekunden über Draht.'],
+  ['telegrafie', 'Telegrafie', 'wissen', 27, ['elektrizitaet'], ['b:wissenschaft_prozent=2', 'b:handel_gold_prozent=10', 'e:ballonaufklaerer'], 'Nachrichten rasen in Sekunden über Draht.'],
   ['verbrennungsmotor', 'Verbrennungsmotor', 'industrie', 27, ['erdoelfoerderung', 'stahlerzeugung'], ['b:tempo_land=5'], 'Benzin und Zündkerze ersetzen Dampf und Kohle.'],
   ['unterseeboote', 'Unterseeboote', 'see', 27, ['panzerschiffe', 'elektrifizierung'], ['e:tauchboot'], 'Ein Schiff, das unter Wasser fahren kann.'],
   ['fischereiwesen', 'Fischereiwesen', 'see', 27, ['dampfhaefen'], ['v:fangflotte', 'b:nahrung_prozent=3'], 'Dampfkutter mit Kühlräumen fahren weit hinaus.'],
@@ -315,7 +315,7 @@ const ROH = [
   // Spalte 40
   ['robotik', 'Robotik', 'industrie', 40, ['computer', 'solartechnik'], ['g:robotfabrik', 'b:produktion_prozent=3'], 'Maschinen, die andere Maschinen bauen.'],
   ['marinelenkwaffen', 'Marinelenkwaffen', 'see', 40, ['lenkwaffen', 'atomantrieb', 'marineflieger'], ['e:lenkwaffenzerstoerer', 'e:raketenkreuzer'], 'Schiffe mit Raketensilos statt Geschütztürmen.'],
-  ['tarnkappentechnik', 'Tarnkappentechnik', 'luft', 40, ['duesentriebwerk', 'satelliten'], ['e:tarnkappenbomber'], 'Flugzeuge, die das Radar nicht sehen kann.'],
+  ['tarnkappentechnik', 'Tarnkappentechnik', 'luft', 40, ['duesentriebwerk', 'satelliten'], ['e:tarnkappenbomber', 'e:tarnhubschrauber'], 'Flugzeuge, die das Radar nicht sehen kann.'],
   ['orbitalforschung', 'Orbitalforschung', 'raumfahrt', 40, ['raumfahrt'], ['w:internationale_raumstation'], 'Ein Labor, das um die Erde kreist.'],
   ['vernetzung', 'Vernetzung', 'wissen', 40, ['computer', 'satelliten'], ['b:wissenschaft_prozent=5', 'b:gold_prozent=3'], 'Ein weltweites Netz verbindet alle Rechner.'],
   // Spalte 41
@@ -335,7 +335,7 @@ const ROH = [
   // Spalte 44
   ['lernende_maschinen', 'Lernende Maschinen', 'wissen', 44, ['kuenstliche_intelligenz', 'vernetzung'], ['r:seltene_erden', 'b:wissenschaft_prozent=5'], 'Programme, die aus Erfahrung klüger werden. Ihre Chips brauchen Seltene Erden: Jetzt weißt du, wo sie liegen.'],
   ['seltene_erden_abbau', 'Roboterbergbau', 'industrie', 44, ['nanotechnologie', 'robotik'], ['v:robotermine'], 'Roboter fördern Erze, Stein und Seltene Erden rund um die Uhr.'],
-  ['drohnentechnik', 'Drohnentechnik', 'luft', 44, ['tarnkappentechnik', 'robotik'], ['v:drohnenwarte'], 'Kleine Fluggeräte sehen weiter als jeder Wachturm.'],
+  ['drohnentechnik', 'Drohnentechnik', 'luft', 44, ['tarnkappentechnik', 'robotik'], ['v:drohnenwarte', 'e:kipprotor'], 'Kleine Fluggeräte sehen weiter als jeder Wachturm.'],
   ['wiederverwendbare_raketen', 'Wiederverwendbare Raketen', 'raumfahrt', 44, ['orbitalforschung', 'robotik'], ['g:startplatz'], 'Raketen landen wieder und fliegen am nächsten Tag erneut. Der Weg ins All wird billig.'],
   // Spalte 45
   ['sprachverstehen', 'Sprachverstehen', 'wissen', 45, ['lernende_maschinen'], ['g:ki_labor', 'b:wissenschaft_prozent=5'], 'Maschinen verstehen, was wir sagen, und antworten klug.'],
@@ -356,7 +356,7 @@ const ROH = [
   // Spalte 47
   ['virtuelle_welten', 'Virtuelle Welten', 'staat', 47, ['sprachverstehen', 'massenmedien'], ['g:virtuelles_forum', 'b:kultur_prozent=5'], 'Menschen treffen sich in Welten, die nur im Rechner existieren.'],
   ['autonome_fertigung', 'Autonome Fertigung', 'industrie', 47, ['intelligente_netze', 'robotik'], ['g:autonome_fabrik', 'b:produktion_prozent=5'], 'Fabriken planen, bauen und reparieren sich selbst.'],
-  ['unterwasserdrohnen_technik', 'Unterwasserdrohnen', 'see', 47, ['schwarmdrohnen', 'marinelenkwaffen'], ['w:ozeanstadt', 'e:unterwasserdrohne'], 'Unbemannte Tauchboote lauern in der Tiefe.'],
+  ['unterwasserdrohnen_technik', 'Unterwasserdrohnen', 'see', 47, ['schwarmdrohnen', 'marinelenkwaffen'], ['w:ozeanstadt', 'e:unterwasserdrohne', 'e:tauchroboter'], 'Unbemannte Tauchboote lauern in der Tiefe.'],
   ['drohnenlogistik', 'Drohnenlogistik', 'wirtschaft', 47, ['autonome_fahrzeuge', 'containerlogistik'], ['g:drohnenhafen', 'b:handel_gold_prozent=10'], 'Pakete fliegen von selbst über Meere und Grenzen.'],
   ['kreative_maschinen', 'Kreative Maschinen', 'staat', 48, ['virtuelle_welten', 'lernende_maschinen'], ['g:holo_arena'], 'Maschinen malen, komponieren und erfinden ganze Welten aus Licht.'],
   ['ki_medizin', 'KI-Medizin', 'wissen', 47, ['genom_bearbeitung'], ['e:medi_drohne'], 'Ärzte bekommen einen Kollegen, der jedes Fachbuch auswendig kennt.'],
@@ -399,7 +399,7 @@ const ROH = [
   ['hyperschalltechnik', 'Hyperschalltechnik', 'luft', 53, ['plasmawaffen', 'jagddrohnen'], ['e:hyperschallbomber'], 'Flugzeuge mit glühender Nase und fünffacher Schallgeschwindigkeit.'],
   ['fusionsantrieb_schiffe', 'Fusionsantrieb für Schiffe', 'see', 53, ['fusionsreaktor_bau', 'unterwasserdrohnen_technik', 'drohnentraeger_technik'], ['e:fusionszerstoerer'], 'Kriegsschiffe, die nie wieder tanken müssen.'],
   ['nanomedizin', 'Nanomedizin', 'wissen', 53, ['ki_medizin', 'quantencomputer_bau'], ['e:nanomediziner', 'b:heilung_prozent=10'], 'Winzige Maschinen reparieren den Körper von innen.'],
-  ['magnetfracht', 'Magnetfracht', 'wirtschaft', 53, ['hyperloop_technik', 'digitalwaehrung'], ['e:magnetfrachtzug', 'g:weltmarkt'], 'Güterzüge schweben lautlos von Kontinent zu Kontinent.'],
+  ['magnetfracht', 'Magnetfracht', 'wirtschaft', 53, ['hyperloop_technik', 'digitalwaehrung'], ['e:magnetfrachtzug', 'g:weltmarkt', 'e:fusionsfrachter'], 'Güterzüge schweben lautlos von Kontinent zu Kontinent.'],
   ['arkologien', 'Arkologien', 'staat', 53, ['energienetz_global', 'vertikale_landwirtschaft'], ['g:arkologie'], 'Ganze Stadtteile in einem einzigen Turm: Wohnen, Arbeiten und Felder unter einem Dach.'],
   // Spalte 54
   ['plasmaschiffe', 'Plasma-Kriegsschiffe', 'see', 54, ['fusionsantrieb_schiffe', 'energieschilde'], ['e:plasmakreuzer'], 'Schwimmende Festungen mit Plasma-Geschützen.'],
@@ -419,7 +419,7 @@ const ROH = [
   ['leichtbau_titan', 'Titanlegierungen', 'industrie', 56, ['supraleiter', 'seltene_erden_abbau'], ['b:produktion_prozent=3'], 'Leicht wie Aluminium, hart wie Stahl: Titan für Raumschiffe und Türme.'],
   ['raumfahrtmedizin', 'Raumfahrtmedizin', 'wissen', 56, ['nanomedizin'], ['b:heilung_prozent=10'], 'Der Körper lernt, monatelang in der Schwerelosigkeit zu leben.'],
   ['magnetbeschleuniger', 'Magnetbeschleuniger', 'militaer', 56, ['schienenkanonen', 'plasmawerfer_technik'], ['e:railgun_schuetzen', 'e:plasmamoerser'], 'Magnetfelder schleudern Geschosse schneller als jedes Pulver.'],
-  ['supraleiterschiffe', 'Supraleiterschiffe', 'see', 56, ['supraleiter', 'fusionsflotte'], ['e:supraleiter_fregatte', 'e:tiefseekreuzer'], 'Schiffe ohne Schraube: Supraleiter treiben sie lautlos voran.'],
+  ['supraleiterschiffe', 'Supraleiterschiffe', 'see', 56, ['supraleiter', 'fusionsflotte'], ['e:supraleiter_fregatte', 'e:tiefseekreuzer', 'e:meeresformer'], 'Schiffe ohne Schraube: Supraleiter treiben sie lautlos voran.'],
   // Spalte 57
   ['orbitalwerften', 'Orbitalwerften', 'raumfahrt', 57, ['orbitalbau', 'fusionsflotte'], ['w:orbitalwerft_gross', 'g:orbitalwerft'], 'Schiffe, die nie den Boden berühren, werden direkt im All gebaut.'],
   ['raumjaeger_technik', 'Raumjäger', 'luft', 57, ['orbitalbau', 'hyperschalltechnik', 'hyperschalljaeger_technik'], ['e:raumjaeger'], 'Wendige Jäger kämpfen zwischen Erde und Mond.'],

@@ -743,3 +743,46 @@ einheit('atomwaffe', (p) => {
   p.rect(14, 25, 4, 2, PAL.feuer).rect(15, 25, 2, 3, '#f7d26a').px(15, 25, '#fff2b0').px(16, 25, '#fff2b0');
   for (const [x, y, r] of [[10, 28, 2], [21, 28, 2], [7, 29, 1.4], [24, 29, 1.4]]) p.ellipse(x, y, r, r * 0.7, '#bdbdbd');
 });
+
+// ================================================================ Neue Stufen der Einheitenreihen (Ausbau 2026-12)
+
+einheit('fleute', (p) => {
+  // holländische Fleute: bauchiger Rumpf, schmales hohes Heck mit Laterne, drei Masten, kaum Kanonen
+  rumpf(p, 4, 26, 19, 27, 4, 1, { h: '#7a5432', d: '#4c321c', l: '#a07246' }, 1.0);
+  p.poly([[3, 14], [8, 14], [8, 19], [4, 19]], '#7a5432'); p.rect(3, 14, 5, 1, '#a07246');   // hohes, schmales Achterschiff
+  p.rect(4, 16, 3, 1, '#2a6a4a').px(5, 15, '#f2d36a');                                    // grünes Heckband, Laterne
+  p.px(4, 13, PAL.gold).px(5, 12, '#ffe8a0');
+  p.rect(5, 21, 20, 1, '#2a6a4a').rect(5, 22, 20, 1, '#1e4e36');                          // grüner Bergholzgürtel
+  p.linie(26, 19, 30, 16, PAL.holzD);                                                       // Bugspriet
+  mast(p, 10, 6, 18); mast(p, 17, 3, 18); mast(p, 23, 7, 18);
+  rahsegel(p, 7, 7, 7, 5); rahsegel(p, 7, 13, 7, 4);
+  rahsegel(p, 14, 4, 7, 5, (i, j) => (j === 3 ? S : null)); rahsegel(p, 13, 10, 9, 6, (i, j) => (j === 3 ? S : null));
+  rahsegel(p, 21, 8, 5, 4); rahsegel(p, 20, 13, 7, 4);
+  wimpel(p, 17, 3, 6);
+  // Fässer an Deck
+  p.rect(12, 17, 2, 2, '#8a5a2b').rect(19, 17, 2, 2, '#8a5a2b').px(12, 17, '#b07a42').px(19, 17, '#b07a42');
+  wasser(p, 3, 29);
+  bugwelle(p, 27);
+});
+
+einheit('schwimmbagger', (p) => {
+  // Dampf-Schwimmbagger: flacher Ponton, Portalgerüst, schräge Eimerleiter taucht vorn ins Wasser, Schornstein mit Rauch
+  rumpf(p, 2, 24, 21, 27, 1, 1, { h: '#3a3734', d: '#24221f', l: '#5a5550' }, 1.0, false);
+  p.rect(3, 25, 21, 2, '#8a3a2a');
+  p.rect(2, 21, 23, 1, OCKER).rect(2, 21, 23, 1, OCKER_D);
+  // Maschinenhaus
+  p.rect(4, 15, 8, 6, '#d8ccb0').rect(4, 15, 8, 1, '#f0e6cc').rect(11, 16, 1, 5, '#a89c80');
+  p.rect(3, 14, 10, 1, '#6a3a2a'); bullaugen(p, 5, 10, 17, 2, '#3a4248');
+  p.rect(5, 19, 6, 1, S);
+  schornstein(p, 7, 8, 13, 2, SCHWARZ); rauch(p, 8, 8);
+  // Portalgerüst (A-Rahmen)
+  p.linie(14, 21, 18, 7, '#5a5f64').linie(22, 21, 18, 7, '#5a5f64').linie(15, 15, 21, 15, '#5a5f64');
+  p.rect(17, 6, 3, 2, '#3a3f44');
+  // Eimerleiter schräg nach vorn ins Wasser
+  p.linie(18, 8, 29, 29, '#4a4f54').linie(19, 8, 30, 29, '#6a7076');
+  for (let i = 0; i <= 10; i++) { const x = 19 + i, y = 9 + i * 2; if (i % 2 === 0) p.rect(x + 1, y, 2, 2, OCKER_D).px(x + 1, y, OCKER); }
+  // Seilzug vom Gerüst
+  p.linie(18, 7, 26, 22, '#9a9a9a');
+  wasser(p, 1, 31);
+  for (let x = 26; x <= 31; x++) p.px(x, 29, x % 2 ? '#6a7a5a' : '#8a7a5a');                 // aufgewirbelter Schlamm
+});

@@ -59,3 +59,14 @@ test('Geplünderte Verbesserung wird in einem Viertel der Zeit instand gesetzt',
   assert.ok(!(s.z.felder[feld].pl > s.t), 'nicht mehr geplündert');
   assert.equal(s.z.felder[feld].v, 'farm');
 });
+
+test('Einheitenreihen: Arbeitsboot, Handelsschiffe und Hubschrauber haben Nachfolger bis ins Spätspiel', () => {
+  const kette = (id) => { const l = []; let x = EINHEIT[id]; while (x) { l.push(x.id); x = EINHEIT[x.upgrade]; } return l; };
+  assert.deepEqual(kette('arbeitsboot'), ['arbeitsboot', 'schwimmbagger', 'tauchroboter', 'meeresformer']);
+  assert.deepEqual(kette('handelsschiff'), ['handelsschiff', 'fleute', 'frachter', 'autonomer_frachter', 'fusionsfrachter', 'raumfrachter', 'sternenfrachter']);
+  assert.deepEqual(kette('kampfhubschrauber').slice(0, 4), ['kampfhubschrauber', 'tarnhubschrauber', 'kipprotor', 'schwebepanzer']);
+  // Wasser-Arbeiter bauen jede Stufe schneller, Händler bringen jede Stufe mehr Gold
+  let bt = 0; for (const id of kette('arbeitsboot')) { const b = EINHEIT[id].bautempo || 1; assert.ok(b > bt, id); bt = b; }
+  for (const start of ['karawane', 'handelsschiff']) { let hf = 0; for (const id of kette(start)) { const h = EINHEIT[id].handelsfaktor || 1; assert.ok(h >= hf, `${id}: Handelsfaktor ${h} < ${hf}`); hf = h; } }
+  for (const id of kette('arbeitsboot')) assert.ok(EINHEIT[id].faehigkeiten.includes('see_arbeiten'), id);
+});

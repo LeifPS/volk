@@ -1786,3 +1786,118 @@ definiere('einheit', 'feldlazarett', {
     reifen(p, 11, 27, 3); reifen(p, 26, 27, 3);
   },
 });
+
+// ---------------------------------------------------------------- Neue Stufen der Einheitenreihen (Ausbau 2026-12)
+
+definiere('einheit', 'grenadier', {
+  w: 32, h: 32,
+  zeichne(p) {
+    // Stoßtrupp: hohe Grenadiermütze mit Messingschild, wirft eine Granate mit brennender Lunte, Muskete auf dem Rücken
+    p.linie(9, 27, 20, 13, PAL.holzD).linie(10, 27, 21, 13, PAL.holz).px(21, 12, PAL.eisenH);   // Muskete geschultert
+    person(p, {
+      rumpf: S, rock: S, arm: S, hose: '#e6e0d0', schuh: '#1e1c1e', haar: PAL.haar, schnurrbart: '#3a2818', pose: 'schritt', hand: [21, 13], handHinten: [11, 22], guertel: PAL.weiss, ohneArm: true,
+      ruestung(q) {
+        q.linie(12, 17, 18, 23, PAL.weiss);                                       // Bandelier
+        q.rect(10, 20, 3, 3, PAL.lederD).px(10, 20, PAL.leder).px(11, 21, PAL.messing);   // Granatentasche
+        q.rect(18, 17, 1, 5, SD); q.px(18, 18, PAL.gold).px(18, 20, PAL.gold);
+      },
+    });
+    // Grenadiermütze: hoch und spitz, Messingschild vorn, Quaste
+    const m = 13, y = 11;
+    p.rect(m, y - 2, 5, 3, S).rect(m + 1, y - 4, 4, 2, S).rect(m + 2, y - 6, 3, 2, S).px(m + 3, y - 7, S).px(m + 4, y - 8, SD);
+    p.rect(m + 3, y - 5, 2, 6, PAL.messing).rect(m + 4, y - 3, 1, 4, PAL.gold).px(m + 3, y - 5, '#fff2b0');
+    p.rect(m - 1, y, 7, 1, PAL.weiss).px(m + 5, y - 8, PAL.weiss).px(m + 6, y - 8, PAL.weiss);
+    // Wurfarm nach oben
+    strich(p, 17, 18, 21, 12, S, 2, true); p.px(22, 11, PAL.haut).px(22, 12, PAL.hautD);
+    // Granate mit Lunte und Funken
+    p.kreis(24, 8, 2, '#1d1c1f'); p.px(23, 7, '#4a484e');
+    p.linie(25, 6, 26, 4, PAL.stoffD); p.px(27, 3, '#ffd25a').px(28, 2, '#ff8a1c').px(26, 2, '#ffd25a').px(28, 4, '#ffefa0');
+  },
+});
+
+definiere('einheit', 'ballonaufklaerer', {
+  w: 32, h: 32,
+  zeichne(p) {
+    // Gasballon mit Bahnen in Volksfarbe, Netz, Korb mit Beobachter und Fernrohr, Halteseil zum Boden
+    p.rect(9, 30, 9, 1, '#2b2118').rect(11, 29, 5, 1, '#3a2d20');              // Schatten weit unten
+    p.ellipse(15, 9, 9, 8, PAL.weiss);
+    for (let y = 1; y <= 17; y++) for (let x = 6; x <= 24; x++) {
+      const c = p.hole(x, y); if (!c) continue;
+      const bahn = Math.floor((x - 6 + Math.abs(y - 9) * 0.35) / 3) % 2;
+      p.px(x, y, bahn ? S : PAL.weiss);
+    }
+    p.ellipse(12, 5, 2.5, 2, '#ffffff'); p.px(11, 4, '#ffffff');               // Glanz
+    for (let y = 2; y <= 16; y++) for (let x = 6; x <= 24; x++) if (p.hole(x, y) && (x + y) % 5 === 0) p.px(x, y, '#7a6a4a');   // Netz
+    for (let x = 18; x <= 24; x++) for (let y = 4; y <= 16; y++) if (p.hole(x, y) && x + y > 32) p.px(x, y, p.hole(x, y) === S ? SD : PAL.stoffD);
+    // Seile zum Korb
+    p.linie(9, 14, 12, 21, '#6a5a3a').linie(21, 14, 18, 21, '#6a5a3a').linie(15, 17, 15, 21, '#6a5a3a');
+    // Korb
+    p.rect(11, 21, 9, 4, '#b08a4a').rect(11, 21, 9, 1, '#d4ae6a').rect(19, 22, 1, 3, '#7a5a2a');
+    for (let x = 12; x < 19; x += 2) p.px(x, 23, '#8a6a34');
+    // Beobachter mit Fernrohr
+    p.rect(13, 18, 3, 3, '#2d3a5a').rect(13, 16, 3, 2, PAL.haut).rect(13, 16, 3, 1, PAL.haar);
+    p.rect(16, 18, 4, 1, PAL.messing).px(20, 18, '#d8eef8');
+    // Halteseil
+    p.linie(12, 25, 7, 30, PAL.stoffD); p.px(6, 30, PAL.holzD).px(7, 31, PAL.holzD);
+  },
+});
+
+definiere('einheit', 'dampftreck', {
+  w: 32, h: 32,
+  zeichne(p) {
+    // Dampf-Zugmaschine (rechts) mit großem Hinterrad und Schornstein zieht einen beladenen Güterwagen (links)
+    // Güterwagen mit Fässern und Plane
+    lage(p, (q) => {
+      q.rect(1, 18, 11, 6, PAL.holz); q.rect(1, 18, 11, 1, PAL.holzH);
+      q.rect(2, 14, 4, 4, C.plane); q.rect(2, 14, 4, 1, '#f4ecd6');
+      q.ellipse(9, 16, 2, 2, '#8a5a2b'); q.rect(8, 14, 3, 1, PAL.eisenD); q.rect(8, 17, 3, 1, PAL.eisenD);
+    }, { schatten: 0.15 });
+    p.rect(2, 20, 9, 1, S);
+    rad(p, 4, 26, 3); rad(p, 10, 26, 3);
+    p.linie(12, 22, 15, 22, PAL.eisenD);                                         // Deichsel
+    // Kessel und Fahrerstand
+    lage(p, (q) => {
+      q.rect(14, 15, 5, 8, '#3a3a40');                                           // Fahrerstand
+      q.rect(13, 12, 7, 2, '#2a2a30');                                           // Dach
+      q.rect(19, 17, 10, 5, '#2b4a3a'); q.ellipse(28, 19.5, 1.5, 2.5, '#2b4a3a');  // Kessel
+    }, { schatten: 0.18, rand: true });
+    p.rect(20, 17, 8, 1, '#4e7a62'); p.rect(21, 18, 1, 4, PAL.messing).rect(25, 18, 1, 4, PAL.messing);
+    p.rect(15, 16, 3, 2, PAL.glas);
+    p.rect(16, 18, 2, 3, S).px(16, 18, SH);
+    // Schornstein mit Rauch
+    p.rect(26, 9, 2, 8, '#1e1e22').rect(25, 8, 4, 1, '#1e1e22').px(26, 10, S).px(27, 10, S);
+    p.ellipse(25, 6, 2, 1.5, PAL.rauch); p.ellipse(22, 4, 2.4, 1.8, PAL.rauch); p.ellipse(18, 3, 2, 1.4, '#a8a8a8');
+    // großes Treibrad mit Speichen, kleines Lenkrad vorn
+    rad(p, 17, 25, 5, { ring: '#2a2a2a', speiche: '#6a6a6a', nabe: PAL.messing, glanz: '#7a7a7a' });
+    rad(p, 27, 27, 3, { ring: '#2a2a2a', speiche: '#6a6a6a', nabe: PAL.messing });
+    p.linie(17, 25, 22, 21, '#9a9aa0');                                          // Pleuelstange
+  },
+});
+
+definiere('einheit', 'tarnhubschrauber', {
+  w: 32, h: 32,
+  zeichne(p) {
+    // facettierter Tarnhubschrauber in Anthrazit: ummantelter Heckrotor, keine Außenlasten, flache Kanzel
+    const a = '#3a3d44', ad = '#26282d', ah = '#5a5e68';
+    p.rect(12, 30, 11, 1, '#22201c');                                            // Schatten
+    // Heckausleger kantig, ummantelter Heckrotor (Fenestron)
+    p.poly([[3, 13], [14, 14], [14, 17], [3, 15]], a); p.linie(3, 13, 14, 14, ah);
+    p.ellipse(3, 13, 2.6, 3, ad); p.ellipse(3, 13, 1.4, 1.8, '#4a4e56'); p.px(3, 13, '#9aa0a8');
+    p.poly([[2, 9], [4, 10], [4, 11], [2, 11]], ad);
+    // Rumpf aus Facetten
+    p.poly([[12, 13], [19, 10], [26, 12], [30, 17], [26, 20], [13, 20]], a);
+    p.poly([[12, 13], [19, 10], [26, 12], [19, 14]], ah);                         // obere Facette heller
+    p.poly([[13, 20], [26, 20], [28, 18], [15, 18]], ad);                         // untere Facette dunkel
+    p.linie(19, 14, 30, 17, ad);
+    // flache, getönte Kanzel
+    p.poly([[21, 12], [25, 12], [29, 16], [22, 15]], '#2c4a5a'); p.linie(22, 12, 24, 12, '#5e8aa0'); p.px(26, 14, '#5e8aa0');
+    // Volksfarbe als schmale Kennung
+    p.rect(14, 16, 5, 1, S).px(14, 16, SH);
+    // eingezogenes Fahrwerk, Waffenschacht angedeutet
+    p.rect(17, 21, 6, 1, ad).px(18, 21, '#c0392b').px(21, 21, '#c0392b');
+    p.rect(15, 21, 1, 2, '#1e1e22').rect(25, 21, 1, 2, '#1e1e22');
+    // Rotorkopf und fünf Blätter (verwischt)
+    p.rect(18, 7, 3, 3, ad).px(19, 7, ah);
+    p.rect(4, 6, 27, 1, '#2a2c30'); for (let x = 5; x < 31; x += 2) p.px(x, 5, (x % 4) ? '#7c8088' : '#5a5e66');
+  },
+});
