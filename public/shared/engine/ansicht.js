@@ -226,7 +226,7 @@ export const ansicht = {
         if (vb.schicht === 'weg') continue; // Wege baut man als ganze Straße zu einer Stadt
         const grund = this.verbesserungHindernis(v, e.feld, vb.id, e);
         if (grund && (grund.startsWith('Nicht auf') || grund.startsWith('Das geht nur') || grund.startsWith('Dafür braucht das Feld') || grund.startsWith('Nur Arbeiter') || grund.startsWith('Wasser-Verbesserungen') || grund.includes('schon') || grund.startsWith('Dafür fehlt'))) continue;
-        l.push({ id: vb.id, grund, dauer: this.verbesserungDauer(v, vb.id, e) });
+        l.push({ id: vb.id, grund, dauer: this.verbesserungDauer(v, vb.id, e, e.feld), reparatur: !grund && this.istReparatur(e.feld, vb.id) });
       }
       return { liste: l };
     }

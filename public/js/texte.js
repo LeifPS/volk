@@ -475,7 +475,9 @@ T.lexikon = {
       'Zum Aussteigen wählst du sie im Fenster des Schiffs aus und ziehst sie per Rechtsklick an Land. Geht das Schiff unter, gehen alle an Bord mit unter.',
     ] },
     { id: 'wege', titel: 'Wege und Arbeiter', sym: 'arbeiten', absaetze: () => [
-      'Arbeiter bauen Felder, Minen, Wege und mehr in deinen Grenzen. [[einheit:ingenieur|Ingenieure]] bauen **doppelt so schnell**.',
+      'Arbeiter bauen Felder, Minen, Wege und mehr in deinen Grenzen. Jede neue Stufe baut deutlich schneller: [[einheit:ingenieur|Ingenieur]] **2×**, [[einheit:bauroboter|Bauroboter]] **4×**, [[einheit:landformer|Landformer]] **6×**, [[einheit:nanoformer|Nanoformer]] **8×** so schnell wie ein Arbeiter.',
+      'Wie lange eine Verbesserung dauert, hängt von **ihrem eigenen Zeitalter** ab, nicht von deinem: Eine Farm baut sich im KI-Zeitalter genauso schnell wie in der Antike, nur moderne Anlagen brauchen länger.',
+      'Wurde eine Verbesserung **geplündert**, setzt ein Arbeiter sie in einem **Viertel der Bauzeit** wieder instand (Aktion „Arbeiten“ auf dem Feld). Arbeiter im Automatik-Modus kümmern sich zuerst darum.',
       'Erforschst du einen besseren Wegtyp (Straße, Pflasterstraße, Eisenbahn …), werden **alle Wege in deinem Gebiet sofort aufgewertet**. Wege außerhalb deiner Grenzen bleiben, wie sie sind.',
     ] },
     { id: 'aus_dem_spiel', titel: 'Was es (vorerst) nicht gibt', sym: 'lexikon', absaetze: () => [

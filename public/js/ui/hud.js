@@ -214,7 +214,7 @@ function einheitPanel(e) {
   if (eigen && istSpion(e)) kinder.push(...spionZeilen(e, zeile));
   if (eigen) {
     if (e.pfad?.length) kinder.push(zeile('zeit', 'Ankunft: ' + uhrzeit(e.pfad[e.pfad.length - 1].t) + ' (in ' + dauerText(e.pfad[e.pfad.length - 1].t - serverJetzt()) + ')'));
-    if (e.arbeit) kinder.push(el('div', zeile('arbeiten', 'Baut ' + VERBESSERUNG[e.arbeit.id]?.name), balken((serverJetzt() - e.arbeit.start) / (e.arbeit.fertig_um - e.arbeit.start), 'gold'), el('div.klein', { text: 'fertig in ' + dauerText(e.arbeit.fertig_um - serverJetzt()) })));
+    if (e.arbeit) kinder.push(el('div', zeile('arbeiten', (e.arbeit.rep ? 'Setzt instand: ' : 'Baut ') + VERBESSERUNG[e.arbeit.id]?.name), balken((serverJetzt() - e.arbeit.start) / (e.arbeit.fertig_um - e.arbeit.start), 'gold'), el('div.klein', { text: 'fertig in ' + dauerText(e.arbeit.fertig_um - serverJetzt()) })));
     if (e.abkling_bis > serverJetzt()) kinder.push(zeile('zeit', 'Erholt sich vom Kampf: noch ' + dauerText(e.abkling_bis - serverJetzt()), 'Nach einem Angriff braucht jede Einheit eine Pause.'));
     if (e.route) kinder.push(zeile('handel', `Handelsroute ${stadt(e.route.von)?.name || '?'} ↔ ${stadt(e.route.nach)?.name || '?'}` + (e.route.aktiv ? '' : ' (unterwegs)')));
     if (e.ep != null && e.baum) {
@@ -368,8 +368,8 @@ async function verbesserungWaehlen(e) {
   try { l = (await frage({ art: 'verbesserungen', einheit: e.id })).liste; } catch (err) { return fehler(err.message); }
   const f = fenster('Was soll hier gebaut werden?', (i) => {
     if (!l.length) i.append(el('p', { text: 'Hier kann dieser Arbeiter gerade nichts bauen. Felder müssen in deinen Grenzen liegen; viele Verbesserungen brauchen erst eine Forschung.' }));
-    i.append(el('div.karte-liste', l.map((x) => el('div.eintrag' + (x.grund ? '.aus' : ''), { onclick: async () => { if (x.grund) return fehler(x.grund); f.schliessen(); const r = await ausfuehren({ art: 'arbeiten', einheit: e.id, verbesserung: x.id }, VERBESSERUNG[x.id].name + ' wird gebaut.'); if (r) fenster_.tutorialEreignis('verbesserung'); } },
-      symbol('verbesserung', x.id, { px: 48, farbe: du().farbe }), el('div', el('b', { text: VERBESSERUNG[x.id].name }), el('div.klein', { text: VERBESSERUNG[x.id].beschreibung }), el('div.klein', { text: x.grund || 'Dauer: ' + dauerText(x.dauer) }))))));
+    i.append(el('div.karte-liste', l.map((x) => el('div.eintrag' + (x.grund ? '.aus' : ''), { onclick: async () => { if (x.grund) return fehler(x.grund); f.schliessen(); const r = await ausfuehren({ art: 'arbeiten', einheit: e.id, verbesserung: x.id }, VERBESSERUNG[x.id].name + (x.reparatur ? ' wird instand gesetzt.' : ' wird gebaut.')); if (r) fenster_.tutorialEreignis('verbesserung'); } },
+      symbol('verbesserung', x.id, { px: 48, farbe: du().farbe }), el('div', el('b', { text: VERBESSERUNG[x.id].name + (x.reparatur ? ' – instand setzen' : '') }), el('div.klein', { text: x.reparatur ? 'Geplündert: Der Arbeiter setzt sie in einem Viertel der Bauzeit wieder instand.' : VERBESSERUNG[x.id].beschreibung }), el('div.klein', { text: x.grund || 'Dauer: ' + dauerText(x.dauer) }))))));
   }, { breite: 'mittel' });
 }
 

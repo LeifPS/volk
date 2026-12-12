@@ -181,6 +181,8 @@ export const HANDEL = { grundGold: 4, jeFeld: 0.25, fremdBonus: 1.5, zielAnteil:
 export const STADTSTAAT = { freund: 30, verbuendet: 60, verfallProStunde: 0.5, goldJeEinfluss: 8 };
 export const AUFLOESEN_ERSTATTUNG = 0.25;
 export const ABBRUCH_ERSTATTUNG = 0.5;
+/** Eine geplünderte Verbesserung instand zu setzen dauert diesen Anteil der Bauzeit. */
+export const REPARATUR_ANTEIL = 0.25;
 export const AUFRUESTEN_FAKTOR = 0.6; // Anteil der Goldkosten-Differenz
 /** Längste Handelsroute (Luftlinie zwischen Heimat- und Zielstadt, in Feldern). */
 export const HANDELSROUTE_MAX_FELDER = 50;

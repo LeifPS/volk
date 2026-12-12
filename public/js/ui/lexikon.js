@@ -362,6 +362,7 @@ function einheitDetail(d) {
       d.fern ? wert('fernkampf', String(d.fern), L.fern) : null,
       d.reichweite ? wert('reichweite', String(d.reichweite), L.reichweite) : null,
       d.tempo ? wert('tempo', String(d.tempo), L.tempo) : null,
+      d.bautempo ? wert('arbeiten', d.bautempo + '×', 'Bautempo') : null,
       wert('sicht', String(d.sicht || 2), L.sicht),
       wert('hp', '100', L.lp),
       wert('gold', dz((d.unterhalt || 0) * R.WIRTSCHAFT_TEMPO), L.unterhalt + ' ' + L.proStunde),

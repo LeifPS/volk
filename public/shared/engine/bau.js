@@ -5,7 +5,7 @@ import { GELAENDE } from '../daten/gelaende.js';
 import { ROHSTOFFE } from '../daten/rohstoffe.js';
 import { GEB, WUNDER_NACH_ID, EINHEIT, VERBESSERUNG, FREIGESCHALTET_DURCH, CIVIC_FREIGESCHALTET_DURCH, FORSCHUNG, RELIGIOES } from '../daten/index.js';
 import { DISTRIKT } from '../daten/distrikte.js';
-import { bauDauer, produktionTempo, ABBRUCH_ERSTATTUNG, STD, MIN } from '../regeln.js';
+import { bauDauer, produktionTempo, ABBRUCH_ERSTATTUNG, REPARATUR_ANTEIL, STD, MIN } from '../regeln.js';
 import { FUNKTIONEN } from '../regeln.js';
 import { pruefe } from './spiel.js';
 import { sucheWeg } from '../pfad.js';
@@ -346,7 +346,7 @@ export const bau = {
     const f = this.z.felder[i] || {};
     const schicht = vb.schicht || 'feld';
     const vorhanden = schicht === 'weg' ? f.w : schicht === 'bruecke' ? (f.br ? 'bruecke' : null) : f.v;
-    if (vorhanden === id) return 'Das ist hier schon gebaut.';
+    if (vorhanden === id && !(schicht === 'feld' && f.pl > this.t)) return 'Das ist hier schon gebaut.';
     if (vorhanden && VERBESSERUNG[vorhanden]?.kette === vb.kette && VERBESSERUNG[vorhanden].stufe > vb.stufe) return 'Hier steht schon eine bessere Stufe.';
     if (einheit) {
       const d = this.einheitDaten(einheit);
@@ -356,11 +356,21 @@ export const bau = {
     return null;
   },
 
-  /** Bauzeit einer Verbesserung; einheit (optional): Ingenieure (bautempo 2) bauen doppelt so schnell wie Arbeiter. */
-  verbesserungDauer(v, id, einheit = null) {
+  /** Zeitalter, in dem eine Verbesserung freigeschaltet wird (bestimmt ihr Bautempo, nicht das Zeitalter des Volkes). */
+  verbesserungZeitalter(id) { return FORSCHUNG[FREIGESCHALTET_DURCH['verbesserung:' + id]]?.zeitalter || 0; },
+  /** Ist Verbesserung id auf Feld i gebaut, aber geplündert? Dann setzt ein Arbeiter sie nur instand. */
+  istReparatur(i, id) { const f = this.z.felder[i]; return !!(f && f.v === id && f.pl > this.t); },
+  /**
+   * Bauzeit einer Verbesserung; einheit (optional): bautempo der Einheit (Arbeiter 1, Ingenieur 2, Bauroboter 4, Landformer 6, Nanoformer 8).
+   * Das Zeitalter-Tempo richtet sich nach der Verbesserung selbst: Eine Farm dauert im KI-Zeitalter nicht länger als in der Antike
+   * (früher galt das Zeitalter des Volkes, dadurch war ein Bauroboter langsamer als ein Ingenieur ein Zeitalter zuvor).
+   * Reparaturen geplünderter Verbesserungen dauern ein Viertel.
+   */
+  verbesserungDauer(v, id, einheit = null, feld = null) {
     const b = this.raten(v.id).boni;
     const tempo = (einheit && this.einheitDaten(einheit)?.bautempo) || 1;
-    return Math.max(15 * 1000, Math.round(VERBESSERUNG[id].bauzeit * 1000 / produktionTempo(v.zeitalter || 0) / (1 + Math.max(0, b.arbeiter_tempo || 0) / 100) / tempo * (v.art === 'ki' ? 1.5 : 1)));
+    const rep = feld != null && this.istReparatur(feld, id) ? REPARATUR_ANTEIL : 1;
+    return Math.max(15 * 1000, Math.round(VERBESSERUNG[id].bauzeit * 1000 * rep / produktionTempo(this.verbesserungZeitalter(id)) / (1 + Math.max(0, b.arbeiter_tempo || 0) / 100) / tempo * (v.art === 'ki' ? 1.5 : 1)));
   },
 
   befehl_arbeiten(v, b) {
@@ -377,7 +387,8 @@ export const bau = {
 
   arbeitStarten(e, id) {
     const v = this.z.voelker[e.volk];
-    e.arbeit = { feld: e.feld, id, start: this.t, fertig_um: this.t + this.verbesserungDauer(v, id, e) };
+    e.arbeit = { feld: e.feld, id, start: this.t, fertig_um: this.t + this.verbesserungDauer(v, id, e, e.feld) };
+    if (this.istReparatur(e.feld, id)) e.arbeit.rep = true;
     this.markiere('e' + e.id);
   },
 
@@ -395,8 +406,9 @@ export const bau = {
     if (e.feld !== a.feld) return;
     const h = this.verbesserungHindernis(v, a.feld, a.id, e);
     if (h) { if (!e.strassenbau) this.meldung(v.id, `Bau abgebrochen: ${h}`, { feld: a.feld }); this.autoArbeitWeiter(e); return; }
+    const rep = this.istReparatur(a.feld, a.id);
     this.verbesserungSetzen(a.feld, a.id);
-    if (!e.strassenbau) this.meldung(v.id, `${VERBESSERUNG[a.id].name} fertiggestellt.`, { art: 'bau', feld: a.feld });
+    if (!e.strassenbau) this.meldung(v.id, `${VERBESSERUNG[a.id].name} ${rep ? 'instand gesetzt' : 'fertiggestellt'}.`, { art: 'bau', feld: a.feld });
     this.autoArbeitWeiter(e);
   },
 
@@ -575,14 +587,17 @@ export const bau = {
         if (!see) {
           if (s.arbeit.includes(i)) for (const id of ['mechanisierte_farm', 'windrad_farm', 'bewaesserte_farm', 'farm', 'industriemine', 'tiefe_mine', 'mine', 'saegewerk', 'holzfaellerlager', 'handelshaus', 'handelsposten']) kand.push(id);
         } else if (s.arbeit.includes(i)) kand.push('aquakultur');
+        if (f.v && f.pl > this.t && VERBESSERUNG[f.v] && !!VERBESSERUNG[f.v].wasser === see) kand.unshift(f.v);
         for (const id of kand) {
           if (this.verbesserungHindernis(v, i, id, e)) continue;
           const vb = VERBESSERUNG[id];
-          if (vb.kette === 'mine' && !r && (g.id !== 'huegel')) continue;
-          if ((vb.kette === 'handelsposten') && f.v) continue;
+          const reparatur = f.v === id;
+          if (!reparatur && vb.kette === 'mine' && !r && (g.id !== 'huegel')) continue;
+          if (!reparatur && (vb.kette === 'handelsposten') && f.v) continue;
           const vorher = this.feldWert(i, v, s);
           let w = (r ? 12 : 0) + (vb.stufe || 1) * 2 + (s.arbeit.includes(i) ? 6 : 0) - abstand(e.feld, i) * 0.7 + vorher * 0.1;
           if (f.v && VERBESSERUNG[f.v]?.kette !== vb.kette) w -= 8;
+          if (reparatur) w += 15;   // Geplündertes zuerst instand setzen
           if (w > bestW) { bestW = w; best = { feld: i, id }; }
         }
       }
