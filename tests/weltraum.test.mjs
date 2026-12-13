@@ -113,3 +113,12 @@ test('Nicht raumtaugliche Einheiten und KI-Völker kommen nicht ins All', () => 
   r = s.befehl(v.id, { art: 'stadt_gruenden', einheit: kol.id });
   assert.equal(r.ok, false);
 });
+
+test('Der erste Flug ins All braucht nur Rohstoffe von der Erde (kein Henne-Ei-Problem)', async () => {
+  const { EINHEIT, GEBAEUDE } = await import('../public/shared/daten/index.js');
+  const raum = new Set(ROHSTOFFE.filter((r) => r.raum).map((r) => r.id));
+  const gebaeude = Array.isArray(GEBAEUDE) ? GEBAEUDE.find((g) => g.id === 'raumhafen') : GEBAEUDE.raumhafen;
+  for (const [name, kosten] of [['Raumhafen', gebaeude.kosten], ['Orbitalfähre', EINHEIT.orbitalfaehre.kosten], ['Kolonist', EINHEIT.kolonist.kosten]]) {
+    for (const r of Object.keys(kosten)) assert.ok(!raum.has(r), `${name} kostet ${r}, das es nur im All gibt`);
+  }
+});
