@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>3D-Test</title><style>body{margin:0;overflow:hidden;background:#222}canvas{display:block}</style><canvas id="karte"></canvas>
+<script type="module">
+import { Z, melde } from '/js/kern/zustand.js'; import { karte } from '/shared/karte.js'; import { setzeUhr } from '/shared/uhr.js';
+import * as R from '/js/karte/render.js'; import { GESAMT } from '/shared/hex.js';
+window.R = R; window.Z = Z;
+const q = new URLSearchParams(location.search);
+setzeUhr(() => (+(q.get('zeit') ?? .3)) * 7200000);
+karte();
+if (q.get('demo')) { const D = await import('/js/demo.js'); const { s, v } = D.baueDemo(+q.get('demo')); Z.volk = v.id; const a = s.ansichtFuer(v.id); Z.ansicht = a; const b = atob(s.nebelText(v.id)); for (let i = 0; i < b.length; i++) Z.nebel[i] = b.charCodeAt(i); window.S = s; }
+else { Z.ansicht = { du: { zeitalter: 0, forschung: { erforscht: {} } }, voelker: {}, diplomatie: {}, staedte: {}, einheiten: {}, felder: {}, lager: {}, welt: { jahreszeit: 0 } }; Z.nebel.fill(255); }
+R.optionen.wetter = false;
+await R.init(document.getElementById('karte'), () => {});
+if (!q.get('demo') && !q.get('nebel')) { const alle = new Set(); for (let i = 0; i < GESAMT; i++) alle.add(i); R.optionen.alle = alle; }
+window.bild = (feld, weite, n = 3) => { if (feld != null) R.zentriereAuf(feld, false, weite); for (let k = 0; k < n; k++) R.schritt(performance.now() + k * 50); return R.leistung.ms; };
+window.fertig = true;
+</script>

@@ -1,220 +1,146 @@
-// Vorgerenderte Gelände-Kacheln (Chunks): pixelgenau aus der Karte erzeugt, mit Rauschen, gerasterten Biom-Übergängen,
-// Küsten-Seitenkanten (Perspektive B) und Flüssen. Gecacht mit LRU, damit auch Tablets genug Speicher haben.
-import { karte } from '../../shared/karte.js';
-import { BREITE, HOEHE, EBENEN, idxE, nachbar, feldMitte, STAUCHUNG, WURZEL3 } from '../../shared/hex.js';
-import { EB } from './ebene.js';
-import { GELAENDE } from '../../shared/daten/gelaende.js';
-import { hash, fbm } from '../../shared/zufall.js';
-import { hexZuRgb } from '../grafik/pixel.js';
+// Gelände in 3D: ein Raster aus Kacheln, das im Vertex-Shader der Höhenkarte folgt; Böden, Felsen, Schnee, Strand und
+// Wege werden je Bildpunkt aus gemalten Texturen gemischt (weiche, unregelmäßige Übergänge statt Sechseck-Kanten).
+import { THREE, GLSL, masse } from './welt.js';
+import { HU, BOEDEN } from './hoehe.js';
 
-export const R = 28;                       // Hex-Radius in Weltpixeln
-export const FELD_B = WURZEL3 * R;         // ≈ 48.5
-export const ZEILE_H = 1.5 * R * STAUCHUNG; // ≈ 30.2
-export const KANTE = 5;                    // Höhe der Seitenkante an Küsten
-export const WELT_B = Math.ceil(FELD_B * (BREITE + 0.5)) + 2;   // Erde
-export const WELT_H = Math.ceil((R + HOEHE * 1.5 * R) * STAUCHUNG + R) + 2;
-/** Weltgröße in Pixeln der aktiven Ebene. */
-export const weltB = () => Math.ceil(FELD_B * (EB().breite + 0.5)) + 2;
-export const weltH = () => Math.ceil((R + EB().hoehe * 1.5 * R) * STAUCHUNG + R) + 2;
-const CHUNK = 256;                         // Chunkgröße in Weltpixeln
-const MAX_CHUNKS = 36;
+export const GU = { ...HU, tBoden: { value: null }, tBodenN: { value: null }, tRausch: { value: null }, uZeit: { value: 0 }, uRaster: { value: .5 }, uNah: { value: 1 }, uRaum: { value: 0 }, uJahr: { value: 0 }, tNebel: { value: null } };
 
-const FARBEN = GELAENDE.map((g) => g.farben.map(hexZuRgb));
-const SEITE = GELAENDE.map((g) => hexZuRgb(g.seite));
-const WASSER = GELAENDE.map((g) => !!g.wasser);
-const LEER = GELAENDE.map((g) => !!g.leer);   // Orbit: Sternenhimmel statt Boden
-const TIEF = GELAENDE.map((g) => !!(g.wasser || g.leer)); // unter der Kante liegende Flächen (Wasser, All)
-
-/** Feld unter einem Weltpixel der aktiven Ebene (Ebene der Oberseite). */
-export function feldUnter(px, py) {
-  const E = EB();
-  const x = px - FELD_B / 2;
-  const y = py / STAUCHUNG - R;
-  const q = (WURZEL3 / 3 * x - y / 3) / R;
-  const r = (2 / 3 * y) / R;
-  let rx = Math.round(q), rz = Math.round(r), ry = Math.round(-q - r);
-  const dx = Math.abs(rx - q), dz = Math.abs(rz - r), dy = Math.abs(ry + q + r);
-  if (dx > dy && dx > dz) rx = -ry - rz; else if (dy <= dz) rz = -rx - ry;
-  const zeile = rz, spalte = rx + ((rz - (rz & 1)) >> 1);
-  if (spalte < 0 || zeile < 0 || spalte >= E.breite || zeile >= E.hoehe) return -1;
-  return idxE(E.nr, spalte, zeile);
+/** Rausch-Textur (kachelbar, 4 unabhängige Kanäle mit mehreren Oktaven). */
+export function rauschTextur(n = 256) {
+  const d = new Uint8Array(n * n * 4); let s = 9;
+  const zuf = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+  for (let c = 0; c < 4; c++) {
+    const f = new Float32Array(n * n); let a = 1, sum = 0;
+    for (let p = c === 3 ? 32 : 8; p <= n; p *= 2) { const g = new Float32Array(p * p).map(zuf); const q = n / p;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / q, v = y / q, i = u | 0, j = v | 0; let fu = u - i, fv = v - j; fu = fu * fu * (3 - 2 * fu); fv = fv * fv * (3 - 2 * fv); const i1 = (i + 1) % p, j1 = (j + 1) % p; f[y * n + x] += a * ((g[j * p + i] * (1 - fu) + g[j * p + i1] * fu) * (1 - fv) + (g[j1 * p + i] * (1 - fu) + g[j1 * p + i1] * fu) * fv); }
+      sum += a; a *= .55; }
+    let lo = 9, hi = -9; for (const v of f) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    for (let i = 0; i < f.length; i++) d[i * 4 + c] = (f[i] - lo) / (hi - lo) * 255;
+  }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+/** Mehrere Bilder als Textur-Stapel laden. */
+export async function stapelLaden(urls, n, srgb, melden) {
+  const d = new Uint8Array(n * n * 4 * urls.length); let fertig = 0;
+  await Promise.all(urls.map(async (u, k) => {
+    const b = await new Promise((ok, nein) => { const b = new Image(); b.onload = () => ok(b); b.onerror = () => nein(new Error('Bild fehlt: ' + u)); b.src = u; });
+    const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0, n, n);
+    d.set(x.getImageData(0, 0, n, n).data, k * n * n * 4); melden?.(++fertig / urls.length);
+  }));
+  const t = new THREE.DataArrayTexture(d, n, n, urls.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+  t.onUpdate = () => { t.image.data = null; t.onUpdate = null; };
+  return t;
+}
+const url = (p) => new URL('../../daten3d/' + p, import.meta.url).href;
+export async function gelaendeLaden(melden) {
+  GU.tRausch.value = rauschTextur();
+  const [a, b] = await Promise.all([stapelLaden(BOEDEN.map((x) => url(`boden/b_${x}.webp`)), 1024, true, (p) => melden?.(p * .7)), stapelLaden(BOEDEN.map((x) => url(`boden/n_${x}.webp`)), 512, false)]);
+  GU.tBoden.value = a; GU.tBodenN.value = b;
 }
 
-/** Abstand eines Pixels zum Rand seines Hexfelds (grob, in Pixeln), und das nächste Nachbarfeld. */
-export function randInfo(px, py, i) {
-  const [cx, cy] = feldMitte(i, R);
-  const dx = px - cx, dy = (py - cy) / STAUCHUNG;
-  // Richtung zum nächsten Nachbarn: Winkel in 6 Sektoren (O, NO, NW, W, SW, SO)
-  const w = Math.atan2(-dy, dx);
-  let s = Math.round(w / (Math.PI / 3));
-  s = ((s % 6) + 6) % 6;
-  const nach = nachbar(i, s);
-  // Abstand zur Kante in Richtung s
-  const ux = Math.cos(s * Math.PI / 3), uy = -Math.sin(s * Math.PI / 3);
-  const proj = dx * ux + dy * uy;
-  return { rand: (WURZEL3 / 2) * R - proj, nach };
+const L = Object.fromEntries(BOEDEN.map((b, i) => [b, i + '.']));
+const FRAG = GLSL + /* glsl */`
+uniform sampler2D tHoehe, tMulde, tBelag, tStoff, tRausch; uniform vec2 uGroesse; uniform highp sampler2DArray tBoden, tBodenN; uniform float uRaster, uNah, uRaum, uJahr, uZeit;
+varying vec3 vWelt; varying float vTief;
+vec3 gFarbe; vec3 gNormal; float gRau, gAO, gGlut;
+struct Stoff { vec3 f; vec3 n; };
+Stoff boden(vec2 p, float l, float mass){ vec2 u=p/mass; Stoff s; vec3 a=texture(tBoden,vec3(u,l)).rgb; vec3 b=texture(tBoden,vec3(u.yx*vec2(-.37,.37)+.31,l)).rgb; s.f=a*mix(vec3(1.),b/max(vec3(.02),vec3(dot(b,vec3(.33)))),.0)*(.72+.56*smoothstep(.1,.9,dot(b,vec3(.33))/max(.02,dot(textureLod(tBoden,vec3(u,l),9.).rgb,vec3(.33)))*.5)); vec3 n=texture(tBodenN,vec3(u,l)).rgb; s.n=vec3(n.xy*2.-1.,n.z); return s; }
+Stoff misch(Stoff a, Stoff b, float t){ t=smoothstep(.5-.24,.5+.24,t+(b.n.z-a.n.z)*.35*(1.-abs(t*2.-1.))); Stoff s; s.f=mix(a.f,b.f,t); s.n=mix(a.n,b.n,t); return s; }
+void gelaendeFarbe(){
+  vec2 p=vWelt.xz, uv=p/uGroesse; float h=texture(tHoehe,uv).r; float e=.055;
+  float hx=texture(tHoehe,uv+vec2(e,0)/uGroesse).r-texture(tHoehe,uv-vec2(e,0)/uGroesse).r, hz_=texture(tHoehe,uv+vec2(0,e)/uGroesse).r-texture(tHoehe,uv-vec2(0,e)/uGroesse).r;
+  vec3 N=normalize(vec3(-hx,2.*e,-hz_)); float steil=1.-N.y;
+  vec4 r1=texture(tRausch,p*.043), r2=texture(tRausch,p*.17+.3), r3=texture(tRausch,p*.71);
+  vec2 q=p+(r2.xy-.5)*.8+(r3.xy-.5)*.46;
+  ivec2 h0=hexVon(q); float w1=0.,w2=0.,l1=0.,l2=0.,W=0.,warm=0.;
+  for(int k=0;k<7;k++){ ivec2 hh=clamp(hexNachbar(h0,k),ivec2(0),ivec2(uFelder)-1); vec4 s=texelFetch(tStoff,hh,0); vec2 d=q-hexMitte(hh); float w=exp(-4.5*dot(d,d))*(.7+.6*hz(vec2(hh))); W+=w; warm+=w*s.a;
+    float l=floor(((r2.z*.65+r1.y*.35)*1.05-.02<s.b?s.g:s.r)*255.+.5);
+    if(l==l1&&w1>0.)w1+=w; else if(l==l2&&w2>0.){w2+=w;} else if(w>w1){w2=w1;l2=l1;w1=w;l1=l;} else if(w>w2){w2=w;l2=l;}
+    if(w2>w1){ float a=w1;w1=w2;w2=a; a=l1;l1=l2;l2=a; } }
+  warm/=W;
+  float M=3.4; Stoff s=boden(p,l1,M); float t=w2/(w1+w2); if(t>.06)s=misch(s,boden(p+1.7,l2,M),t);
+  vec4 bel=texture(tBelag,uv);
+  gRau=.94; float rau=1.; float fluss=smoothstep(.2,.75,bel.r);
+  if(uRaum<.5){
+    // Ufer und Strand
+    float ufer=1.-smoothstep(.012,.05,h+(r3.z-.5)*.03+(l1==${L.sumpf}||l1==${L.dschungel}||l1==${L.schnee}?.06:0.));
+    if(ufer>.01)s=misch(s,boden(p,warm<.13?${L.schnee}:fluss>.3?${L.erde}:${L.strand},2.6),ufer*(fluss>.3?.62:1.));
+    // Wiesen etwas frischer am Fluss
+    s.f*=mix(vec3(1.),vec3(.86,1.02,.8),fluss*.5*(1.-ufer));
+  }
+  // Fels an steilen Hängen
+  float fels=smoothstep(.36,.52,steil+(r2.w-.5)*.12+smoothstep(.34,.9,h)*.26);
+  if(uRaum<.5&&fels>.01){ vec3 bl=pow(abs(N),vec3(4.)); bl/=bl.x+bl.y+bl.z; vec3 wp=vec3(p.x,h,p.y); float lf=l1==${L.asche}?${L.asche}:${L.fels};
+    Stoff f=boden(p,lf,2.4), fx=boden(wp.zy+.3,lf,2.4), fz=boden(wp.xy+.7,lf,2.4); f.f=f.f*bl.y+fx.f*bl.x+fz.f*bl.z; f.n=f.n*bl.y+fx.n*bl.x+fz.n*bl.z;
+    f.f*=mix(vec3(1.02,.96,.88),vec3(.9,.95,1.02),r1.x); f.f*=.88+.07*sin(h*40.+r2.x*7.)+.16*r2.y; if(warm>.6)f.f*=vec3(1.12,.98,.82); s=misch(s,f,fels); }
+  // Schnee
+  if(uRaum<.5&&l1!=${L.asche}){ float grenze=mix(.12,1.02,smoothstep(.08,.62,warm)); grenze-=uJahr*.16; float sn=smoothstep(grenze,grenze+.16,h+(r2.x-.5)*.22+(r3.y-.5)*.08)*(1.-smoothstep(.36,.62,steil+(r3.x-.5)*.14)); if(sn>.01){ s=misch(s,boden(p,${L.schnee},4.),sn); rau=mix(rau,.75,sn); } }
+  // Erde und Pflaster
+  if(bel.b>.02)s=misch(s,boden(p,${L.erde},2.1),clamp(bel.b*1.25-.12+(r3.x-.5)*.35,0.,1.));
+  if(bel.a>.02)s=misch(s,boden(p,${L.pflaster},1.5),clamp(bel.a*1.3-.15+(r3.y-.5)*.3,0.,1.));
+  // Meeresgrund
+  if(h<0.&&uRaum<.5){ s=misch(s,boden(p,${L.meeresgrund},3.),smoothstep(0.,-.05,h)*(1.-fluss*.6)); s.f*=mix(1.,.62,smoothstep(0.,-.12,h)); }
+  // Lava im Vulkan
+  gGlut=0.; if(l1==${L.asche}){ ivec2 vh=hexVon(p); vec2 c=hexMitte(vh)+vec2(0.,-.16); vec2 dv=p-c; float r=length(dv), wi=atan(dv.y,dv.x);
+    float see=1.-smoothstep(.09,.13,r); float strom=0.; for(int i=0;i<3;i++){ float z=hz(vec2(vh)+float(i)*7.)*6.283; float ab=abs(sin((wi-z-(r2.x-.5)*1.6*r)*.5))*r; strom=max(strom,(1.-smoothstep(.012,.04+.02*r3.x,ab))*step(cos(wi-z),1.)*step(.0,cos(wi-z))*(1.-smoothstep(.35,.85,r))); }
+    gGlut=max(see*(.5+.6*r3.z),strom*(.35+.65*r3.y)*.8); s.f=mix(s.f,vec3(.02,.01,.01),clamp(strom*2.,0.,.7)); }
+  s.f=mix(vec3(dot(s.f,vec3(.3,.59,.11))),s.f,.80)*vec3(1.05,.99,.96);
+  // großräumige Farbunterschiede, damit nichts gekachelt wirkt
+  s.f*=mix(vec3(.88,.93,.86),vec3(1.1,1.05,1.),r1.z)*(.93+.14*r1.w);
+  gFarbe=s.f;
+  vec3 T=normalize(vec3(1.,0.,0.)-N*N.x), Bt=cross(T,N); float dn=mix(.35,1.1,uNah)*mix(.35,1.,smoothstep(.75,1.,rau)); gNormal=normalize(N+(T*s.n.x-Bt*s.n.y)*dn);
+  vec2 mu=texture(tMulde,uv).rg; gAO=clamp(1.-max(0.,mu.r-.5)*2.2-max(0.,mu.g-.5)*1.5,.25,1.)*mix(1.,.72+.5*s.n.z,.6*uNah); gFarbe*=mix(1.,1.16,clamp((.5-mu.r)*3.,0.,1.)); gRau=.95*rau;
+  // Raster
+  if(uRaster>0.){ vec2 d=p-hexMitte(hexVon(p)); float k=hexRand(d); float b=.012+vTief*.0009; float li=1.-smoothstep(b*.4,b*1.6,k); gFarbe=mix(gFarbe,gFarbe*.42,li*uRaster*.55*step(-.02,h)); }
+}
+`;
+/** Bodenhöhe für Netzpunkte: neben Wasser unter den Spiegel gesenkt, damit das Ufer im Wasser-Shader pixelgenau gezeichnet wird. */
+const BODEN_VERTEX = `\nfloat bodenHoehe(vec2 p){ vec2 u=p/uGroesse; float h=textureLod(tHoehe,clamp(u,0.,1.),0.).r; if(h>0.&&h<.2){ float m=h; for(int i=0;i<6;i++){ float w=float(i)*1.0472; m=min(m,textureLod(tHoehe,clamp((p+vec2(cos(w),sin(w))*.085)/uGroesse,0.,1.),0.).r); } if(m<0.)h=-.008; } return h; }\n`;
+/** Baut das Geländematerial (MeshStandardMaterial mit eigener Farbe, Normale und Höhe). */
+export function gelaendeMaterial() {
+  const m = new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0 });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, GU);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 ort; uniform sampler2D tHoehe; uniform vec2 uGroesse; varying vec3 vWelt; varying float vTief;'+BODEN_VERTEX)
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
+      .replace('#include <begin_vertex>', `vec2 wp=ort.xy+position.xz*ort.z; float hh=bodenHoehe(wp); vec3 transformed=vec3(wp.x,hh-position.y,wp.y); vWelt=transformed;`)
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvTief=-mvPosition.z;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG)
+      .replace('#include <map_fragment>', 'gelaendeFarbe(); if(uRaum>.5&&vWelt.y<-.88)discard; diffuseColor.rgb=gFarbe;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRau;')
+      .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gNormal,0.)).xyz);')
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gAO; reflectedLight.directDiffuse*=mix(1.,gAO,.35);')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gGlut*vec3(3.2,.62,.08)*(.8+.2*sin(uZeit*1.7+vWelt.x*9.));');
+  };
+  return m;
+}
+export function gelaendeTiefe() {
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, HU); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 ort; uniform sampler2D tHoehe; uniform vec2 uGroesse;'+BODEN_VERTEX).replace('#include <begin_vertex>', 'vec2 wp=ort.xy+position.xz*ort.z; vec3 transformed=vec3(wp.x,bodenHoehe(wp)-.004,wp.y);'); };
+  return m;
 }
 
-const cacheVoll = new Map();
-const cacheKlein = new Map();
-
-/** Gelände-Chunk als Bild. stufe 1: volle Auflösung; stufe 2: halbe Auflösung (jedes zweite Weltpixel) fürs Herauszoomen –
- *  viermal schneller gebaut und viermal kleiner im Speicher. Liefert null, wenn das Baubudget dieses Bildes aufgebraucht ist
- *  (dann wird der Chunk im nächsten Bild gebaut; siehe bauBudget). */
-export function chunkCanvas(cx, cy, stufe = 1, erzwingen = false) {
-  const k = EB().nr + ':' + cx + ',' + cy;
-  const cache = stufe === 1 ? cacheVoll : cacheKlein;
-  let c = cache.get(k);
-  if (c) { cache.delete(k); cache.set(k, c); return c; }
-  if (!erzwingen && performance.now() > budgetBis) return null;
-  c = baueChunk(cx, cy, stufe);
-  cache.set(k, c);
-  const max = stufe === 1 ? maxVoll : MAX_KLEIN;
-  while (cache.size > max) cache.delete(cache.keys().next().value);
-  return c;
+const KACHEL = 6;
+function rasterGeometrie(n) {
+  const g = new THREE.InstancedBufferGeometry(), p = [], ix = [];
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) p.push(i / n, 0, j / n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; if ((i + j) & 1) ix.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); else ix.push(a, a + n + 1, a + n + 2, a, a + n + 2, a + 1); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix);
+  const o = new THREE.InstancedBufferAttribute(new Float32Array(1600 * 4), 4); o.setUsage(THREE.DynamicDrawUsage); g.setAttribute('ort', o); g.instanceCount = 0; return g;
 }
-/** Halb aufgelöster Chunk, falls schon vorhanden (Ersatz, solange der volle noch nicht gebaut ist). */
-export function chunkKleinVorhanden(cx, cy) { return cacheKlein.get(EB().nr + ':' + cx + ',' + cy) || null; }
-/** Zu Beginn jedes Bildes: wie viele ms dürfen Chunks gebaut werden, und wie viele volle Chunks sind sichtbar (Cache-Größe). */
-export function bauBudget(ms, sichtbarVoll = 0) {
-  budgetBis = performance.now() + ms;
-  maxVoll = Math.max(MAX_CHUNKS, Math.min(220, Math.ceil(sichtbarVoll * 1.4) + 8));
-}
-let budgetBis = Infinity, maxVoll = MAX_CHUNKS;
-const MAX_KLEIN = 700;
-export const CHUNK_GROESSE = CHUNK;
-/** Grundfarbe eines Geländes (Ersatzbild, solange ein Chunk noch nicht gebaut ist). */
-export function gelaendeFarbe(g) { const c = FARBEN[g]?.[0] || [20, 22, 30]; return `rgb(${c[0]},${c[1]},${c[2]})`; }
-export function cacheLeeren() { cacheVoll.clear(); cacheKlein.clear(); }
-
-function baueChunk(cx, cy, stufe = 1) {
-  const k = karte();
-  const E = EB();
-  const G = CHUNK / stufe;
-  const cv = document.createElement('canvas');
-  cv.width = G; cv.height = G;
-  const ctx = cv.getContext('2d');
-  const img = ctx.createImageData(G, G);
-  const d = img.data;
-  const x0 = cx * CHUNK, y0 = cy * CHUNK;
-  for (let py = 0; py < G; py++) {
-    const wy = y0 + py * stufe;
-    for (let px = 0; px < G; px++) {
-      const wx = x0 + px * stufe;
-      const o = (py * G + px) * 4;
-      let i = feldUnter(wx + 0.5, wy + 0.5);
-      if (i < 0) {
-        // außerhalb der Karte: im All weiter Sternenhimmel und Erde, auf der Erde dunkler Rand
-        const h0 = hash(wx, wy, 7), ep = E.nr === 1 ? erdePixel(wx, wy, h0) : null;
-        const c = ep || (E.nr === 1 && (h0 & 4095) < 5 ? [235, 240, 255] : E.nr === 1 ? [11, 15, 30] : [11, 13, 20]);
-        d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; continue;
-      }
-      let g = k.gelaende[i];
-      let farbe;
-      const h = hash(wx, wy, 7);
-      const n = (h & 1023) / 1024;
-      // Küstenkante: Wasserpixel, über dem (um KANTE versetzt) Land liegt -> Seitenwand
-      if (TIEF[g]) {
-        const oben = feldUnter(wx + 0.5, wy + 0.5 - KANTE);
-        if (oben >= 0 && !TIEF[k.gelaende[oben]] && oben !== i) {
-          const s = SEITE[k.gelaende[oben]];
-          const t = (wy - 0) % 2 === 0 ? 1 : 0.9;
-          d[o] = s[0] * t; d[o + 1] = s[1] * t; d[o + 2] = s[2] * t; d[o + 3] = 255;
-          continue;
-        }
-      }
-      // gerasterter Übergang zum Nachbarn nahe der Kante
-      const ri = randInfo(wx + 0.5, wy + 0.5, i);
-      if (ri.nach >= 0 && ri.rand < 5) {
-        const gn = k.gelaende[ri.nach];
-        if (gn !== g && TIEF[gn] === TIEF[g]) {
-          const p = (5 - ri.rand) / 10; // bis 50 % an der Kante
-          if (((h >>> 10) & 1023) / 1024 < p) g = gn;
-        }
-      }
-      const pal = FARBEN[g];
-      farbe = pal[n < 0.68 ? 0 : n < 0.86 ? 1 : 2];
-      let r = farbe[0], gr = farbe[1], b = farbe[2];
-      // All: Sternenhimmel mit feinem Nebelschleier; am linken Rand der Weltraumkarte die Erde als großer Planet
-      if (LEER[g]) {
-        const st = h & 4095;
-        const erde = E.nr === 1 ? erdePixel(wx, wy, h) : null;
-        if (erde) { r = erde[0]; gr = erde[1]; b = erde[2]; }
-        else if (st < 5) { r = 235; gr = 240; b = 255; }
-        else if (st < 14) { r = 120 + (st & 3) * 20; gr = 130; b = 170; }
-        else { const n2 = (hash(wx >> 4, wy >> 4, 11) & 255) / 255; r += n2 * 10; gr += n2 * 6; b += n2 * 18; }
-        if (ri.nach >= 0 && !LEER[k.gelaende[ri.nach]] && ri.rand < 3) { r = r * 0.6 + 60; gr = gr * 0.6 + 80; b = b * 0.6 + 120; } // Atmosphärenschimmer
-      } else if (WASSER[g]) {
-        if (ri.nach >= 0 && !WASSER[k.gelaende[ri.nach]] && ri.rand < 2.2) { r = 200; gr = 225; b = 240; }
-        else if (((wx + wy * 3) % 13 === 0) && n > 0.5) { r += 40; gr += 40; b += 30; }
-        if (GELAENDE[g].tief) { r *= 0.92; gr *= 0.92; b *= 0.95; }
-      } else {
-        // feine Kantenschattierung: oben-links heller, unten-rechts dunkler
-        if (ri.rand < 1.4) { const s = ri.nach >= 0 && (nachbarRichtungUnten(i, ri.nach)) ? 0.86 : 1.08; r *= s; gr *= s; b *= s; }
-      }
-      d[o] = r; d[o + 1] = gr; d[o + 2] = b; d[o + 3] = 255;
+export class Gelaende {
+  constructor(szene) {
+    this.stufen = [72, 40, 22].map(rasterGeometrie);
+    this.netz = new THREE.Mesh(this.stufen[0], gelaendeMaterial()); this.netz.customDepthMaterial = gelaendeTiefe();
+    this.netz.frustumCulled = false; this.netz.receiveShadow = true; this.netz.castShadow = true; szene.add(this.netz);
+  }
+  /** Sichtbare Kacheln wählen. ecken: sichtbarer Bereich [x0, z0, x1, z1]; stufe 0 nah bis 2 fern; erkundet(x0,z0,x1,z1) prüft, ob dort etwas zu sehen ist. */
+  waehlen(e, [x0, z0, x1, z1], stufe, zeigen) {
+    const m = masse(e), g = this.stufen[stufe]; this.netz.geometry = g; const o = g.attributes.ort; let n = 0;
+    for (let j = Math.max(0, Math.floor(z0 / KACHEL)); j * KACHEL < Math.min(z1, m.h); j++) for (let i = Math.max(0, Math.floor(x0 / KACHEL)); i * KACHEL < Math.min(x1, m.b); i++) {
+      if (n >= 1600 || !zeigen(i * KACHEL, j * KACHEL, (i + 1) * KACHEL, (j + 1) * KACHEL)) continue; o.setXYZW(n++, i * KACHEL, j * KACHEL, KACHEL, 0);
     }
-  }
-  ctx.putImageData(img, 0, 0);
-  // Flüsse
-  if (stufe !== 1) ctx.scale(1 / stufe, 1 / stufe);
-  zeichneFluesse(ctx, x0, y0);
-  return cv;
-}
-
-function nachbarRichtungUnten(i, n) { return n > i; }
-
-/** Die Erde, vom Orbit aus gesehen: Kreis links außerhalb der Weltraumkarte, nur der rechte Rand ragt ins Bild.
- *  Ozeane, Kontinente aus grobem Rauschen, Wolkenbänder, Tag-Nacht-Schatten und ein Atmosphärensaum. Pixelstil (gerastert). */
-function erdePixel(wx, wy, h) {
-  const cx = -FELD_B * 19, cy = weltH() / 2, rr = FELD_B * 21.8;
-  const dx = wx - cx, dy = (wy - cy) * 1.05;
-  const d = Math.sqrt(dx * dx + dy * dy);
-  if (d > rr + 9) return null;
-  if (d > rr) { // Atmosphäre: blauer Saum, nach außen gerastert ausdünnend
-    const t = (d - rr) / 9;
-    if (((h >>> 3) & 15) / 16 < t) return null;
-    return [70 + 40 * (1 - t), 120 + 50 * (1 - t), 220];
-  }
-  // Kontinente und Wolken aus weichem Rauschen (auf 3-Pixel-Raster für den Pixelstil)
-  const px = Math.floor(wx / 3), py = Math.floor(wy / 3);
-  const land = fbm(px, py * 1.3, 38, 4, 501);
-  const wolke = fbm(px * 0.6, py * 2.2, 22, 3, 503);
-  let c = land > 0.56 ? (land > 0.66 ? [176, 160, 108] : land > 0.62 ? [96, 150, 74] : [70, 128, 62]) : land > 0.53 ? [52, 120, 182] : [32, 82, 160];
-  if (wolke > 0.62 || (wolke > 0.58 && (h & 1))) c = [232, 238, 245];
-  // Licht von rechts oben (Sonne), Schatten zur Mitte hin, Glanz am Rand
-  const licht = Math.max(0.35, Math.min(1.15, 0.45 + (dx / rr) * 0.75 - (dy / rr) * 0.15));
-  const rand = d > rr - 4 ? 1.12 : 1;
-  return [c[0] * licht * rand, c[1] * licht * rand, Math.min(255, c[2] * licht * rand + 10)];
-}
-
-function zeichneFluesse(ctx, x0, y0) {
-  const k = karte();
-  const E = EB();
-  const sp0 = Math.max(0, Math.floor(x0 / FELD_B) - 2), sp1 = Math.min(E.breite - 1, Math.ceil((x0 + CHUNK) / FELD_B) + 2);
-  const z0 = Math.max(0, Math.floor(y0 / ZEILE_H) - 2), z1 = Math.min(E.hoehe - 1, Math.ceil((y0 + CHUNK) / ZEILE_H) + 2);
-  for (let z = z0; z <= z1; z++) for (let s = sp0; s <= sp1; s++) {
-    const i = idxE(E.nr, s, z);
-    const f = k.fluss[i];
-    if (!f || f > 6) continue;
-    if (GELAENDE[k.gelaende[i]].wasser) continue;
-    const n = nachbar(i, f - 1);
-    if (n < 0) continue;
-    const [ax, ay] = feldMitte(i, R), [bx, by] = feldMitte(n, R);
-    const ende = GELAENDE[k.gelaende[n]].wasser ? 0.75 : 1;
-    pixelLinie(ctx, ax - x0, ay - y0, ax + (bx - ax) * ende - x0, ay + (by - ay) * ende - y0, i);
-  }
-}
-
-function pixelLinie(ctx, x0, y0, x1, y1, saat) {
-  const schritte = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)));
-  for (let s = 0; s <= schritte; s++) {
-    const t = s / schritte;
-    // leichte Mäander
-    const w = Math.sin(t * Math.PI * 2 + saat) * 2.2;
-    const nx = -(y1 - y0), ny = (x1 - x0); const l = Math.hypot(nx, ny) || 1;
-    const x = Math.round(x0 + (x1 - x0) * t + nx / l * w), y = Math.round(y0 + (y1 - y0) * t + ny / l * w);
-    ctx.fillStyle = '#2f6aa8'; ctx.fillRect(x - 1, y - 1, 3, 3);
-    ctx.fillStyle = '#4c8fd6'; ctx.fillRect(x, y - 1, 2, 2);
+    o.needsUpdate = true; g.instanceCount = n;
   }
 }

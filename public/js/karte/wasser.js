@@ -1,112 +1,37 @@
-// Animiertes Wasser: Glitzerwellen auf offenem Wasser und Brandung, die an die Küste rollt.
-// Gezeichnet über den vorgerenderten Gelände-Chunks, im Raster der Weltpixel (wie die Chunks selbst), jedes Bild neu.
-// Was je Feld gezeichnet wird (Wellenpositionen, Küstenpixel mit Abstand zum Land), wird einmal berechnet und gemerkt.
-import { karte } from '../../shared/karte.js';
-import { idxE, nachbar, feldMitte, STAUCHUNG } from '../../shared/hex.js';
-import { GELAENDE } from '../../shared/daten/gelaende.js';
-import { hash01 } from '../../shared/zufall.js';
-import { R, FELD_B, KANTE, feldUnter, randInfo } from './gelaende.js';
-import * as AN from './animation.js';
+// Meer, Seen und Flüsse: eine Wasserfläche auf y = 0. Farbe nach Tiefe, Wellen, Sonnenglitzern und Brandung am Ufer.
+import { THREE, GLSL } from './welt.js';
+import { GU } from './gelaende.js';
 
-const WASSER = GELAENDE.map((g) => !!g.wasser);
-const LAND = GELAENDE.map((g) => !g.wasser && !g.leer);
-const TIEF = GELAENDE.map((g) => !!g.tief);
-const WELLEN = GELAENDE.map((g) => (!g.wasser ? 0 : g.suesswasser ? 1 : g.id === 'kueste' || g.id === 'korallenriff' ? 3 : 4));
-const GISCHT_BIS = 7;        // so weit vor der Küste (Pixel) beginnt eine Brandungswelle
-const GISCHT_AB = 2.2;       // ab hier liegt schon der feste Schaumsaum aus dem Chunk
-
-const merk = new Map();      // Feld -> { g, glanz: [[x, y, phase, periode]], gischt: Int16Array (x, y, abstand*10, zufall) }
-const MAX = 8000;
-
-let budget = 0;              // neu berechnete Felder je Bild begrenzen (kein Ruckler beim ersten Blick auf viel Küste)
-
-function feldDaten(i, g) {
-  let m = merk.get(i);
-  if (m && m.g === g) return m;
-  if (budget-- <= 0) return null;
-  const [cx, cy] = feldMitte(i, R);
-  const k = karte();
-  const kliff = (x, y) => { const o = feldUnter(x + 0.5, y + 0.5 - KANTE); return o >= 0 && o !== i && !WASSER[k.gelaende[o]] && LAND[k.gelaende[o]]; };
-  // Glitzerwellen: zufällige Punkte im Inneren des Feldes, weg vom Rand
-  const glanz = [];
-  for (let v = 0; v < 14 && glanz.length < WELLEN[g]; v++) {
-    const x = Math.round(cx + (hash01(i, v, 21) - 0.5) * FELD_B * 0.7);
-    const y = Math.round(cy + (hash01(i, v, 22) - 0.5) * R * STAUCHUNG * 1.3);
-    if (feldUnter(x + 0.5, y + 0.5) !== i || randInfo(x + 0.5, y + 0.5, i).rand < 7 || kliff(x, y)) continue;
-    if (glanz.some(([gx, gy]) => Math.abs(gx - x) < 8 && Math.abs(gy - y) < 4)) continue;
-    glanz.push([x, y, hash01(i, v, 23), 2.8 + hash01(i, v, 24) * 1.6]);
+export const WU = { ...GU, uSonne: { value: new THREE.Vector3(0, 1, 0) }, uSonnenfarbe: { value: new THREE.Color(1, 1, 1) }, uHimmel: { value: new THREE.Color(.5, .7, .9) }, uLicht: { value: 1 }, uRegen: { value: 0 } };
+export class Wasser {
+  constructor(szene) {
+    const m = new THREE.ShaderMaterial({ uniforms: WU, transparent: true, depthWrite: false,
+      vertexShader: 'varying vec3 vWelt; varying float vTief; void main(){ vWelt=(modelMatrix*vec4(position,1.)).xyz; vec4 mv=viewMatrix*vec4(vWelt,1.); vTief=-mv.z; gl_Position=projectionMatrix*mv; }',
+      fragmentShader: GLSL + /* glsl */`
+uniform sampler2D tHoehe, tMulde, tBelag, tRausch, tStoff; uniform vec2 uGroesse; uniform float uZeit, uRaster, uLicht, uNah, uRegen; uniform vec3 uSonne, uSonnenfarbe, uHimmel; varying vec3 vWelt; varying float vTief;
+vec2 welle(vec2 p,float t){ vec2 a=texture(tRausch,p*.085+vec2(t*.011,t*.007)).xy+texture(tRausch,p*.13+vec2(-t*.009,t*.013)).zw-1.; vec2 b=texture(tRausch,p*.42+vec2(t*.03,-t*.021)).yz+texture(tRausch,p*.61-vec2(t*.024,t*.03)).xw-1.; return a*.55+b*.45*uNah; }
+void main(){ vec2 p=vWelt.xz, uv=p/uGroesse; bool in_=all(greaterThan(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)));
+  float h=in_?texture(tHoehe,uv).r:-1.; if(h>.004)discard; float d=max(0.,-h); float ufer=in_?texture(tMulde,uv).b:0.; float fl=in_?smoothstep(.1,.5,texture(tBelag,uv).r)*step(.35,ufer):0.;
+  float kalt=1.-smoothstep(.04,.22,in_?1.-abs(p.y/uGroesse.y*2.-1.):0.);
+  vec2 w=welle(p,uZeit); vec3 n=normalize(vec3(w.x*.34,1.,w.y*.34)); vec3 V=normalize(cameraPosition-vWelt);
+  float moor=1.; if(in_&&ufer>.2){ float st=texelFetch(tStoff,clamp(hexVon(p),ivec2(0),ivec2(uFelder)-1),0).r*255.; moor=abs(st-7.)<.5?.0:1.; }
+  float gross=texture(tRausch,p*.02).x;
+  vec3 flach=mix(vec3(.07,.42,.42),vec3(.10,.34,.38),kalt), mittel=vec3(.018,.19,.31), tief=vec3(.008,.075,.17);
+  float dd=d+(gross-.5)*.16*smoothstep(.1,.5,d)+w.x*.02;
+  vec3 c=mix(flach,mittel,smoothstep(.02,.34,dd)); c=mix(c,tief,smoothstep(.32,.95,dd)); c=mix(c,vec3(.05,.24,.28),fl*.8);
+  c*=.93+.22*(w.x+w.y);
+  float a=mix(.45,.96,smoothstep(.0,.2,d)); a=mix(a,.86,fl); a*=smoothstep(-.012,.012,d+.006);
+  vec3 L=normalize(uSonne); float dif=.45+.55*max(0.,dot(n,L)); vec3 farbe=c*(uSonnenfarbe*dif*uLicht+uHimmel*.35);
+  float fr=.03+.5*pow(1.-max(0.,dot(n,V)),5.); farbe+=uHimmel*fr*.8;
+  vec3 H=normalize(L+V); float sp=pow(max(0.,dot(n,H)),240.)*2.4+pow(max(0.,dot(n,H)),36.)*.09; farbe+=uSonnenfarbe*sp*uLicht*(1.-fl*.6);
+  // Brandung: zwei wandernde Schaumsäume
+  float r=texture(tRausch,p*.55+uZeit*.012).x, r2=texture(tRausch,p*1.9).y; float s1=d*(1.-fl)+fl*.2; float ph=fract(uZeit*.085+gross*2.); float band=smoothstep(.035,.0,abs(s1-.02-.085*(1.-ph))-.008)*ph*(1.-ph)*3.6; float saum=1.-smoothstep(.0,.03+.02*r,s1);
+  float schaum=clamp((band*.8+saum*.85)*smoothstep(.32,.62,r*.55+r2*.5),0.,1.)*(1.-fl)*moor; schaum+=smoothstep(.985,1.,texture(tRausch,p*.31+uZeit*.006).x*.6+w.x*.35+.36)*.35*step(.4,d)*uNah;
+  farbe=mix(farbe,vec3(.86,.93,.95)*(uSonnenfarbe*.8*uLicht+uHimmel*.3),clamp(schaum,0.,1.)); a=max(a,schaum*.92);
+  if(uRegen>.0){ vec2 z=p*9.; vec2 i=floor(z); float t=fract(uZeit*1.4+hz(i)); float rr=length(fract(z)-.5); farbe+=uRegen*.10*smoothstep(.05,.0,abs(rr-t*.45))*(1.-t)*uNah; }
+  if(uRaster>0.&&in_){ float k=hexRand(p-hexMitte(hexVon(p))); float b=.012+vTief*.0009; farbe*=1.-(1.-smoothstep(b*.4,b*1.6,k))*uRaster*.22; }
+  gl_FragColor=vec4(farbe,a); }` });
+    this.netz = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m); this.netz.frustumCulled = false; this.netz.renderOrder = 2; szene.add(this.netz);
   }
-  // Brandung: nur Felder mit Land daneben; alle Wasserpixel in Wellenreichweite zur Küste
-  let gischt = null;
-  let kueste = false;
-  for (let r = 0; r < 6; r++) { const n = nachbar(i, r); if (n >= 0 && LAND[k.gelaende[n]]) kueste = true; }
-  if (kueste) {
-    const liste = [];
-    const x0 = Math.floor(cx - FELD_B / 2) - 1, x1 = Math.ceil(cx + FELD_B / 2) + 1;
-    const y0 = Math.floor(cy - R * STAUCHUNG) - 1, y1 = Math.ceil(cy + R * STAUCHUNG) + 1;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      if (feldUnter(x + 0.5, y + 0.5) !== i) continue;
-      const ri = randInfo(x + 0.5, y + 0.5, i);
-      if (ri.nach < 0 || !LAND[k.gelaende[ri.nach]] || ri.rand < GISCHT_AB - 1 || ri.rand >= GISCHT_BIS || kliff(x, y)) continue;
-      liste.push(x, y, Math.round(ri.rand * 10), (hash01(x, y, 25) * 4) | 0);
-    }
-    gischt = Int16Array.from(liste);
-  }
-  m = { g, glanz, gischt, phase: hash01(i, 26) * 0.3 + cx * 0.0012 + cy * 0.0007 };
-  if (merk.size >= MAX) merk.delete(merk.keys().next().value);
-  merk.set(i, m);
-  return m;
-}
-
-/** Zeichnet das Wasser-Leben im sichtbaren Bereich. b: Sichtbereich (Spalten/Zeilen), s: Skala, ox/oy: Schirmversatz
- *  (Schirm = Welt * s + o), t: Zeit (ms), ebene: aktive Ebene, erkundet: Feld -> bool, zoom: Kamerazoom. */
-export function zeichneWasser(ctx, b, s, ox, oy, t, ebene, erkundet, zoom) {
-  const stufe = AN.effekteStufe();
-  if (stufe === 'aus' || zoom < 0.75) return;
-  const k = karte();
-  const T = t / 1000;
-  budget = 80;
-  const mitGischt = stufe === 'voll';
-  const hell = new Path2D(), tiefP = new Path2D(), schaum = new Path2D(), blasen = new Path2D();
-  const px = (p, x, y, w = 1, h = 1) => {
-    const X = Math.round(x * s + ox), Y = Math.round(y * s + oy);
-    p.rect(X, Y, Math.max(1, Math.round((x + w) * s + ox) - X), Math.max(1, Math.round((y + h) * s + oy) - Y));
-  };
-  for (let z = b.z0; z <= b.z1; z++) for (let sp = b.s0; sp <= b.s1; sp++) {
-    const i = idxE(ebene, sp, z);
-    const g = k.gelaende[i];
-    if (!WASSER[g] || !erkundet(i)) continue;
-    const m = feldDaten(i, g);
-    if (!m) continue;
-    // Glitzerwellen: wachsen zu einem kleinen Wellenkamm, wandern ein Stück und verschwinden
-    const p = TIEF[g] ? tiefP : hell;
-    for (const [x, y, ph, per] of m.glanz) {
-      const q = (T / per + ph) % 1;
-      if (q >= 0.5) continue;
-      const dx = Math.floor(q * 8);
-      if (q < 0.1) px(p, x + dx + 2, y);
-      else if (q < 0.2) px(p, x + dx + 1, y, 3);
-      else if (q < 0.36) { px(p, x + dx + 1, y - 1, 3); px(p, x + dx, y); px(p, x + dx + 4, y); }
-      else px(p, x + dx + 1, y, 3);
-    }
-    // Brandung: eine Schaumlinie rollt aufs Ufer zu, am Ende bleiben ein paar Blasen
-    if (mitGischt && m.gischt) {
-      const w = (T / 2.6 + m.phase) % 1;
-      const front = GISCHT_BIS - w * (GISCHT_BIS - GISCHT_AB + 0.6);
-      const d = m.gischt;
-      for (let n = 0; n < d.length; n += 4) {
-        const a = d[n + 2] / 10;
-        if (w < 0.8 && Math.abs(a - front) < 0.8) px(schaum, d[n], d[n + 1]);
-        else if (w >= 0.72 && a < GISCHT_AB + 1.4 && d[n + 3] < (1 - w) * 14) px(blasen, d[n], d[n + 1]);
-      }
-    }
-  }
-  ctx.save();
-  ctx.globalAlpha = 0.9; ctx.fillStyle = '#c4e3f9'; ctx.fill(hell);
-  ctx.globalAlpha = 0.8; ctx.fillStyle = '#9cc6ea'; ctx.fill(tiefP);
-  if (mitGischt) {
-    ctx.globalAlpha = 0.7; ctx.fillStyle = '#ddf0fb'; ctx.fill(schaum);
-    ctx.globalAlpha = 0.8; ctx.fillStyle = '#e8f5fc'; ctx.fill(blasen);
-  }
-  ctx.restore();
+  folgen([x0, z0, x1, z1]) { this.netz.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); this.netz.scale.set(x1 - x0 + 4, 1, z1 - z0 + 4); }
 }

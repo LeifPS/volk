@@ -1,130 +1,64 @@
-// Nachbearbeitung der Karte mit einem WebGL-Shader (optional, mit Rückfall).
-// Die Karte wird wie immer mit Canvas 2D gezeichnet. Ist die Nachbearbeitung an, legt sich darüber eine WebGL-Fläche,
-// die das fertige Bild als Textur nimmt und drei Dinge tut:
-//   1. Farbwelt je Zeitalter (leichte Tönung, Sättigung, Kontrast) – die "Zeitalter-Stile" aus dem Auftrag,
-//   2. Leuchten heller Pixel (Lichter bei Nacht, Lava, Laser, Plasma) als weicher Schein,
-//   3. Vignette (dunklere Ränder lenken den Blick in die Mitte; im All stärker).
-// Ohne WebGL, bei Fehlern oder wenn ein Bild im Mittel zu lange dauert, schaltet sie sich selbst ab:
-// Dann bleibt alles genau wie vorher (die WebGL-Fläche wird entfernt, die 2D-Karte ist unverändert sichtbar).
-import { ZEITALTER } from '../../shared/daten/zeitalter.js';
+// Bildaufbau: Szene (HDR, Kantenglättung) -> Umgebungsverschattung -> Leuchten -> Farbabstimmung und Pergament-Nebel.
+import { THREE, GLSL, durchgang, vollbild } from './welt.js';
+import { HU } from './hoehe.js';
 
-/** Farbwelt je Zeitalter: Tönung (RGB-Faktoren um 1), Sättigung (1 = unverändert), Kontrast, Stärke des Leuchtens. */
-export const FARBWELTEN = [
-  { ton: [1.06, 1.0, 0.9], saett: 0.96, kontrast: 1.02, leuchten: 0.35 },  // Antike: warm, erdig
-  { ton: [1.05, 1.01, 0.92], saett: 1.0, kontrast: 1.03, leuchten: 0.35 }, // Klassik: sonnig
-  { ton: [1.02, 0.99, 0.94], saett: 0.95, kontrast: 1.04, leuchten: 0.4 },  // Mittelalter: gedeckt
-  { ton: [1.05, 1.0, 0.9], saett: 1.04, kontrast: 1.04, leuchten: 0.4 },   // Renaissance: golden
-  { ton: [1.03, 0.98, 0.93], saett: 0.88, kontrast: 1.06, leuchten: 0.45 }, // Industrie: rußig, entsättigt
-  { ton: [0.99, 1.0, 1.02], saett: 0.97, kontrast: 1.05, leuchten: 0.45 },  // Moderne: neutral kühl
-  { ton: [0.97, 1.02, 1.03], saett: 0.98, kontrast: 1.06, leuchten: 0.5 },  // Atomzeit: Türkis
-  { ton: [0.95, 1.0, 1.08], saett: 1.03, kontrast: 1.06, leuchten: 0.65 },  // KI: Glas und Blau
-  { ton: [1.05, 1.02, 0.97], saett: 1.05, kontrast: 1.05, leuchten: 0.75 }, // Fusion: hell, warmes Plasma
-  { ton: [0.99, 0.96, 1.08], saett: 1.02, kontrast: 1.08, leuchten: 0.8 },  // Weltraum: Violett
-  { ton: [0.98, 1.02, 1.07], saett: 1.06, kontrast: 1.08, leuchten: 0.9 },  // Sterne: Silber und Kristall
-];
+export const PU = { ...HU, tBild: { value: null }, tTiefe: { value: null }, tAO: { value: null }, tGlanz: { value: null }, tNebel: { value: null }, tPapier: { value: null }, tRausch: { value: null }, uPx: { value: new THREE.Vector2() }, uInv: { value: new THREE.Matrix4() }, uProj: { value: new THREE.Matrix4() }, uSicht: { value: new THREE.Matrix4() }, uProjInv: { value: new THREE.Matrix4() }, uKam: { value: new THREE.Vector3() }, uZeit: { value: 0 }, uBelichtung: { value: 1 }, uRaum: { value: 0 }, uTon: { value: new THREE.Vector3(1, 1, 1) }, uDunst: { value: 0 }, uGrau: { value: 0 }, uRasterP: { value: .5 } };
+const TIEFE = 'uniform sampler2D tTiefe; uniform mat4 uProjInv; vec3 ort(vec2 u){ float d=texture(tTiefe,u).r; vec4 v=uProjInv*vec4(vec3(u,d)*2.-1.,1.); return v.xyz/v.w; }\n';
+const matAO = durchgang(PU, TIEFE + /* glsl */`uniform mat4 uProj; uniform vec2 uPx;
+void main(){ float d=texture(tTiefe,vUv).r; if(d>=1.){ aus=vec4(1.); return; } vec3 P=ort(vUv); vec3 a=ort(vUv+vec2(uPx.x,0.))-P,a2=P-ort(vUv-vec2(uPx.x,0.)),b=ort(vUv+vec2(0.,uPx.y))-P,b2=P-ort(vUv-vec2(0.,uPx.y)); vec3 N=normalize(cross(abs(a.z)<abs(a2.z)?a:a2,abs(b.z)<abs(b2.z)?b:b2));
+ float R=.34, rs=R*uProj[1][1]/-P.z*.5; float w0=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00583))))*6.283; float s=0.;
+ for(int i=0;i<12;i++){ float f=(float(i)+.5)/12.; float w=w0+float(i)*2.4; vec2 u=vUv+vec2(cos(w)*uProj[0][0]/uProj[1][1],sin(w))*rs*sqrt(f); vec3 v=ort(u)-P; float l=dot(v,v); s+=max(0.,dot(v,N)-.012)/(l+.004)*step(l,R*R*1.6); }
+ aus=vec4(clamp(1.-s*.026,0.,1.),0.,0.,1.); }`);
+const matAOweich = durchgang({ ...PU, uRi: { value: new THREE.Vector2() } }, `uniform sampler2D tAO,tTiefe; uniform vec2 uRi; float t(vec2 u){ return texture(tTiefe,u).r; } void main(){ float d0=t(vUv),s=0.,W=0.; for(int i=-3;i<=3;i++){ vec2 u=vUv+uRi*float(i); float w=exp(-float(i*i)*.14)*exp(-abs(t(u)-d0)*2400.); s+=w*texture(tAO,u).r; W+=w; } aus=vec4(s/W,0.,0.,1.); }`);
+const matHell = durchgang(PU, `uniform sampler2D tBild; uniform vec2 uPx; void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(float(i&1)-.5,float(i>>1)-.5)*2.*uPx; vec3 q=min(texture(tBild,vUv+o).rgb,vec3(12.)); float l=max(q.r,max(q.g,q.b)); c+=q*smoothstep(1.05,2.2,l); } aus=vec4(c*.25,1.); }`);
+const matRunter = durchgang({ tQ: { value: null }, uH: { value: new THREE.Vector2() } }, `uniform sampler2D tQ; uniform vec2 uH; void main(){ vec3 c=texture(tQ,vUv).rgb*4.; c+=texture(tQ,vUv+uH).rgb+texture(tQ,vUv-uH).rgb+texture(tQ,vUv+uH*vec2(1,-1)).rgb+texture(tQ,vUv+uH*vec2(-1,1)).rgb; aus=vec4(c/8.,1.); }`);
+const matHoch = durchgang({ tQ: { value: null }, tR: { value: null }, uH: { value: new THREE.Vector2() } }, `uniform sampler2D tQ,tR; uniform vec2 uH; void main(){ vec3 c=vec3(0.); c+=texture(tQ,vUv+uH*vec2(1,1)).rgb+texture(tQ,vUv+uH*vec2(-1,1)).rgb+texture(tQ,vUv+uH*vec2(1,-1)).rgb+texture(tQ,vUv+uH*vec2(-1,-1)).rgb; c+=2.*(texture(tQ,vUv+uH*vec2(1.6,0)).rgb+texture(tQ,vUv-uH*vec2(1.6,0)).rgb+texture(tQ,vUv+uH*vec2(0,1.6)).rgb+texture(tQ,vUv-uH*vec2(0,1.6)).rgb); aus=vec4(c/12.*.9+texture(tR,vUv).rgb,1.); }`);
+const matEnde = durchgang(PU, GLSL + TIEFE + /* glsl */`
+uniform sampler2D tBild,tAO,tGlanz,tNebel,tPapier,tRausch; uniform vec2 uPx,uGroesse; uniform mat4 uInv; uniform vec3 uKam,uTon; uniform float uZeit,uBelichtung,uRaum,uDunst,uGrau,uRasterP;
+vec3 film(vec3 x){ x*=.62; return pow(clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.),vec3(1./2.2)); }
+float lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
+float li(vec2 u){ return -ort(u).z; }
+void main(){
+  float d=texture(tTiefe,vUv).r; vec4 v=uInv*vec4(vec3(vUv,d)*2.-1.,1.); vec3 P=v.xyz/v.w; vec4 vf=uInv*vec4(vUv*2.-1.,1.,1.); vec3 S=normalize(vf.xyz/vf.w-uKam); vec2 E=uKam.xz+S.xz*(-uKam.y/min(S.y,-.02));
+  vec2 M=d<1.?P.xz:E; vec2 nb=vec2(0.); vec2 u=M/uGroesse; if(all(greaterThan(u,vec2(0.)))&&all(lessThan(u,vec2(1.))))nb=texture(tNebel,u).rg;
+  vec3 c=texture(tBild,vUv).rgb; float ao=texture(tAO,vUv).r; c*=mix(vec3(.30,.27,.33),vec3(1.),ao); c+=texture(tGlanz,vUv).rgb*.34;
+  c=mix(c,vec3(.78,.84,.9)*uTon,uDunst*(d<1.?smoothstep(12.,70.,length(P-uKam))*.5+.12:.3));
+  vec3 bild=film(c*uBelichtung*uTon); float l=lum(bild); bild=mix(vec3(l),bild,.90); bild=mix(bild,bild*bild*(3.-2.*bild),.22);
+  if(uRaum<.5){
+    vec3 pap=texture(tPapier,E*.075).rgb*.86+texture(tPapier,E.yx*.021).rgb*.18; vec3 tinte=vec3(.20,.125,.07);
+    // erkundet, aber gerade nicht in Sicht: wie eine alte Zeichnung (Tusche auf Papier)
+    float z=li(vUv), kn=0.; if(d<1.){ float a=li(vUv+vec2(uPx.x,0.)*1.3),b=li(vUv-vec2(uPx.x,0.)*1.3),e=li(vUv+vec2(0.,uPx.y)*1.3),f=li(vUv-vec2(0.,uPx.y)*1.3); kn=smoothstep(.006,.05,abs(a+b+e+f-4.*z)/(z*.05+.35)); }
+    float hell=pow(l,.8); vec3 alt=mix(tinte,pap*1.06,clamp(hell*1.32+.10,0.,1.)); alt=mix(alt,bild*vec3(1.,.93,.8),.30); alt=mix(alt,tinte,kn*.55);
+    vec3 aus_=mix(alt,bild,nb.g);
+    // unerforscht: leeres Pergament, am Rand feine Tuschelinien wie um eine Küste
+    float n=nb.r; float r=texture(tRausch,E*.06).x; vec3 leer=pap*.80*(.94+.12*texture(tRausch,E*.011).y);
+    vec2 g=E-hexMitte(hexVon(E)); leer=mix(leer,tinte,(1.-smoothstep(.004,.022,hexRand(g)))*.055*uRasterP*2.);
+    float ring=0.; float q=n+(r-.5)*.03; for(int i=1;i<=3;i++){ float s=float(i)*.085; ring+=smoothstep(.012,.0,abs(q-s))*(.55-.1*float(4-i)); } leer=mix(leer,tinte,clamp(ring,0.,1.)*.5*smoothstep(.01,.05,n));
+    float saum=smoothstep(.30,.62,n+(texture(tRausch,E*.31).x-.5)*.16); leer*=1.-.34*smoothstep(.0,.42,n)*(1.-saum);
+    bild=mix(leer,aus_,saum);
+  }
+  bild=mix(bild,vec3(lum(bild)),uGrau);
+  vec2 w=vUv-.5; bild*=1.-dot(w,w)*.42; bild+=(hz(gl_FragCoord.xy+fract(uZeit)*61.)-.5)/255.;
+  aus=vec4(pow(max(bild,vec3(0.)),vec3(1.)),1.); }`);
 
-const VS = `attribute vec2 p; varying vec2 uv; void main() { uv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p, 0.0, 1.0); }`;
-const FS = `precision mediump float;
-varying vec2 uv;
-uniform sampler2D bild;
-uniform vec2 px;          // Größe eines Pixels in UV
-uniform vec3 ton;
-uniform float saett, kontrast, leuchten, vignette, staerke;
-float hell(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
-vec3 glanz(vec2 o) { vec3 c = texture2D(bild, uv + o).rgb; return c * smoothstep(0.72, 0.95, hell(c)); }
-void main() {
-  vec3 c = texture2D(bild, uv).rgb;
-  // Leuchten: 12 Abtastungen auf zwei Ringen, nur helle Pixel tragen bei
-  vec3 g = vec3(0.0);
-  vec2 r1 = px * 5.0, r2 = px * 11.0;
-  g += glanz(vec2( r1.x, 0.0)) + glanz(vec2(-r1.x, 0.0)) + glanz(vec2(0.0,  r1.y)) + glanz(vec2(0.0, -r1.y));
-  g += glanz(r1 * vec2(0.7, 0.7)) + glanz(r1 * vec2(-0.7, 0.7)) + glanz(r1 * vec2(0.7, -0.7)) + glanz(r1 * vec2(-0.7, -0.7));
-  g += 0.6 * (glanz(vec2(r2.x, 0.0)) + glanz(vec2(-r2.x, 0.0)) + glanz(vec2(0.0, r2.y)) + glanz(vec2(0.0, -r2.y)));
-  c += g * (leuchten * 0.075);
-  // Farbwelt: Tönung, Sättigung, Kontrast (mit Stärke gemischt, damit die Lesbarkeit bleibt)
-  vec3 f = c * ton;
-  float l = hell(f);
-  f = mix(vec3(l), f, saett);
-  f = (f - 0.5) * kontrast + 0.5;
-  c = mix(c, f, staerke);
-  // Vignette
-  vec2 d = uv - 0.5;
-  c *= 1.0 - vignette * smoothstep(0.35, 0.85, length(d * vec2(1.0, 0.9)));
-  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
-}`;
-
-let gl = null, glCv = null, prog = null, tex = null, ort = {}, aktiv = false, gewuenscht = true;
-let zuLangsam = 0, abgeschaltetGrund = '';
-
-/** Ist die Nachbearbeitung gerade aktiv? */
-export const istAktiv = () => aktiv;
-export const grund = () => abgeschaltetGrund;
-
-function bauen(quelle) {
-  glCv = document.createElement('canvas');
-  glCv.id = 'karte-gl';
-  glCv.setAttribute('aria-hidden', 'true');
-  Object.assign(glCv.style, { position: 'fixed', inset: '0', width: '100vw', height: '100vh', pointerEvents: 'none', display: 'block' });
-  gl = glCv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'low-power' });
-  if (!gl) throw new Error('kein WebGL');
-  const sh = (art, text) => { const s = gl.createShader(art); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-  prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  gl.useProgram(prog);
-  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const p = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-  for (const n of ['bild', 'px', 'ton', 'saett', 'kontrast', 'leuchten', 'vignette', 'staerke']) ort[n] = gl.getUniformLocation(prog, n);
-  tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.uniform1i(ort.bild, 0);
-  glCv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); abschalten('WebGL-Kontext verloren'); });
-  quelle.after(glCv);
-}
-
-/** Schaltet ab und räumt auf: Die 2D-Karte ist danach unverändert sichtbar. */
-function abschalten(warum) {
-  aktiv = false; abgeschaltetGrund = warum || '';
-  if (glCv) glCv.remove();
-  glCv = null; gl = null; prog = null; tex = null; ort = {};
-}
-
-/** An- oder ausschalten (Einstellung). Beim ersten Anschalten wird WebGL eingerichtet; scheitert das, bleibt es aus. */
-export function setzeNachbearbeitung(an, quelle) {
-  gewuenscht = !!an;
-  if (!gewuenscht) { abschalten(''); return false; }
-  if (aktiv) return true;
-  try { bauen(quelle); aktiv = true; zuLangsam = 0; abgeschaltetGrund = ''; } catch (e) { abschalten(String(e?.message || e)); }
-  return aktiv;
-}
-
-/**
- * Nach jedem gezeichneten Bild: das 2D-Bild durch den Shader schicken.
- * o: { zeitalter, ebene (0 Erde, 1 All), nacht (0..1), msBild (gleitende Zeichenzeit) }.
- */
-export function nachbearbeiten(quelle, o) {
-  if (!aktiv || !gl) return;
-  const t0 = performance.now();
-  try {
-    if (glCv.width !== quelle.width || glCv.height !== quelle.height) { glCv.width = quelle.width; glCv.height = quelle.height; gl.viewport(0, 0, quelle.width, quelle.height); }
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, quelle);
-    const fw = FARBWELTEN[Math.max(0, Math.min(ZEITALTER.length - 1, o.zeitalter || 0))];
-    const all = o.ebene === 1;
-    gl.uniform2f(ort.px, 1 / quelle.width * (quelle.width / Math.max(1, quelle.clientWidth || quelle.width)), 1 / quelle.height * (quelle.height / Math.max(1, quelle.clientHeight || quelle.height)));
-    gl.uniform3fv(ort.ton, all ? [1, 1, 1] : fw.ton);
-    gl.uniform1f(ort.saett, all ? 1.05 : fw.saett);
-    gl.uniform1f(ort.kontrast, all ? 1.08 : fw.kontrast);
-    gl.uniform1f(ort.leuchten, (all ? 1.0 : fw.leuchten) * (0.6 + 0.8 * (o.nacht || 0)));
-    gl.uniform1f(ort.vignette, all ? 0.42 : 0.22);
-    gl.uniform1f(ort.staerke, all ? 0.85 : 0.65);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  } catch (e) { abschalten(String(e?.message || e)); return; }
-  // Schutz: Dauern Zeichnen plus Nachbearbeitung im Mittel zu lange, schaltet sie sich ab (nichts soll schlechter laufen als vorher)
-  const gesamt = (o.msBild || 0) + (performance.now() - t0);
-  zuLangsam = gesamt > 28 ? zuLangsam + 1 : Math.max(0, zuLangsam - 2);
-  if (zuLangsam > 90) { abschalten('zu langsam auf diesem Gerät'); o.beiAbschaltung?.(); }
+export class Bildaufbau {
+  constructor(gl) { this.gl = gl; this.voll = true; new THREE.TextureLoader().load(new URL('../../daten3d/boden/papier.webp', import.meta.url).href, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; PU.tPapier.value = t; }); }
+  groesse(b, h, proben = 4) {
+    for (const t of this.alle || []) t.dispose();
+    const f = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }, Z = (x, y, o) => new THREE.WebGLRenderTarget(Math.max(1, x), Math.max(1, y), { ...f, ...o });
+    this.szene = Z(b, h, { depthBuffer: true, samples: proben }); this.szene.depthTexture = new THREE.DepthTexture(b, h, THREE.UnsignedIntType);
+    const hb = b >> 1, hh = h >> 1; this.ao = Z(hb, hh, { type: THREE.UnsignedByteType }); this.ao2 = Z(hb, hh, { type: THREE.UnsignedByteType });
+    this.gl_ = []; this.ho = []; for (let k = 0, x = hb, y = hh; k < 5; k++, x >>= 1, y >>= 1) { this.gl_.push(Z(x, y)); if (k < 4) this.ho.push(Z(x, y)); }
+    this.alle = [this.szene, this.ao, this.ao2, ...this.gl_, ...this.ho]; PU.uPx.value.set(1 / b, 1 / h); this.b = b; this.h = h;
+  }
+  zeichnen(szene, kam, ziel = null) {
+    const gl = this.gl; gl.setRenderTarget(this.szene); gl.render(szene, kam);
+    PU.tBild.value = this.szene.texture; PU.tTiefe.value = this.szene.depthTexture; PU.uProj.value.copy(kam.projectionMatrix); PU.uProjInv.value.copy(kam.projectionMatrixInverse); PU.uInv.value.multiplyMatrices(kam.matrixWorld, kam.projectionMatrixInverse); PU.uKam.value.copy(kam.position);
+    vollbild(gl, matAO, this.ao); const r = matAOweich.uniforms.uRi.value;
+    PU.tAO.value = this.ao.texture; r.set(2 / this.b, 0); vollbild(gl, matAOweich, this.ao2); PU.tAO.value = this.ao2.texture; r.set(0, 2 / this.h); vollbild(gl, matAOweich, this.ao); PU.tAO.value = this.ao.texture;
+    vollbild(gl, matHell, this.gl_[0]);
+    for (let k = 1; k < 5; k++) { matRunter.uniforms.tQ.value = this.gl_[k - 1].texture; matRunter.uniforms.uH.value.set(1 / this.gl_[k - 1].width, 1 / this.gl_[k - 1].height); vollbild(gl, matRunter, this.gl_[k]); }
+    let q = this.gl_[4]; for (let k = 3; k >= 0; k--) { matHoch.uniforms.tQ.value = q.texture; matHoch.uniforms.tR.value = this.gl_[k].texture; matHoch.uniforms.uH.value.set(1 / q.width, 1 / q.height); vollbild(gl, matHoch, this.ho[k]); q = this.ho[k]; }
+    PU.tGlanz.value = q.texture; vollbild(gl, matEnde, ziel);
+  }
 }
