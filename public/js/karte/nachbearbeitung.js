@@ -2,7 +2,7 @@
 import { THREE, GLSL, durchgang, vollbild } from './welt.js';
 import { HU } from './hoehe.js';
 
-export const PU = { ...HU, tBild: { value: null }, tTiefe: { value: null }, tAO: { value: null }, tGlanz: { value: null }, tNebel: { value: null }, tPapier: { value: null }, tRausch: { value: null }, uPx: { value: new THREE.Vector2() }, uInv: { value: new THREE.Matrix4() }, uProj: { value: new THREE.Matrix4() }, uSicht: { value: new THREE.Matrix4() }, uProjInv: { value: new THREE.Matrix4() }, uKam: { value: new THREE.Vector3() }, uZeit: { value: 0 }, uBelichtung: { value: 1 }, uRaum: { value: 0 }, uTon: { value: new THREE.Vector3(1, 1, 1) }, uDunst: { value: 0 }, uGrau: { value: 0 }, uRasterP: { value: .5 } };
+export const PU = { ...HU, tBild: { value: null }, tTiefe: { value: null }, tAO: { value: null }, tGlanz: { value: null }, tNebel: { value: null }, tPapier: { value: null }, tTusche: { value: null }, tRausch: { value: null }, uPx: { value: new THREE.Vector2() }, uInv: { value: new THREE.Matrix4() }, uProj: { value: new THREE.Matrix4() }, uSicht: { value: new THREE.Matrix4() }, uProjInv: { value: new THREE.Matrix4() }, uKam: { value: new THREE.Vector3() }, uZeit: { value: 0 }, uBelichtung: { value: 1 }, uRaum: { value: 0 }, uTon: { value: new THREE.Vector3(1, 1, 1) }, uDunst: { value: 0 }, uGrau: { value: 0 }, uRasterP: { value: .5 } };
 const TIEFE = 'uniform sampler2D tTiefe; uniform mat4 uProjInv; vec3 ort(vec2 u){ float d=texture(tTiefe,u).r; vec4 v=uProjInv*vec4(vec3(u,d)*2.-1.,1.); return v.xyz/v.w; }\n';
 const matAO = durchgang(PU, TIEFE + /* glsl */`uniform mat4 uProj; uniform vec2 uPx;
 void main(){ float d=texture(tTiefe,vUv).r; if(d>=1.){ aus=vec4(1.); return; } vec3 P=ort(vUv); vec3 a=ort(vUv+vec2(uPx.x,0.))-P,a2=P-ort(vUv-vec2(uPx.x,0.)),b=ort(vUv+vec2(0.,uPx.y))-P,b2=P-ort(vUv-vec2(0.,uPx.y)); vec3 N=normalize(cross(abs(a.z)<abs(a2.z)?a:a2,abs(b.z)<abs(b2.z)?b:b2));
@@ -14,10 +14,13 @@ const matHell = durchgang(PU, `uniform sampler2D tBild; uniform vec2 uPx; void m
 const matRunter = durchgang({ tQ: { value: null }, uH: { value: new THREE.Vector2() } }, `uniform sampler2D tQ; uniform vec2 uH; void main(){ vec3 c=texture(tQ,vUv).rgb*4.; c+=texture(tQ,vUv+uH).rgb+texture(tQ,vUv-uH).rgb+texture(tQ,vUv+uH*vec2(1,-1)).rgb+texture(tQ,vUv+uH*vec2(-1,1)).rgb; aus=vec4(c/8.,1.); }`);
 const matHoch = durchgang({ tQ: { value: null }, tR: { value: null }, uH: { value: new THREE.Vector2() } }, `uniform sampler2D tQ,tR; uniform vec2 uH; void main(){ vec3 c=vec3(0.); c+=texture(tQ,vUv+uH*vec2(1,1)).rgb+texture(tQ,vUv+uH*vec2(-1,1)).rgb+texture(tQ,vUv+uH*vec2(1,-1)).rgb+texture(tQ,vUv+uH*vec2(-1,-1)).rgb; c+=2.*(texture(tQ,vUv+uH*vec2(1.6,0)).rgb+texture(tQ,vUv-uH*vec2(1.6,0)).rgb+texture(tQ,vUv+uH*vec2(0,1.6)).rgb+texture(tQ,vUv-uH*vec2(0,1.6)).rgb); aus=vec4(c/12.*.9+texture(tR,vUv).rgb,1.); }`);
 const matEnde = durchgang(PU, GLSL + TIEFE + /* glsl */`
-uniform sampler2D tBild,tAO,tGlanz,tNebel,tPapier,tRausch; uniform vec2 uPx,uGroesse; uniform mat4 uInv; uniform vec3 uKam,uTon; uniform float uZeit,uBelichtung,uRaum,uDunst,uGrau,uRasterP;
+uniform sampler2D tBild,tAO,tGlanz,tNebel,tPapier,tTusche,tRausch; uniform vec2 uPx,uGroesse; uniform mat4 uInv; uniform vec3 uKam,uTon; uniform float uZeit,uBelichtung,uRaum,uDunst,uGrau,uRasterP;
 vec3 film(vec3 x){ x*=.62; return pow(clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.),vec3(1./2.2)); }
 float lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
 float li(vec2 u){ return -ort(u).z; }
+/** Zeichnungen auf dem leeren Pergament: je großem Kartenkästchen höchstens ein Bild, leicht verdreht und gespiegelt */
+float tusche(vec2 p){ vec2 z=p/15., k=floor(z); float a=hz(k+3.1), b=hz(k+7.7), c=hz(k+19.3), w=hz(k+31.9); if(c<.22)return 0.; float nr=floor(w*7.99); if(nr<.5&&hz(k+53.)>.45)nr=6.; float gr=nr<.5?6.4:4.6+1.6*a; vec2 q=(fract(z)-.5)*15.-(vec2(a,b)-.5)*(15.-gr-1.); float dw=(c-.6)*.22; q=mat2(cos(dw),-sin(dw),sin(dw),cos(dw))*q/gr; if(nr>.5&&b>.5)q.x=-q.x; q+=.5;
+  if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))return 0.; vec2 u=(q+vec2(mod(nr,4.),floor(nr/4.)))/vec2(4.,2.); vec2 s=vec2(.25,.5)/gr; return textureGrad(tTusche,u,dFdx(p)*s,dFdy(p)*s).r*(.55+.45*smoothstep(.2,.6,texture(tRausch,p*.23).x)); }
 void main(){
   float d=texture(tTiefe,vUv).r; vec4 v=uInv*vec4(vec3(vUv,d)*2.-1.,1.); vec3 P=v.xyz/v.w; vec4 vf=uInv*vec4(vUv*2.-1.,1.,1.); vec3 S=normalize(vf.xyz/vf.w-uKam); vec2 E=uKam.xz+S.xz*(-uKam.y/min(S.y,-.02));
   vec2 M=d<1.?P.xz:E; vec2 nb=vec2(0.); vec2 u=M/uGroesse; if(all(greaterThan(u,vec2(0.)))&&all(lessThan(u,vec2(1.))))nb=texture(tNebel,u).rg;
@@ -29,10 +32,14 @@ void main(){
     // erkundet, aber gerade nicht in Sicht: wie eine alte Zeichnung (Tusche auf Papier)
     float z=li(vUv), kn=0.; if(d<1.){ float a=li(vUv+vec2(uPx.x,0.)*1.3),b=li(vUv-vec2(uPx.x,0.)*1.3),e=li(vUv+vec2(0.,uPx.y)*1.3),f=li(vUv-vec2(0.,uPx.y)*1.3); kn=smoothstep(.006,.05,abs(a+b+e+f-4.*z)/(z*.05+.35)); }
     float hell=pow(l,.8); vec3 alt=mix(tinte,pap*1.06,clamp(hell*1.32+.10,0.,1.)); alt=mix(alt,bild*vec3(1.,.93,.8),.30); alt=mix(alt,tinte,kn*.55);
+    if(d<1.){ float w=smoothstep(-.004,-.05,P.y); if(w>0.){ vec3 see=pap*mix(vec3(.70,.87,1.02),vec3(.52,.70,.90),smoothstep(-.18,-1.,P.y)); // altes Meer: blaugraues Papier mit kleinen Federwellen
+      vec2 q=E*vec2(1.15,2.3); float zl=floor(q.y); q.x+=mod(zl,2.)*.5+hz(vec2(zl,3.))*.3; vec2 kk=vec2(floor(q.x),zl); q=fract(q)-.5; float y=q.y+.10*cos(q.x*9.); float fw=fwidth(E.x)*1.6; float we=(1.-smoothstep(.02+fw*.4,.05+fw*1.4,abs(y)))*smoothstep(.36,.24,abs(q.x))*step(.42,hz(kk))*(1.-smoothstep(.03,.09,fw));
+      see=mix(see,tinte,we*.34); alt=mix(alt,see,w*.86); } }
     vec3 aus_=mix(alt,bild,nb.g);
     // unerforscht: leeres Pergament, am Rand feine Tuschelinien wie um eine Küste
     float n=nb.r; float r=texture(tRausch,E*.06).x; vec3 leer=pap*.80*(.94+.12*texture(tRausch,E*.011).y);
     vec2 g=E-hexMitte(hexVon(E)); leer=mix(leer,tinte,(1.-smoothstep(.004,.022,hexRand(g)))*.055*uRasterP*2.);
+    { vec2 gg=abs(fract(E/30.)-.5)*30., fw=fwidth(E)*1.2+.012; float netz=max(1.-smoothstep(fw.x*.5,fw.x*1.5,abs(gg.x-15.)),1.-smoothstep(fw.y*.5,fw.y*1.5,abs(gg.y-15.))); leer=mix(leer,tinte,netz*.16); } leer=mix(leer,tinte,tusche(E)*.60*(1.-smoothstep(.004,.05,n)));
     float ring=0.; float q=n+(r-.5)*.03; for(int i=1;i<=3;i++){ float s=float(i)*.085; ring+=smoothstep(.012,.0,abs(q-s))*(.55-.1*float(4-i)); } leer=mix(leer,tinte,clamp(ring,0.,1.)*.5*smoothstep(.01,.05,n));
     float saum=smoothstep(.30,.62,n+(texture(tRausch,E*.31).x-.5)*.16); leer*=1.-.34*smoothstep(.0,.42,n)*(1.-saum);
     bild=mix(leer,aus_,saum);
@@ -43,7 +50,7 @@ void main(){
   aus=vec4(pow(max(bild,vec3(0.)),vec3(1.)),1.); }`);
 
 export class Bildaufbau {
-  constructor(gl) { this.gl = gl; this.voll = true; new THREE.TextureLoader().load(new URL('../../daten3d/boden/papier.webp', import.meta.url).href, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; PU.tPapier.value = t; }); }
+  constructor(gl) { this.gl = gl; this.voll = true; new THREE.TextureLoader().load(new URL('../../daten3d/boden/papier.webp', import.meta.url).href, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; PU.tPapier.value = t; }); new THREE.TextureLoader().load(new URL('../../daten3d/boden/tusche.webp', import.meta.url).href, (t) => { t.anisotropy = 8; t.flipY = false; PU.tTusche.value = t; }); }
   groesse(b, h, proben = 4) {
     for (const t of this.alle || []) t.dispose();
     const f = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }, Z = (x, y, o) => new THREE.WebGLRenderTarget(Math.max(1, x), Math.max(1, y), { ...f, ...o });

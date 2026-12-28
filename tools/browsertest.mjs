@@ -11,7 +11,7 @@ const wurzel = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..
 const port = 8790 + Math.floor(Math.random() * 100);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'volk-bt-'));
 const shots = process.env.SHOTS || tmp;
-const dev = spawn('npx', ['wrangler', 'dev', '--port', String(port), '--var', 'ZEITFAKTOR_ERLAUBT:1', '--persist-to', tmp], { cwd: wurzel, stdio: ['ignore', 'pipe', 'pipe'] });
+const dev = spawn('npx', ['wrangler', 'dev', '--port', String(port), '--var', 'ZEITFAKTOR_ERLAUBT:1', '--persist-to', tmp], { cwd: wurzel, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = '';
 dev.stdout.on('data', (d) => { log += d; }); dev.stderr.on('data', (d) => { log += d; });
 const B = `http://localhost:${port}`;
@@ -142,7 +142,7 @@ const rahmen = http.createServer((q, a) => { a.writeHead(200, { 'content-type': 
   pruefe('Browser-Lauf abgebrochen', false, e.stack);
 } finally {
   await browser.close();
-  dev.kill(); rahmen?.close();
+  try { process.kill(-dev.pid); } catch { /* schon beendet */ } rahmen?.close();
 }
 const fehlgeschlagen = ergebnisse.filter((e) => !e.ok);
 console.log(`\n${ergebnisse.length - fehlgeschlagen.length}/${ergebnisse.length} Prüfungen bestanden. Screenshots: ${shots}`);

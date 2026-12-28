@@ -97,7 +97,7 @@ float hoehe(vec2 p){
   float flach=bel.g;
   float lh=bas+(hh*(1.-m*.5)*(1.-flach*.78)+mh*(1.-flach*.7))*(1.-.82*tal);
   lh=max(lh,bas+vul*(1.-flach*.6));
-  lh+=.035*(rausch(p*.6)-.5)*(1.-flach);
+  lh+=(.085*(rausch(p*.55)-.32)+.030*(rausch(p*1.45+4.)-.4))*(1.-flach); // sanft gewelltes Land
   if(sumpf>.02)lh=mix(lh,.02+.075*(rausch(p*2.4)-.42),smoothstep(.2,.7,sumpf)*(1.-flach));
   if(mang>.02)lh=mix(lh,-.012+.08*(rausch(p*2.9)-.45),smoothstep(.2,.7,mang)*(1.-flach));
   lh=mix(lh,max(lh,.085),flach); lh+=kra*(1.-flach);

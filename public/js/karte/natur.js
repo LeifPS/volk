@@ -36,6 +36,16 @@ const REGELN = {
   korallenriff: [[['koralle0', 'koralle1', 'koralle2', 'koralle3'], 13, 1.25, .08, -.03]],
   mondboden: [[['stein0', 'stein2'], 1.4, 1, .3]], mondkrater: [[['stein1'], 1, .8, .4]], marsboden: [[['felsnadel0', 'wstein0'], 1, .8, .4], [['stein2'], 1.2, 1, .3]], marsgebirge: [[['felsnadel0'], 1.5, 1, .4]], eisboden: [[['kristall0'], .5, .8, .45], [['scholle1'], 1.2, .9, .3]],
 };
+// Zusammenhängende Gruppen lockern die Ebenen auf: Haine, Hecken, Blumenwiesen, Felsnester. [Anteil der Felder, Ausbreitung, Form, [[Modelle, Anzahl, Größe], …]]
+const GRUPPEN = {
+  grasland: [[.44, .30, 'hain', [[laub, 5, .82], [['busch0'], 3, .8], [['farn0'], 2, .8]]], [.30, .42, 'hain', [[['blumen0', 'blumen1'], 6, 1.1], [['gras0'], 5, 1]]], [.16, .55, 'hecke', [[['busch0'], 7, .8]]], [.12, .22, 'hain', [[['stein0', 'stein2'], 3, .9], [['busch0'], 2, .7]]]],
+  ebene: [[.30, .30, 'hain', [[['birke0', 'birke1', 'laub3'], 4, .8], [['busch1'], 3, .8]]], [.30, .62, 'hecke', [[['busch1', 'busch0'], 8, .72], [['laub3', 'birke0'], 1.6, .62]]], [.46, .5, 'hain', [[['gras1'], 11, 1.25]]], [.14, .22, 'hain', [[['stein0', 'stein1', 'stein2'], 4, .85]]]],
+  savanne: [[.34, .34, 'hain', [[['akazie0', 'akazie1'], 2.6, .85], [['busch1'], 4, .85]]], [.5, .5, 'hain', [[['gras1'], 10, 1.35]]], [.18, .22, 'hain', [[['wstein0', 'stein0'], 3, .9]]]],
+  huegel: [[.42, .30, 'hain', [[laub.concat('nadel1'), 4.5, .78], [['busch0'], 3, .8]]], [.24, .26, 'hain', [[['stein0', 'stein1', 'stein2'], 4, 1]]]],
+  tundra: [[.36, .30, 'hain', [[['nadel0', 'nadel2'], 3.6, .66], [['heide0'], 3, 1]]], [.4, .45, 'hain', [[['heide0'], 6, 1.05]]], [.2, .24, 'hain', [[['stein0', 'stein1'], 4, 1]]]],
+  wueste: [[.24, .30, 'hain', [[['wstein0'], 3.4, 1]]], [.20, .34, 'hain', [[['kaktus0'], 3, .85], [['busch1'], 3, .7]]]],
+  schnee: [[.30, .30, 'hain', [[['schneenadel0', 'schneenadel1'], 3.8, .78]]]],
+};
 let streu = null, belegung = () => 0;
 /** Wie stark ist ein Feld bebaut? 0 frei, 1 nur am Rand Pflanzen, 2 gar keine. Wird von den Bauten gesetzt; wegFrei(x, z) prüft Straßen. */
 export function belegungSetzen(f) { belegung = f; }
@@ -54,6 +64,8 @@ export function naturFeld(liste, i, e) {
   }
   if (g.wasser && breite < .13 && e === 0) R = breite < .07 ? [[['scholle0', 'scholle1'], 4, 1.2, .1, -.01], [['eisberg0'], .5, 1, .1, -.1]] : [[['scholle0', 'scholle1'], 1.6, 1, .2, -.01]];
   if (R) for (const [namen, zahl, gr, ab, hoch = 9] of R) { const m = Math.floor(zahl) + (hash01(i, 480 + (n % 9)) < zahl % 1 ? 1 : 0); for (let q = 0; q < m; q++) { n++; const w = zuf(0) * 6.283, d = Math.max(ab, bel === 1 ? .66 : 0) + (.94 - Math.max(ab, bel === 1 ? .66 : 0)) * Math.sqrt(zuf(1)); const x = mx + Math.cos(w) * d * .9, z = mz + Math.sin(w) * d; if (hoch < 0) { const h = hoeheBei(x, z); if (h < hoch) dazu(liste, namen[(zuf(3) * namen.length) | 0], x, namen[0].startsWith('koralle') ? h : -.012, z, zuf(4) * 6.283, gr * (.8 + .4 * zuf(5)), null, zuf(6)); } else setzen(namen, x, z, gr, hoch, hoch < .05 ? -.02 : .035); } }
+  const GR = GRUPPEN[g.id]; if (GR && bel === 0) GR.forEach(([anteil, breit, form, L], gi) => { if (hash01(i, 700 + gi) > anteil) return; const w0 = hash01(i, 710 + gi) * 6.283, d0 = .42 + .24 * hash01(i, 720 + gi), cx = mx + Math.cos(w0) * d0 * .9, cz = mz + Math.sin(w0) * d0;
+    for (const [namen, zahl, gr] of L) { const m = Math.floor(zahl) + (hash01(i, 730 + gi) < zahl % 1 ? 1 : 0); for (let q = 0; q < m; q++) { n++; let x, z; if (form === 'hecke') { const t = (q + .5) / m - .5; x = cx - Math.sin(w0) * t * 2 * breit + (zuf(0) - .5) * .07; z = cz + Math.cos(w0) * t * 2 * breit + (zuf(1) - .5) * .07; } else { const w = zuf(0) * 6.283, r = breit * Math.sqrt(zuf(1)); x = cx + Math.cos(w) * r; z = cz + Math.sin(w) * r; } if (Math.hypot(x - mx, z - mz) < .27 || Math.abs(x - mx) > .86) continue; setzen(namen, x, z, gr); } } });
   if (k.fluss[i] && !g.wasser && bel < 2) for (let q = 0; q < 9; q++) { n++; const x = mx + (zuf(0) - .5) * 1.5, z = mz + (zuf(1) - .5) * 1.5, h = hoeheBei(x, z); if (h > .012 && h < .055 && wegFrei(x, z, i)) dazu(liste, 'schilf0', x, h - .01, z, zuf(4) * 6.28, .62 + .3 * zuf(5), null, zuf(6)); }
 }
 const schmutz = new Set(); let gebaut = new Map(), aktiveE = 0, nebelStand = null;
