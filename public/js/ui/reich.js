@@ -34,7 +34,7 @@ export function oeffneReich(reiter) {
   offen = z;
   const ab = an('aenderung', () => { const s = schluessel(); if (s !== z.schl) zeichne(); });
   const uhr = setInterval(() => { for (const fn of z.live) { try { fn(); } catch { /* egal */ } } }, 1000);
-  z.f = fenster(R().titel, null, { breite: 'voll', symbol: symbol('ui', 'krone', { px: 24 }), beiSchliessen: () => { ab(); clearInterval(uhr); offen = null; } });
+  z.f = fenster(R().titel, null, { breite: 'reich', symbol: symbol('ui', 'krone', { px: 24 }), beiSchliessen: () => { ab(); clearInterval(uhr); offen = null; } });
   zeichne();
 }
 

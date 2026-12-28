@@ -147,7 +147,7 @@ export const einheiten = {
       else truppZeichnen(tr, F, y0, tempo > .02, tr.hp, x.formation, { gerade: gerade || (tr.v > 0 && F.anim === 'flug') });
       // Kielwasser und Staub
       if (tempo > .03 && Math.random() < dt * 9) { const bx = sin(tr.w), bz = cos(tr.w); if ((y0 === 0 || imBoot) && F.anim !== 'flug') { for (const s of [-1, 1]) FX.teilchen(tr.x - bx * .35 + cos(tr.w) * s * .06, .012, tr.z - bz * .35 - sin(tr.w) * s * .06, cos(tr.w) * s * .10, 0, -sin(tr.w) * s * .10, [.03, .13], 1.8, '#e8f2f4', 5, { al: .35, br: .6 }); } else if (land && ['reiter', 'gespann', 'panzer', 'fahrzeug', 'rakete', 'elefant'].includes(F.anim)) FX.teilchen(tr.x + bx * .22 + (Math.random() - .5) * .2, max(0, hoeheBei(tr.x, tr.z)) + .02, tr.z + bz * .22, bx * .05, .05, bz * .05, [.04, .14], 1.2, '#b8a27c', 0, { al: .30 }); }
-      const flug = F.anim === 'flug' || F.anim === 'sonde', yb = y0 === 0 || imBoot ? 0 : max(0, hoeheBei(tr.x, tr.z)); sichtbare.push({ id: x.id, e: x, x: tr.x, y: yb + (flug ? (MODELL.get(F.fig[0][0])?.daten.schwebt || .5) * 1.15 + .22 : hoch) + .06, z: tr.z, yb, hp: tr.hp, lauf: tr.v > 0, q: tr.ziel?.q, imBoot, kampf: !!tr.kampf });
+      const flug = F.anim === 'flug' || F.anim === 'sonde', yb = y0 === 0 || imBoot ? 0 : max(0, hoeheBei(tr.x, tr.z)); sichtbare.push({ id: x.id, e: x, feld: tr.feld, x: tr.x, y: yb + (flug ? (MODELL.get(F.fig[0][0])?.daten.schwebt || .5) * 1.15 + .22 : hoch) + .06, z: tr.z, yb, hp: tr.hp, lauf: tr.v > 0, q: tr.ziel?.q, imBoot, kampf: !!tr.kampf });
     }
     freiSetzen(e, dt);
     // Gefallene
