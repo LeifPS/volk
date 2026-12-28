@@ -4,6 +4,7 @@
 import { chromium, devices } from 'playwright';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import os from 'node:os';
 const wurzel = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -15,27 +16,37 @@ let log = '';
 dev.stdout.on('data', (d) => { log += d; }); dev.stderr.on('data', (d) => { log += d; });
 const B = `http://localhost:${port}`;
 for (let i = 0; i < 60; i++) { try { const r = await fetch(B + '/api/status'); if (r.ok) break; } catch { /* warten */ } await new Promise((r) => setTimeout(r, 500)); }
-const ergebnisse = [];
+const ergebnisse = []; let rahmen = null;
 const pruefe = (name, ok, info = '') => { ergebnisse.push({ name, ok: !!ok, info }); console.log((ok ? '✔ ' : '✖ ') + name + (info ? ' – ' + info : '')); };
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const KLEIN = 'grafik=test'; // kleine Karten-Auflösung, damit der Lauf auch ohne Grafikkarte zügig ist
 try {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const s = await ctx.newPage();
   const fehler = [];
   s.on('pageerror', (e) => fehler.push(String(e)));
   s.on('console', (m) => { if (m.type() === 'error' && !/favicon|401/.test(m.text())) fehler.push(m.text()); });
-  await s.goto(B + '/');
+  await s.goto(B + '/?' + KLEIN);
+  await s.waitForSelector('.menue-titel', { timeout: 30000 });
+  pruefe('Hauptmenü lädt', true); await s.waitForTimeout(1200); await s.screenshot({ path: path.join(shots, 'bt-0-menue.png') });
+  await s.click('.menue-konto >> text=Konto erstellen');
   await s.waitForSelector('#start form', { timeout: 15000 });
-  pruefe('Startseite lädt (Anmeldemaske)', true);
-  await s.click('text=Neues Konto');
   await s.fill('#start input[type=text]', 'testerin');
   await s.fill('#start input[type=password]', 'passwort1');
+  await s.screenshot({ path: path.join(shots, 'bt-0-konto.png') });
   await s.click('#start button[type=submit]');
-  await s.waitForSelector('text=Gründe dein Volk', { timeout: 15000 });
-  pruefe('Registrierung führt zur Volksgründung', true);
+  await s.waitForSelector('.menue-konto >> text=testerin', { timeout: 15000 });
+  pruefe('Konto angelegt, zurück im Hauptmenü', true);
+  await s.click('.menue-knopf >> text=Spielen');
+  await s.waitForSelector('.welt-zeile', { timeout: 15000 }); await s.waitForTimeout(400); await s.screenshot({ path: path.join(shots, 'bt-0-welten.png') });
+  await s.click('.welt-zeile >> text=Beitreten');
+  await s.waitForURL(/welt=/); if (!s.url().includes(KLEIN)) await s.goto(s.url() + '&' + KLEIN);
+  await s.waitForSelector('text=Gründe dein Volk', { timeout: 60000 });
+  pruefe('Welt betreten führt zur Volksgründung', true); await s.screenshot({ path: path.join(shots, 'bt-0-volk.png') });
   await s.fill('#start input[type=text]', 'Die Testerinnen');
   await s.click('#start button[type=submit]');
-  await s.waitForSelector('#leiste', { timeout: 20000 });
+  await s.waitForSelector('#leiste', { timeout: 180000 });
+  await s.waitForFunction(() => import('/js/karte/render.js').then((r) => r.istBereit()), null, { timeout: 180000 });
   await s.waitForTimeout(1500);
   pruefe('Volk gegründet, Spielansicht aufgebaut', await s.isVisible('#ressourcen'));
   await s.screenshot({ path: path.join(shots, 'bt-1-start.png') });
@@ -54,7 +65,7 @@ try {
   await s.mouse.move(700, 450); await s.mouse.down(); await s.mouse.move(500, 350, { steps: 8 }); await s.mouse.up();
   await s.mouse.wheel(0, -300); await s.waitForTimeout(300);
   const nachher = await s.evaluate(async () => { const r = await import('/js/karte/render.js'); return { ...r.kamera }; });
-  pruefe('Karte pannen und zoomen (Maus)', vorher.x !== nachher.x && vorher.zoom !== nachher.zoom, JSON.stringify(nachher));
+  pruefe('Karte pannen und zoomen (Maus)', vorher.zx !== nachher.zx && vorher.zweite !== nachher.zweite, JSON.stringify(nachher));
   // Bauauftrag
   const bau = await s.evaluate(async () => { const n = await import('/js/kern/netz.js'); const z = await import('/js/kern/zustand.js'); const st = z.eigeneStaedte()[0]; return n.befehl({ art: 'bauen', stadt: st.id, typ: 'einheit', id: 'krieger' }); });
   pruefe('Bauauftrag (Krieger) angenommen', bau.ok, bau.fehler || '');
@@ -89,17 +100,17 @@ try {
   const hub = await ctx.newPage();
   const hubFehler = [];
   hub.on('pageerror', (e) => hubFehler.push(String(e)));
-  await hub.route('http://hub.test/**', (r) => r.fulfill({ contentType: 'text/html', body: `<html><body style="margin:0"><iframe id="f" src="${B}/" style="width:1200px;height:800px;border:0"></iframe><script>window.nachrichten=[];addEventListener('message',e=>window.nachrichten.push(e.data));</script></body></html>` }));
-  await hub.goto('http://hub.test/');
-  await hub.waitForTimeout(5000);
+const rahmen = http.createServer((q, a) => { a.writeHead(200, { 'content-type': 'text/html' }); a.end(`<html><body style="margin:0"><iframe id="f" src="${B}/?${KLEIN}" style="width:1200px;height:800px;border:0"></iframe><script>window.nachrichten=[];addEventListener('message',e=>window.nachrichten.push(e.data));</script></body></html>`); }).listen(port + 200); // eigener kleiner Server als Hub (anderer Ursprung)
+  await hub.goto(`http://127.0.0.1:${port + 200}/`);
+  await hub.waitForTimeout(60000);
   const msgs = await hub.evaluate(() => window.nachrichten);
   pruefe('Hub-iframe: Spiel meldet {lgh:"ton-bereit"}', msgs.some((m) => m && m.lgh === 'ton-bereit'), JSON.stringify(msgs).slice(0, 80));
   const frame = hub.frames().find((f) => f.url().startsWith(B));
-  const imFrame = frame ? await frame.evaluate(() => !!document.querySelector('#leiste') || !!document.querySelector('#start')) : false;
+  const imFrame = frame ? await frame.evaluate(() => !!document.querySelector('#leiste, #start, .menue-titel')) : false;
   pruefe('Hub-iframe: Spiel lädt im Rahmen (Token aus localStorage)', imFrame);
   pruefe('Hub-iframe: keine Fehler', hubFehler.length === 0, hubFehler.join(' | '));
   // oben links frei?
-  const obenLinks = await s.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); const st = getComputedStyle(e); return r.width && r.height && st.visibility !== 'hidden' && st.display !== 'none' && e.id !== 'karte' && e.id !== 'karte-gl' && r.left < 64 && r.top < 56 && !e.closest('#fenster-ebene'); }).map((e) => e.tagName + '#' + e.id + '.' + e.className));
+  const obenLinks = await s.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); const st = getComputedStyle(e); return r.width && r.height && st.visibility !== 'hidden' && st.display !== 'none' && e.id !== 'karte' && st.pointerEvents !== 'none' && !e.closest('#schilder') && r.left < 64 && r.top < 56 && !e.closest('#fenster-ebene'); }).map((e) => e.tagName + '#' + e.id + '.' + e.className));
   pruefe('Oben links (64×56) ist frei für das Hub-Symbol', obenLinks.length === 0, obenLinks.join(','));
 
   // Touch (Tablet)
@@ -107,9 +118,9 @@ try {
   const t = await tablet.newPage();
   const tFehler = [];
   t.on('pageerror', (e) => tFehler.push(String(e)));
-  await t.goto(B + '/?demo=1');
-  await t.waitForSelector('#leiste', { timeout: 30000 });
-  await t.waitForTimeout(2000);
+  await t.goto(B + '/?demo=1&' + KLEIN);
+  await t.waitForSelector('#leiste', { timeout: 180000 });
+  await t.waitForFunction(() => !document.getElementById('laden'), null, { timeout: 180000 }); await t.waitForTimeout(1500);
   const k0 = await t.evaluate(async () => { const r = await import('/js/karte/render.js'); return { ...r.kamera }; });
   const cdp = await tablet.newCDPSession(t);
   const touch = async (typ, pts) => cdp.send('Input.dispatchTouchEvent', { type: typ, touchPoints: pts });
@@ -118,20 +129,20 @@ try {
   await touch('touchEnd', []);
   await t.waitForTimeout(300);
   const k1 = await t.evaluate(async () => { const r = await import('/js/karte/render.js'); return { ...r.kamera }; });
-  pruefe('Touch: Ziehen verschiebt die Karte', k1.x !== k0.x, JSON.stringify(k1));
+  pruefe('Touch: Ziehen verschiebt die Karte', k1.zx !== k0.zx, JSON.stringify(k1));
   await touch('touchStart', [{ x: 400, y: 400, id: 1 }, { x: 600, y: 400, id: 2 }]);
   for (let i = 1; i <= 8; i++) await touch('touchMove', [{ x: 400 - i * 15, y: 400, id: 1 }, { x: 600 + i * 15, y: 400, id: 2 }]);
   await touch('touchEnd', []);
   await t.waitForTimeout(300);
   const k2 = await t.evaluate(async () => { const r = await import('/js/karte/render.js'); return { ...r.kamera }; });
-  pruefe('Touch: Zwei-Finger-Zoom', k2.zoom > k1.zoom, 'Zoom ' + k1.zoom + ' → ' + k2.zoom);
+  pruefe('Touch: Zwei-Finger-Zoom', k2.zweite < k1.zweite, 'Weite ' + k1.zweite + ' → ' + k2.zweite);
   await t.screenshot({ path: path.join(shots, 'bt-4-tablet.png') });
   pruefe('Tablet/Demo ohne Fehler', tFehler.length === 0, tFehler.join(' | '));
 } catch (e) {
   pruefe('Browser-Lauf abgebrochen', false, e.stack);
 } finally {
   await browser.close();
-  dev.kill();
+  dev.kill(); rahmen?.close();
 }
 const fehlgeschlagen = ergebnisse.filter((e) => !e.ok);
 console.log(`\n${ergebnisse.length - fehlgeschlagen.length}/${ergebnisse.length} Prüfungen bestanden. Screenshots: ${shots}`);
