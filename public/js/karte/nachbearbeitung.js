@@ -24,7 +24,7 @@ float tusche(vec2 p){ vec2 z=p/15., k=floor(z); float a=hz(k+3.1), b=hz(k+7.7), 
 void main(){
   float d=texture(tTiefe,vUv).r; vec4 v=uInv*vec4(vec3(vUv,d)*2.-1.,1.); vec3 P=v.xyz/v.w; vec4 vf=uInv*vec4(vUv*2.-1.,1.,1.); vec3 S=normalize(vf.xyz/vf.w-uKam); vec2 E=uKam.xz+S.xz*(-uKam.y/min(S.y,-.02));
   vec2 M=d<1.?P.xz:E; vec2 nb=vec2(0.); vec2 u=M/uGroesse; if(all(greaterThan(u,vec2(0.)))&&all(lessThan(u,vec2(1.))))nb=texture(tNebel,u).rg;
-  vec3 c=texture(tBild,vUv).rgb; float ao=texture(tAO,vUv).r; c*=mix(vec3(.30,.27,.33),vec3(1.),ao); c+=texture(tGlanz,vUv).rgb*.34;
+  vec3 c=texture(tBild,vUv).rgb; float ao=texture(tAO,vUv).r; if(uRaum<.5&&d<1.)ao=mix(ao,1.,smoothstep(-.01,-.06,P.y)); c*=mix(vec3(.30,.27,.33),vec3(1.),ao); c+=texture(tGlanz,vUv).rgb*.34;
   if(uRaum<.5&&d<1.){ float wo=texture(tRausch,P.xz*.0085+vec2(uZeit*.0011,uZeit*.0006)).x*.65+texture(tRausch,P.xz*.021+vec2(uZeit*.0016,-uZeit*.0005)).y*.35; c*=1.-.20*smoothstep(.50,.66,wo); } // Wolkenschatten ziehen übers Land
   c=mix(c,vec3(.78,.84,.9)*uTon,uDunst*(d<1.?smoothstep(12.,70.,length(P-uKam))*.5+.12:.3));
   vec3 bild=film(c*uBelichtung*uTon); float l=lum(bild); bild=mix(vec3(l),bild,.90); bild=mix(bild,bild*bild*(3.-2.*bild),.22);

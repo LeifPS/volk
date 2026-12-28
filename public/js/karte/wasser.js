@@ -33,7 +33,7 @@ void main(){ vec2 p=vWelt.xz, uv=p/uGroesse; bool in_=all(greaterThan(uv,vec2(0.
   vec3 H=normalize(L+V); float sp=pow(max(0.,dot(n,H)),240.)*2.4+pow(max(0.,dot(n,H)),30.)*.13; farbe+=uSonnenfarbe*sp*uLicht*(1.-fl*.6);
   // Brandung: zwei wandernde Schaumsäume
   float r=texture(tRausch,p*.55+uZeit*.012).x, r2=texture(tRausch,p*1.9).y; float s1=d*(1.-fl)+fl*.2; float ph=fract(uZeit*.085+gross*2.); float band=smoothstep(.035,.0,abs(s1-.02-.085*(1.-ph))-.008)*ph*(1.-ph)*3.6; float saum=1.-smoothstep(.0,.03+.02*r,s1);
-  float schaum=clamp((band*.8+saum*.85)*smoothstep(.32,.62,r*.55+r2*.5),0.,1.)*(1.-fl)*moor; schaum+=smoothstep(.985,1.,texture(tRausch,p*.31+uZeit*.006).x*.6+w.x*.35+.36)*.35*step(.4,d)*uNah;
+  float schaum=clamp((band*.8+saum*.85)*smoothstep(.32,.62,r*.55+r2*.5),0.,1.)*(1.-fl)*moor; schaum+=smoothstep(.955,1.05,texture(tRausch,p*.31+uZeit*.006).x*.6+w.x*.35+.36)*.35*step(.4,d)*uNah;
   farbe=mix(farbe,vec3(.86,.93,.95)*(uSonnenfarbe*.8*uLicht+uHimmel*.3),clamp(schaum,0.,1.)); a=max(a,schaum*.92);
   if(uRegen>.0){ vec2 z=p*9.; vec2 i=floor(z); float t=fract(uZeit*1.4+hz(i)); float rr=length(fract(z)-.5); farbe+=uRegen*.10*smoothstep(.05,.0,abs(rr-t*.45))*(1.-t)*uNah; }
   if(uRaster>0.&&in_){ float k=hexRand(p-hexMitte(hexVon(p))); float b=.012+vTief*.0009; farbe*=1.-(1.-smoothstep(b*.4,b*1.6,k))*uRaster*.22; }
