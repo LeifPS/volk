@@ -38,8 +38,8 @@ function abspielen({ id, text }, fertig) {
   // Kleiner Film: Die Kamera fährt zum Wunder, es wächst aus seinem Gerüst. Ohne bekanntes Feld gibt es nur das Bild.
   const feld = Object.entries(Z.ansicht?.felder || {}).find(([, f]) => f.wu === id)?.[0], film = feld != null, alt = { x: kamera.zx, z: kamera.zz, w: kamera.zweite }; let fahrt = 0;
   if (film) {
-    alleFensterZu(); zentriereAuf(+feld, true, 10); wunderFeier(+feld); const t0 = performance.now(), f = kamera.film = { m: 0, neigung: .42, dreh: -.7, weite: 6.2, x: kamera.zx, y: .5, z: kamera.zz };
-    const lauf = (t) => { const p = Math.min(1, Math.max(0, (t - t0) / 10000)); f.m = Math.min(1, (t - t0) / 2200); f.dreh = -.75 + 1.25 * p; f.neigung = .50 - .13 * p; f.weite = 5.6 + 1.5 * p; fahrt = requestAnimationFrame(lauf); }; fahrt = requestAnimationFrame(lauf); document.body.classList.add('film');
+    alleFensterZu(); zentriereAuf(+feld, true, 10); wunderFeier(+feld); const t0 = performance.now(), mx = kamera.zx, mz = kamera.zz, f = kamera.film = { m: 0, neigung: .42, dreh: -.7, weite: 6.2, x: kamera.zx, y: .5, z: kamera.zz };
+    const lauf = (t) => { const p = Math.min(1, Math.max(0, (t - t0) / 10000)); f.m = Math.min(1, (t - t0) / 2200); f.dreh = -.75 + 1.25 * p; f.neigung = .50 - .13 * p; f.weite = 6.4 + 1.6 * p; f.x = mx + Math.sin(f.dreh) * 1.05; f.z = mz + Math.cos(f.dreh) * 1.05; fahrt = requestAnimationFrame(lauf); }; fahrt = requestAnimationFrame(lauf); document.body.classList.add('film');
   }
   const wurzel = el('div#wunder-ani' + (film ? '.film' : ''),
     film ? null : el('div.wf-strahlen'),

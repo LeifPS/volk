@@ -36,7 +36,8 @@ void main(){
     float ring=0.; float q=n+(r-.5)*.03; for(int i=1;i<=3;i++){ float s=float(i)*.085; ring+=smoothstep(.012,.0,abs(q-s))*(.55-.1*float(4-i)); } leer=mix(leer,tinte,clamp(ring,0.,1.)*.5*smoothstep(.01,.05,n));
     float saum=smoothstep(.30,.62,n+(texture(tRausch,E*.31).x-.5)*.16); leer*=1.-.34*smoothstep(.0,.42,n)*(1.-saum);
     bild=mix(leer,aus_,saum);
-  }
+  } else { // Weltraum: Unerforschtes liegt im Dunkeln, was gerade nicht beobachtet wird, ist blasser
+    bool ausserhalb=(d<1.&&P.y<-2.6)||any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.))); float saum=ausserhalb?1.:smoothstep(.28,.62,nb.r+(texture(tRausch,E*.12).x-.5)*.2); if(ausserhalb)nb.g=1.; vec3 fern=vec3(l)*vec3(.62,.72,.90)*.82; vec3 dunkel=bild*vec3(.20,.24,.34)+vec3(.004,.008,.018); bild=mix(dunkel,mix(mix(bild,fern,.55),bild,nb.g),d<1.?saum:max(saum,.75)); }
   bild=mix(bild,vec3(lum(bild)),uGrau);
   vec2 w=vUv-.5; bild*=1.-dot(w,w)*.42; bild+=(hz(gl_FragCoord.xy+fract(uZeit)*61.)-.5)/255.;
   aus=vec4(pow(max(bild,vec3(0.)),vec3(1.)),1.); }`);

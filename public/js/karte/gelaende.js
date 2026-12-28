@@ -48,6 +48,7 @@ vec3 gFarbe; vec3 gNormal; float gRau, gAO, gGlut;
 struct Stoff { vec3 f; vec3 n; };
 Stoff boden(vec2 p, float l, float mass){ vec2 u=p/mass; Stoff s; vec3 a=texture(tBoden,vec3(u,l)).rgb; vec3 mi=textureLod(tBoden,vec3(u,l),9.).rgb; a=mix(mi,a,mix(.42,.66,uNah)); vec3 b=texture(tBoden,vec3(u.yx*vec2(-.37,.37)+.31,l)).rgb; s.f=a*mix(vec3(1.),b/max(vec3(.02),vec3(dot(b,vec3(.33)))),.0)*(.72+.56*smoothstep(.1,.9,dot(b,vec3(.33))/max(.02,dot(textureLod(tBoden,vec3(u,l),9.).rgb,vec3(.33)))*.5)); vec3 n=texture(tBodenN,vec3(u,l)).rgb; s.n=vec3(n.xy*2.-1.,n.z); return s; }
 Stoff misch(Stoff a, Stoff b, float t){ t=smoothstep(.5-.24,.5+.24,t+(b.n.z-a.n.z)*.35*(1.-abs(t*2.-1.))); Stoff s; s.f=mix(a.f,b.f,t); s.n=mix(a.n,b.n,t); return s; }
+uniform vec4 uKugel[3]; float kugelRand(vec2 p){ float r=9.; for(int i=0;i<3;i++)r=min(r,length((p-uKugel[i].xy)/uKugel[i].z)); return r; }
 void gelaendeFarbe(){
   vec2 p=vWelt.xz, uv=p/uGroesse; float h=texture(tHoehe,uv).r;
   vec2 ng=texture(tNeigung,uv).rg; float grob=smoothstep(.10,.38,length(ng))*smoothstep(.10,.34,h)*(1.-uRaum*.4);
@@ -90,6 +91,7 @@ void gelaendeFarbe(){
   s.f=mix(vec3(dot(s.f,vec3(.3,.59,.11))),s.f,.80)*vec3(1.05,.99,.96);
   // großräumige Farbunterschiede, damit nichts gekachelt wirkt
   s.f*=mix(vec3(.80,.90,.80),vec3(1.16,1.07,.98),r1.z)*(.90+.20*r1.w)*(.93+.14*r2.x);
+  if(uRaum>.5)s.f*=mix(vec3(.50,.52,.60),vec3(1.12),smoothstep(.34,.60,warm))*(1.-.35*exp(-pow((warm-.42)/.07,2.))); // begehbares Land hebt sich vom Rest des Himmelskörpers ab
   gFarbe=s.f;
   vec3 T=normalize(vec3(1.,0.,0.)-N*N.x), Bt=cross(T,N); float dn=mix(.35,.95,uNah)*mix(.35,1.,smoothstep(.75,1.,rau))*(l1<4.5||abs(l1-8.)<.5?.55:1.); gNormal=normalize(N+(T*s.n.x-Bt*s.n.y)*dn);
   vec2 mu=texture(tMulde,uv).rg; gAO=clamp(1.-max(0.,mu.r-.5)*2.2-max(0.,mu.g-.5)*1.5,.25,1.)*mix(1.,.72+.5*s.n.z,.6*uNah); gFarbe*=mix(1.,1.16,clamp((.5-mu.r)*3.,0.,1.)); gRau=.95*rau;
@@ -100,21 +102,22 @@ void gelaendeFarbe(){
 /** Bodenhöhe für Netzpunkte: neben Wasser unter den Spiegel gesenkt, damit das Ufer im Wasser-Shader pixelgenau gezeichnet wird. */
 const BODEN_VERTEX = `\nfloat bodenHoehe(vec2 p){ vec2 u=p/uGroesse; float h=textureLod(tHoehe,clamp(u,0.,1.),0.).r; if(h>0.&&h<.2){ float m=h; for(int i=0;i<6;i++){ float w=float(i)*1.0472; m=min(m,textureLod(tHoehe,clamp((p+vec2(cos(w),sin(w))*.085)/uGroesse,0.,1.),0.).r); } if(m<0.)h=-.008; } return h; }\n`;
 /** Baut das Geländematerial (MeshStandardMaterial mit eigener Farbe, Normale und Höhe). */
-export function gelaendeMaterial() {
+export function gelaendeMaterial(kugel = false) {
   const m = new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0 });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, GU, XU);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 ort; uniform sampler2D tHoehe; uniform vec2 uGroesse; varying vec3 vWelt; varying float vTief;'+BODEN_VERTEX)
-      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
-      .replace('#include <begin_vertex>', `vec2 wp=ort.xy+position.xz*ort.z; float hh=bodenHoehe(wp); vec3 transformed=vec3(wp.x,hh-position.y,wp.y); vWelt=transformed;`)
+      .replace('#include <beginnormal_vertex>', kugel ? 'vec3 objectNormal=normal;' : 'vec3 objectNormal=vec3(0.,1.,0.);')
+      .replace('#include <begin_vertex>', kugel ? 'vec3 transformed=position; vWelt=(modelMatrix*vec4(position,1.)).xyz;' : `vec2 wp=ort.xy+position.xz*ort.z; float hh=bodenHoehe(wp); vec3 transformed=vec3(wp.x,hh-position.y,wp.y); vWelt=transformed;`)
       .replace('#include <project_vertex>', '#include <project_vertex>\nvTief=-mvPosition.z;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG)
-      .replace('#include <map_fragment>', 'gelaendeFarbe(); if(uRaum>.5&&vWelt.y<-.88)discard; marken(vWelt.xz,vTief); diffuseColor.rgb=mix(gFarbe,gMarke.rgb,gMarke.a);')
+      .replace('#include <map_fragment>', '' + (kugel ? 'if(kugelRand(vWelt.xz)<.95)discard; ' : 'if(uRaum>.5&&kugelRand(vWelt.xz)>.965)discard; ') + 'gelaendeFarbe(); marken(vWelt.xz,vTief); diffuseColor.rgb=mix(gFarbe,gMarke.rgb,gMarke.a);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRau;')
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gNormal,0.)).xyz);')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gAO; reflectedLight.directDiffuse*=mix(1.,gAO,.35);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gGlut*vec3(3.2,.62,.08)*(.8+.2*sin(uZeit*1.7+vWelt.x*9.))+gMarke.rgb*gMarke.a*.30;');
   };
+  m.customProgramCacheKey = () => 'gelaende' + kugel;
   return m;
 }
 export function gelaendeTiefe() {

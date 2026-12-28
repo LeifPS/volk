@@ -19,7 +19,7 @@ export class Licht {
   }
   /** t 0..1 Tageszeit; raum: im All steht die Sonne fest und hart */
   setzen(t, { raum = false, wetter = 'klar' } = {}) {
-    if (raum) { this.sonne.color.set('#fff6ea'); this.sonne.intensity = 3.9; this.himmel.color.set('#5a6c9a'); this.himmel.groundColor.set('#2a2c3a'); this.himmel.intensity = .8; this.szene.environmentIntensity = .22; this.nacht = 0; this.richtung.set(-.62, .62, .34).normalize(); }
+    if (raum) { this.sonne.color.set('#fff6ea'); this.sonne.intensity = 3.9; this.himmel.color.set('#5a6c9a'); this.himmel.groundColor.set('#2a2c3a'); this.himmel.intensity = .8; this.szene.environmentIntensity = .22; this.nacht = 0; this.richtung.set(.60, .62, .36).normalize(); }
     else {
       let i = 0; while (i < PHASEN.length - 2 && PHASEN[i + 1][0] <= t) i++;
       const a = PHASEN[i], b = PHASEN[i + 1], f = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))), w = wetter === 'klar' ? 1 : wetter === 'nebel' ? .72 : .66;

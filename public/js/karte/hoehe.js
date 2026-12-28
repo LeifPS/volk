@@ -22,7 +22,11 @@ const FORM = {
 export const HU = {
   uFelder: { value: new THREE.Vector2() }, uGroesse: { value: new THREE.Vector2() },
   tForm: { value: null }, tStoff: { value: null }, tHoehe: { value: null }, tMulde: { value: null }, tBelag: { value: null }, tBerg: { value: null }, tNeigung: { value: null },
+  uKugel: { value: [new THREE.Vector4(-999, -999, 1, 3.2), new THREE.Vector4(-999, -999, 1, 3.2), new THREE.Vector4(-999, -999, 1, 3.2)] },
 };
+/** Himmelskörper der Weltraumkarte: Mitte, Radius und Wölbung (von raum.js) */
+let kugeln = []; export function kugelnSetzen(K) { kugeln = K; K.forEach((k, i) => HU.uKugel.value[i].set(k.x, k.z, k.r, k.w)); }
+const kugelBei = (x, z) => kugeln.find((k) => Math.hypot(x - k.x, z - k.z) < k.r + 1.5);
 const STAND = [null, null];   // je Ebene: { texel, hoehe, mulde, belag, klein, daten }
 let gl = null, bergTex = null, aktiv = 0;
 export let DICHTE = 14;       // Texel je Einheit
@@ -60,14 +64,16 @@ function felderTexturen(e) {
       }
       if (g.wasser) { b1 = b2 = breite < .14 ? B.schnee : B.strand; }
     }
-    stoff.set([b1, b2, Math.round(m * 255), Math.round(Math.max(0, Math.min(1, breite)) * 255)], j * 4);
+    let vier = breite; if (e === 1) { const [x, z] = mitte(i), K = kugelBei(x, z); vier = F[3] > -5 ? 1 : 0; if (!vier && K) b1 = b2 = B[['mond', 'mars', 'eis'][K.art]]; }
+    stoff.set([b1, b2, Math.round(m * 255), Math.round(Math.max(0, Math.min(1, vier)) * 255)], j * 4);
   }
   const t = (d, typ) => { const x = new THREE.DataTexture(d, E.breite, E.hoehe, THREE.RGBAFormat, typ); x.needsUpdate = true; return x; };
   return { form: t(form, THREE.FloatType), stoff: t(stoff, THREE.UnsignedByteType) };
 }
 
 const FRAG_HOEHE = GLSL + /* glsl */`
-uniform sampler2D tForm, tBelag, tBerg; uniform vec2 uGroesse; uniform float uRaum;
+uniform sampler2D tForm, tBelag, tBerg; uniform vec2 uGroesse; uniform float uRaum; uniform vec4 uKugel[3];
+float kuppel(vec2 p){ float h=-9.; for(int i=0;i<3;i++){ vec2 d=(p-uKugel[i].xy)/uKugel[i].z; float r=dot(d,d); if(r<1.)h=max(h,1.9+uKugel[i].w*(sqrt(1.-r)-1.)); } return h; }
 float hoehe(vec2 p){
   vec2 q=p+rausch2(p*.8)*.24+rausch2(p*2.3+7.)*.11+rausch2(p*6.1+3.)*.035;
   vec4 bel=texture(tBelag,p/uGroesse);
@@ -96,7 +102,9 @@ float hoehe(vec2 p){
   if(mang>.02)lh=mix(lh,-.012+.08*(rausch(p*2.9)-.45),smoothstep(.2,.7,mang)*(1.-flach));
   lh=mix(lh,max(lh,.085),flach); lh+=kra*(1.-flach);
   float h;
-  if(uRaum>.5){ float x=clamp(s/.3,0.,1.); h=s>0.?mix(-.9,lh+.05,sqrt(x)):-.9-2.*smoothstep(0.,.3,-s); h+=(rausch(p*3.)-.5)*.12*(1.-x); return h; }
+  if(uRaum>.5){ float ku=kuppel(p); if(ku<-8.)return -9.; float x=smoothstep(.0,.34,s); float km=kuppel(hexMitte(hexVon(p))); if(km>-8.)ku=mix(ku,km+.05*clamp((ku-km)*4.,-1.,1.),flach*.94);
+    float klein=0.; for(int k=0;k<2;k++){ float sk=k==0?1.35:3.1; vec2 z=p*sk+float(k)*17.3, i=floor(z); for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){ vec2 q=i+vec2(a,b), m=hz2(q+3.7); if(hz(q+9.1)<.55){ float rr=.16+.26*hz(q+5.3), d=length(z-q-m)/rr; if(d<1.45)klein+=(d<1.?(d*d-1.)*.55+.12:.12*exp(-pow((d-1.)/.2,2.)))*rr/sk*.42; } } }
+    return ku+(lh-.085)*x+.055*x+klein*(1.-flach)*(1.-.55*x)+(rausch(p*3.)-.5)*.035; }
   if(s>0.)h=lh*pow(clamp(s/.24,0.,1.),.8); else { float x=clamp(-s/.45,0.,1.); h=-tief*(.32*smoothstep(0.,.25,x)+.68*x*x)-.03*smoothstep(0.,.06,-s); h+=.05*(rausch(p*1.7)-.5)*x; }
   h=mix(h,min(h,-.075),bett);
   return h; }`;
@@ -204,7 +212,7 @@ export function hoeheBei(x, z) {
   const S = STAND[aktiv]; if (!S?.daten) return 0;
   const u = Math.max(0, Math.min(S.kb - 1.001, x / S.m.b * S.kb - .5)), v = Math.max(0, Math.min(S.kh - 1.001, z / S.m.h * S.kh - .5));
   const i = u | 0, j = v | 0, fu = u - i, fv = v - j, o = j * S.kb + i, d = S.daten;
-  return (d[o] * (1 - fu) + d[o + 1] * fu) * (1 - fv) + (d[o + S.kb] * (1 - fu) + d[o + S.kb + 1] * fu) * fv;
+  const h = (d[o] * (1 - fu) + d[o + 1] * fu) * (1 - fv) + (d[o + S.kb] * (1 - fu) + d[o + S.kb + 1] * fu) * fv; return aktiv === 1 ? Math.max(0, h) : h;
 }
 /** Oberfläche (Boden oder Wasser). */
 export const flaecheBei = (x, z) => Math.max(aktiv === 0 ? 0.004 : -9, hoeheBei(x, z));

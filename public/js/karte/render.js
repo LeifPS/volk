@@ -9,6 +9,7 @@ import { Licht } from './licht.js';
 import { Bildaufbau, PU } from './nachbearbeitung.js';
 import * as K from './kamera.js';
 import { natur } from './natur.js';
+import { raum } from './raum.js';
 import { baustaubSetzen, laedtNoch, bauten } from './bauten.js';
 import { einheitenLaden, einheiten } from './einheiten.js';
 import { wackeln, wolke } from './effekte.js';
@@ -31,7 +32,7 @@ export const leistung = { ms: 0, bilder: 0 };
 let cv, gl, bild, licht, nebel, gelaende, wasser, bereit = false, sichtbar = new Set(), sichtAlt = -1, letzte = 0, breite = 1, hoehe = 1;
 export const szene = new THREE.Scene();
 /** Weitere Teile der Karte (Natur, Städte, Einheiten ...) melden sich hier an: { aufbauen?(), aendern?(gruppen), schritt?(t, dt, ansicht), ebene?(e) } */
-export const teile = [natur, bauten, einheiten, laufweg, schilder];
+export const teile = [raum, natur, bauten, einheiten, laufweg, schilder];
 anzeige.overlay = quelle.overlay = overlay;
 let fertig = 0, letzterMaler = [null, null];
 
@@ -106,7 +107,7 @@ export function schritt(t) {
   zeitAnteil = typeof optionen.zeit === 'number' ? optionen.zeit : optionen.tagnacht ? tageszeit() : .3; licht.setzen(zeitAnteil, { raum: e === 1, wetter }); licht.schattenFolgen(s.ecken);
   PU.uDunst.value += ((wetter === 'nebel' ? .55 : wetter === 'klar' ? .0 : .16) - PU.uDunst.value) * Math.min(1, dt); WU.uRegen.value = wetter === 'regen' ? 1 : 0;
   const n = licht.nacht; MU.uNacht.value = n; MU.uWind.value = wetter === 'regen' ? 1.8 : 1; PU.uTon.value.set(1 - .22 * n, 1 - .13 * n, 1 + .10 * n); PU.uBelichtung.value = 1.0 + .16 * n; GU.uJahr.value = Z.ansicht?.welt?.jahreszeit === 3 ? 1 : 0;
-  if (kachelErkundet) { const { nb, d } = kachelErkundet; gelaende.waehlen(e, s.rechteck, K.kamera.weite < 17 ? 0 : K.kamera.weite < 38 ? 1 : 2, (x, z) => d[Math.round(z / 6) * nb + Math.round(x / 6)]); }
+  if (kachelErkundet) { const { nb, d } = kachelErkundet; gelaende.waehlen(e, s.rechteck, K.kamera.weite < 17 ? 0 : K.kamera.weite < 38 ? 1 : 2, (x, z) => e === 1 || d[Math.round(z / 6) * nb + Math.round(x / 6)]); }
   wasser.folgen(s.rechteck);
   XU.uPuls.value = .5 + .5 * Math.sin(t / 260); XU.uGrenzen.value = optionen.grenzen === false ? 0 : 1; markenSetzen(e, overlay); punktSetzen(XU.uZeiger, overlay.hover, e); punktSetzen(XU.uWahl, wahlFeld(), e);
   { const m = overlay.markierung, r = m ? (m.bis - performance.now()) / 1600 : 0; if (m && r > 0 && ebeneVon(m.feld) === e) { const [x, z] = mitte(m.feld); XU.uFund.value.set(x, z, Math.min(1, r), r % 1); } else XU.uFund.value.z = 0; }
