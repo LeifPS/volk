@@ -67,7 +67,7 @@ function tempoLeiste() {
 export async function menueKnoepfe(knopf, vorbereiten, aufbauen, demoStarten) {
   const stand = await lesen(), M = [];
   if (stand) M.push(knopf('pfeil_rechts', 'Fortsetzen', () => los({ stand }, vorbereiten, aufbauen), { gold: true, klein: `${stand.name} · ${ZEITALTER[stand.zeitalter]?.name || ''} · ${stand.staedte} ${stand.staedte === 1 ? 'Stadt' : 'Städte'}` }));
-  M.push(knopf('karte', 'Neues Spiel', () => neuesSpiel(stand, vorbereiten, aufbauen), { gold: !stand }), knopf('wunder', 'Beispielreich ansehen', () => beispiel(demoStarten)));
+  M.push(knopf('karte', 'Neues Spiel', () => neuesSpiel(stand, vorbereiten, aufbauen), { gold: !stand }), knopf('sicht', 'Beispielreich ansehen', () => beispiel(demoStarten)));
   return M;
 }
 function neuesSpiel(stand, vorbereiten, aufbauen) {
@@ -78,6 +78,6 @@ function neuesSpiel(stand, vorbereiten, aufbauen) {
 }
 const ERA_BILD = ['krieger', 'legionaer', 'ritter', 'kanone', 'gewehrschuetze', 'panzer', 'duesenjaeger', 'kampfroboter', 'fusionszerstoerer', 'mondpanzer', 'sternenjaeger'];
 function beispiel(demoStarten) {
-  const f = fenster('Beispielreich ansehen', (i) => i.append(el('p', { text: 'Ein fertiges Reich mit sechs Städten zum Umschauen. Wähle das Zeitalter; hier wird nichts gespeichert.' }), el('div.era-wahl', ZEITALTER.map((z, k) => el('button.era-karte', { style: { '--zf': z.farbe }, onclick: () => { tonStarten(); ton('klick'); f.schliessen(); demoStarten(k); } }, symbol('einheit', ERA_BILD[k], { farbe: '#3d6fd0', px: 104 }), el('b', { text: z.name }), el('span', { text: z.beschreibung }))))), { breite: 'voll', symbol: symbol('ui', 'wunder', { px: 34 }) });
+  const f = fenster('Beispielreich ansehen', (i) => i.append(el('p', { text: 'Ein fertiges Reich mit sechs Städten zum Umschauen. Wähle das Zeitalter; hier wird nichts gespeichert.' }), el('div.era-wahl', ZEITALTER.map((z, k) => el('button.era-karte', { style: { '--zf': z.farbe }, onclick: () => { tonStarten(); ton('klick'); f.schliessen(); demoStarten(k); } }, symbol('einheit', ERA_BILD[k], { farbe: '#3d6fd0', px: 104 }), el('b', { text: z.name }), el('span', { text: z.beschreibung }))))), { symbol: symbol('ui', 'sicht', { px: 34 }) });
 }
 export const speicherHinweis = () => (speicherGeht ? 'Dein Spiel wird automatisch in diesem Browser gespeichert.' : 'Dieser Browser erlaubt hier kein Speichern – beim Schließen ist das Spiel weg.');

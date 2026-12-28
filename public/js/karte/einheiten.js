@@ -98,12 +98,12 @@ const hoehenMerk = new Map();
 function truppHoehe(F) { const n = F.fig[0][0]; let h = hoehenMerk.get(n); if (h == null) { const m = MODELL.get(n); if (!m) return .35; h = m.grenzen[4]; if (m.daten.anim === 'mensch' && m.daten.art !== 'mech') h = m.daten.gr * 1.12; else if (m.daten.anim === 'reiter') h = m.daten.gr * .655 + m.daten.gh * .55; h *= groesseVon(m.daten); hoehenMerk.set(n, h); } return h; }
 const SETS = [[[0, 0]], [[-.21, -.04], [.21, .04]], [[-.25, .12], [.25, .12], [0, -.24]]];
 function truppZeichnen(tr, F, y0, lauf, hp, form, O = {}) {
-  const farbe = volkRGB(volk(tr.volk)?.farbe || '#8a8a8a'), sets = SETS[min(2, form || 0)], n = F.fig.length, m = max(1, Math.ceil(n * sets.length * min(1, hp / 100 + .02))); let k = 0; const c = cos(tr.w), s = sin(tr.w), eng = sets.length > 1 ? .84 : 1.12;
+  const inStadt = staedte.has(tr.feld), farbe = volkRGB(volk(tr.volk)?.farbe || '#8a8a8a'), sets = SETS[min(2, form || 0)], n = F.fig.length, m = max(1, Math.ceil(n * sets.length * min(1, hp / 100 + .02))); let k = 0; const c = cos(tr.w), s = sin(tr.w), eng = sets.length > 1 ? .84 : 1.12;
   for (const [sx, sy] of sets) for (const [name, fx, fy] of F.fig) {
     if (k >= m) break; const md = MODELL.get(name); if (!md) { k++; continue; } const ax = fx * eng + sx * (n < 3 ? 1.35 : 1), ay = fy * eng + sy * (n < 3 ? 1.5 : 1); let x = tr.x + ax * c - ay * s, z = tr.z - ax * s - ay * c, w = tr.w + (n > 1 ? (hash01(k, 31) - .5) * .25 * (lauf ? .3 : 1) : 0), y = O.fest ?? (y0 == null ? max(0, hoeheBei(x, z)) : y0); const anim = md.daten.anim;
     if (anim === 'flug' || anim === 'sonde') { const h = md.daten.schwebt * 1.15; y = max(0, hoeheBei(tr.x, tr.z)) + h; if (['jet', 'prop', 'raum'].includes(md.daten.art) && !O.gerade) { const r = .46 + .05 * n, v = .50, wi = zeit * v / r + k / m * TAU + tr.saat * 6; x = tr.x + cos(wi) * r; z = tr.z + sin(wi) * r; w = zuW(-sin(wi), cos(wi)); } }
     let clip = tr.clip, t0 = tr.t0 - (['angriff', 'tod'].includes(clip) ? hash01(k, 77) * -.16 : hash01(k + tr.saat * 99, 41) * 4), fps = tr.fps; if (tr.sink) y -= tr.sink; if (O.anim && anim !== F.anim && F.anim === 'mix' && clip === 'geh') fps = null;
-    figur(name, x, y, z, w, farbe, (O.gr || 1) * groesseVon(md.daten), .5 + (hash01(k + tr.saat * 50, 12) - .5) * .9, tr.blitz, clip, t0, fps); k++;
+    figur(name, x, y, z, w, farbe, (O.gr || 1) * (inStadt ? 1 : groesseVon(md.daten)), .5 + (hash01(k + tr.saat * 50, 12) - .5) * .9, tr.blitz, clip, t0, fps); k++;
   }
 }
 function clipSetzen(tr, c, fps = null) { if (tr.clip !== c) { tr.clip = c; tr.t0 = zeit - (c === 'steh' || c === 'geh' ? tr.saat * 3 : 0); tr.fps = fps; } else if (fps != null && tr.fps && abs(fps / tr.fps - 1) > .22) { const p = (zeit - tr.t0) * tr.fps; tr.fps = fps; tr.t0 = zeit - p / fps; } else if (fps != null && !tr.fps) tr.fps = fps; }
