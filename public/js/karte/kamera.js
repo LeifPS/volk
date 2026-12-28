@@ -5,7 +5,7 @@ import { EB, aktiveEbene, setzeEbene, beiEbenenwechsel } from './ebene.js';
 
 export const kam3d = new THREE.PerspectiveCamera(30, 1, 1, 400); kam3d.rotation.order = 'YXZ';
 /** x, z: Blickpunkt am Boden; weite: Abstand der Kamera. ziel*: wohin sie gerade gleitet. zoom: grobes Maß für ältere Aufrufer. */
-export const kamera = { x: 160, z: 90, weite: 24, zx: 160, zz: 90, zweite: 24, versatz: 0, zversatz: 0, film: null, get zoom() { return 30 / this.weite; }, get y() { return this.z; } };
+export const kamera = { x: 160, z: 90, weite: 24, zx: 160, zz: 90, zweite: 24, versatz: 0, zversatz: 0, film: null, get zoom() { return 30 / this.weite; }, set zoom(z) { this.zweite = 30 / Math.max(.3, z); }, get y() { return this.z; } };
 export const WEITE_MIN = 6.5, WEITE_MAX = 74;
 const strahl = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
 let bildB = 1, bildH = 1;

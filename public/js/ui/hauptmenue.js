@@ -1,6 +1,6 @@
 // Hauptmenü (Startbildschirm): Fortsetzen, Spielen (Weltenliste, Welt erstellen/beitreten), Optionen, Lexikon,
 // Neuigkeiten, Hilfe, Mitwirkende. Läuft ohne Spiel und ohne Karte; eine Welt wird per Neuladen mit ?welt=<id> betreten.
-import { el, symbol, fenster, frageJaNein, oberstesFenster } from './basis.js';
+import { el, symbol, fenster, frageJaNein, oberstesFenster, ui } from './basis.js';
 import { T } from '../texte.js';
 import * as netz from '../kern/netz.js';
 import { tonStarten, ton, einstellungenSetzen, tonEinstellungen } from '../audio.js';
@@ -27,10 +27,11 @@ function lokalSetzen(neu) {
 }
 /** UI-Größe (90–130 %) auf alle Oberflächen außer der Karte anwenden. Auch beim Spielstart aufrufen. */
 export function uiGroesseAnwenden(g = lokal().ui_groesse) {
-  const z = [0.9, 1, 1.15, 1.3].includes(+g) ? +g : 1;
-  document.documentElement.style.setProperty('--ui-zoom', String(z));
+  const wunsch = [0.9, 1, 1.15, 1.3].includes(+g) ? +g : 1, klein = Math.min(innerWidth / 1440, innerHeight / 790), gross = Math.min(innerWidth / 2050, innerHeight / 1150), auto = klein < 1 ? Math.max(.58, klein) : gross > 1 ? Math.min(1.7, gross) : 1, z = Math.round(wunsch * auto * 100) / 100;
+  ui.zoom = z; document.documentElement.style.setProperty('--ui-zoom', String(z));
   document.body.classList.toggle('ui-gezoomt', z !== 1);
 }
+addEventListener('resize', () => uiGroesseAnwenden());
 
 // ------------------------------------------------------------------ Hintergrund: Bild aus dem Spiel, langsame Fahrt, Lichtstaub und Vögel
 function hintergrundStarten() {
@@ -68,7 +69,7 @@ export async function zeigeHauptmenue(o = {}) {
   let wurzel = document.getElementById('hauptmenue');
   if (!wurzel) { wurzel = el('div#hauptmenue'); document.body.append(wurzel); }
   document.getElementById('start')?.classList.add('versteckt');
-  const token = netz.gespeichertesToken();
+  const token = window.VOLK_LOKAL ? null : netz.gespeichertesToken();
   const info = token ? await netz.ich() : null;
   if (token && info && !info.ok && info.fehler) netz.tokenSpeichern(null);
   const angemeldet = !!(info && info.ok);
@@ -77,16 +78,19 @@ export async function zeigeHauptmenue(o = {}) {
   const knopf = (sym, text, klick, o2 = {}) => el('button.menue-knopf' + (o2.gold ? '.gold' : ''), { onclick: () => { tonStarten(); ton('klick'); klick(); }, disabled: o2.aus || null }, symbol('ui', sym, { px: 34 }), el('span', { text }), o2.klein ? el('small', { text: o2.klein }) : null);
   const mitAnmeldung = (f) => () => { if (angemeldet) f(); else o.anmelden?.('anmelden', () => zeigeHauptmenue(o)); };
 
+  // Ohne Server (Vorschau): eigene Einträge zum Starten, keine Anmeldung
+  const lokalTeil = window.VOLK_LOKAL ? await import('../lokal.js') : null, lokalKn = lokalTeil ? await lokalTeil.menueKnoepfe(knopf, o.vorbereiten, o.aufbauen, o.demoStarten) : null;
   const knoepfe = el('nav.menue-liste',
-    zuletzt ? knopf('pfeil_rechts', M.fortsetzen, () => weltBetreten(zuletzt.id), { gold: true, klein: zuletzt.name }) : null,
-    knopf('karte', M.spielen, mitAnmeldung(() => weltenFenster()), { gold: !zuletzt }),
+    ...(lokalKn || []),
+    lokalKn ? null : zuletzt ? knopf('pfeil_rechts', M.fortsetzen, () => weltBetreten(zuletzt.id), { gold: true, klein: zuletzt.name }) : null,
+    lokalKn ? null : knopf('karte', M.spielen, mitAnmeldung(() => weltenFenster()), { gold: !zuletzt }),
     knopf('einstellungen', M.optionen, optionenFenster),
     knopf('lexikon', M.lexikon, async () => (await import('./lexikon.js')).oeffneLexikon()),
     knopf('meldung', M.neuigkeiten, neuigkeitenFenster),
     knopf('hilfe', M.hilfe, hilfeFenster),
     knopf('krone', M.mitwirkende, mitwirkendeFenster),
   );
-  const konto = el('div.menue-konto', angemeldet
+  const konto = lokalTeil ? el('div.menue-konto', { text: 'Vorschau der neuen Grafik. ' + lokalTeil.speicherHinweis() }) : el('div.menue-konto', angemeldet
     ? [el('span', { text: M.angemeldetAls + ' ' }), el('b', { text: info.name }), ' · ', el('a', { href: '#', text: M.abmelden, onclick: async (e) => { e.preventDefault(); if (await frageJaNein(M.abmelden, M.abmeldenFrage, M.abmelden)) { netz.abmelden(); zeigeHauptmenue(o); } } })]
     : [el('a', { href: '#', text: M.anmelden, onclick: (e) => { e.preventDefault(); o.anmelden?.('anmelden', () => zeigeHauptmenue(o)); } }), ' · ', el('a', { href: '#', text: M.registrieren, onclick: (e) => { e.preventDefault(); o.anmelden?.('registrieren', () => zeigeHauptmenue(o)); } }), ' · ', el('a', { href: '?demo=1', text: T.demo })]);
   wurzel.replaceChildren(el('div#menue-bild'), el('div.menue-schleier'), bg.cv,

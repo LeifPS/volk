@@ -1,6 +1,6 @@
 // Forschungs- und Kulturbaum (eine Ansicht, zwei Datenquellen, siehe QUELLEN): großes Vollbild-Fenster mit dem ganzen Baum (Canvas), Suche/Filter, Detailpanel und Warteschlangen-Leiste.
 // Verschieben per Ziehen (Maus/Touch), Zoom per Mausrad, Zwei-Finger-Geste und Knöpfen.
-import { el, symbol, fenster, fehler, toast, zahl, dauerText, balken, tip } from './basis.js';
+import { ui, el, symbol, fenster, fehler, toast, zahl, dauerText, balken, tip } from './basis.js';
 import { EUREKAS_FORSCHUNG, EUREKAS_CIVIC } from '../../shared/daten/eurekas.js';
 import { sprite } from '../grafik/bilder.js';
 import { T } from '../texte.js';
@@ -778,7 +778,7 @@ function oeffneBaum(quelle, id) {
 
   offen = { waehle, fenster: f };
   groesse();
-  ansicht.s = Math.max(0.86, Math.min(1, bh / L.H));
+  ansicht.s = Math.max(0.86, Math.min(1, bh / L.H)) * Math.max(.7, Math.min(1.5, ui.zoom));
   leisteZeichnen();
   if (id && Q.nach[id]) { waehle(id, false); bewegeZu(ziel(id, ansicht.s), false); }
   else bewegeZu(ziel(startId(), ansicht.s), false);

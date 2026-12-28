@@ -1,7 +1,7 @@
 // Geführtes, interaktives Tutorial: kleine, nicht-modale Sprechblase am unteren Rand mit Markierung des
 // relevanten Bedienelements. Erkennt Fortschritt über Zustandsänderungen und Ereignisse, ist jederzeit überspringbar
 // und speichert den Stand auf dem Server (befehl 'tutorial'). Blockiert das Spiel nie.
-import { el, symbol, toast, fensterOffen, dauerText } from './basis.js';
+import { ui, el, symbol, toast, fensterOffen, dauerText } from './basis.js';
 import { T } from '../texte.js';
 import { Z, an, du, eigeneStaedte, eigeneEinheiten, aktuellesFeld, serverJetzt } from '../kern/zustand.js';
 import { befehl } from '../kern/netz.js';
@@ -140,12 +140,12 @@ function markieren(ziel) {
   const r = ziel && ziel.isConnected ? ziel.getBoundingClientRect() : null;
   if (blase) blase.style.bottom = '';
   if (!r || !r.width || klein || erledigt) { rahmen.classList.add('versteckt'); pfeil.classList.add('versteckt'); return; }
-  Object.assign(rahmen.style, { left: r.left - 5 + 'px', top: r.top - 5 + 'px', width: r.width + 10 + 'px', height: r.height + 10 + 'px' });
+  const m = ui.zoom; Object.assign(rahmen.style, { left: r.left / m - 5 + 'px', top: r.top / m - 5 + 'px', width: r.width / m + 10 + 'px', height: r.height / m + 10 + 'px' });
   rahmen.classList.remove('versteckt');
   const untenHaelfte = r.top + r.height / 2 > innerHeight / 2;
   pfeil.classList.toggle('unten', untenHaelfte); pfeil.classList.toggle('oben', !untenHaelfte);
-  pfeil.style.left = Math.round(r.left + r.width / 2 - 22) + 'px';
-  pfeil.style.top = Math.round(untenHaelfte ? r.top - 52 : r.bottom + 12) + 'px';
+  pfeil.style.left = Math.round((r.left + r.width / 2) / m - 22) + 'px';
+  pfeil.style.top = Math.round(untenHaelfte ? r.top / m - 52 : r.bottom / m + 12) + 'px';
   pfeil.classList.remove('versteckt');
   // Die Blase darf Ziel und Pfeil nicht verdecken: notfalls darüber schieben.
   if (blase && untenHaelfte) {

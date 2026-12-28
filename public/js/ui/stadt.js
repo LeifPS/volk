@@ -1,5 +1,5 @@
 // Stadtfenster: Übersicht (Erträge, Wachstum, Grenzen, Zufriedenheit, Verteidigung, Unterhalt), Bauen, Gebäude, Felder.
-import { el as basisEl, symbol, fenster, frageJaNein, toast, fehler, zahl, vorzeichen, dauerText, uhrzeit, balken, tip } from './basis.js';
+import { ui, el as basisEl, symbol, fenster, frageJaNein, toast, fehler, zahl, vorzeichen, dauerText, uhrzeit, balken, tip } from './basis.js';
 import { T } from '../texte.js';
 import { Z, an, du, stadt as stadtVon, feldInfo, eigeneStaedte, aktuellesGold, aktuellesLager, serverJetzt, erkundet } from '../kern/zustand.js';
 import { befehl, frage } from '../kern/netz.js';
@@ -135,8 +135,8 @@ export function oeffneStadt(id, reiter) {
 
 /** Die Karte fährt zur Stadt und rückt sie in die freie Fläche links neben dem Fenster. */
 function karteZurStadt(s, neu) {
-  const b = Math.min(innerWidth, Math.max(560, Math.min(700, innerWidth * .42))); document.documentElement.style.setProperty('--seitenbreite', Math.round(b) + 'px');
-  if (neu) offen.weite = kamera.zweite; kamera.zversatz = innerWidth > 900 ? b / innerWidth : 0; zentriereAuf(s.feld, true, Math.min(kamera.zweite, 19));
+  const b = Math.min(innerWidth, Math.max(560 * ui.zoom, Math.min(700 * ui.zoom, innerWidth * .46))); document.documentElement.style.setProperty('--seitenbreite', Math.round(b / ui.zoom) + 'px');
+  if (neu) offen.weite = kamera.zweite; kamera.zversatz = innerWidth > 620 ? b / innerWidth : 0; zentriereAuf(s.feld, true, Math.min(kamera.zweite, 19));
 }
 function karteZurueck() { kamera.zversatz = 0; overlay.felder = null; overlay.feldKlick = null; neuZeichnen(); }
 
@@ -718,7 +718,7 @@ function feldInfoEl(s, i) {
     el('div.klein', { text: S().proStunde }),
     r ? el('div.st-zeile', symbol('rohstoff', r.id), el('span', { text: r.name + (erschlossen(i, r) ? '' : ' ' + S().nichtErschlossen) })) : null,
     r && r.liefert && erschlossen(i, r) ? el('div.klein', { text: S().liefert(Object.entries(r.liefert).map(([gg, n]) => `${n * (['holz', 'stein', 'marmor', 'lehm', 'salz'].includes(gg) ? F : 1)} ${LAGER_NAMEN[gg] || gg}/h`).join(', ')) }) : null,
-    f.v ? el('div.st-zeile', symbol('ui', 'arbeiten'), el('span', { text: (VERBESSERUNG[f.v]?.name || f.v) + (f.pl > serverJetzt() ? ' ' + S().gepluendert : '') })) : null,
+    f.v ? el('div.st-zeile', symbol('ui', 'arbeiten'), el('span', { text: (VERBESSERUNG[f.v]?.name || f.v) + (f.pl > serverJetzt() ? ' ' + S().feldGepluendert : '') })) : null,
     f.w ? el('div.st-zeile', symbol('ui', 'bewegen'), el('span', { text: VERBESSERUNG[f.w]?.name || f.w })) : null,
     el('div.klein', { class: (s.arbeit || []).includes(i) ? 'gold-t' : '', text: status }),
   );

@@ -4,6 +4,7 @@ import { mitte, ebeneVon } from './welt.js';
 import { hoeheBei } from './hoehe.js';
 import * as K from './kamera.js';
 import { sichtbare, zahlen, bereichVon } from './einheiten.js';
+import { ui } from '../ui/basis.js';
 import { sprite, glyphPfad, hatSprite } from '../grafik/bilder.js';
 import { EINHEIT, ZEITALTER } from '../../shared/daten/index.js';
 import { Z, erkundet, serverJetzt, volk, melde, aktuellesFeld } from '../kern/zustand.js';
@@ -62,7 +63,7 @@ export const schilder = {
   init() { aufbauen(); },
   ebene() { for (const M of [banner, fahnen, marken, buerger]) { for (const b of M.values()) b.el.remove(); M.clear(); } },
   schritt({ t, e, sichtbar }) {
-    const a = Z.ansicht, w = K.kamera.weite, H = innerHeight, B = innerWidth; void sichtbar; const gr = Math.max(.56, Math.min(1.18, 20 / w * .62 + .42)); ebene.classList.toggle('fern', w > 46); ebene.style.setProperty('--s', gr.toFixed(3));
+    const a = Z.ansicht, w = K.kamera.weite, H = innerHeight, B = innerWidth; void sichtbar; const gr = Math.max(.56, Math.min(1.18, 20 / w * .62 + .42)) * Math.pow(ui.zoom, .75); ebene.classList.toggle('fern', w > 46); ebene.style.setProperty('--s', gr.toFixed(3));
     const lahm = t - letzte > 200; if (lahm) letzte = t;
     // Städte
     const da = new Set(), spione = new Map(); for (const x of Object.values(a.einheiten)) if (x.volk === Z.volk && x.spion && ['vor_ort', 'mission'].includes(x.spion.phase)) spione.set(x.spion.stadt, x.spion.phase === 'mission' ? 2 : spione.get(x.spion.stadt) || 1);
@@ -75,7 +76,7 @@ export const schilder = {
     while (zahlen.length) { const n = zahlen.shift(), el = neu('div', 'sch-zahl', zahlenE); el.textContent = n.text; el.style.color = n.farbe; offeneZahlen.push({ ...n, el, t }); }
     for (let k = offeneZahlen.length - 1; k >= 0; k--) { const n = offeneZahlen[k], p = (t - n.t) / 1500; if (p >= 1) { n.el.remove(); offeneZahlen.splice(k, 1); continue; } const [sx, sy] = K.schirm(n.x, n.y + p * .35, n.z), g = p < .12 ? .5 + p / .12 * .75 : Math.max(1, 1.25 - (p - .12) * 2); n.el.style.transform = `translate3d(${sx}px,${sy}px,0) translate(-50%,-50%) scale(${g})`; n.el.style.opacity = p > .65 ? (1 - p) / .35 : 1; }
     // Bürger und Erträge auf den Feldern, solange das Stadtfenster die Felder zeigt
-    const F2 = anzeige.overlay?.felder; if (F2 || buerger.size) { const noetig = new Set(); if (F2) for (const [i, f] of F2) { if (ebeneVon(i) !== e) continue; noetig.add(i); let m = buerger.get(i); const sig = f.art + f.ertrag; if (!m || m.sig !== sig) { m?.el.remove(); m = feldMarke(i, f); m.sig = sig; buerger.set(i, m); } const [x, z] = mitte(i), [sx, sy, sz] = K.schirm(x, Math.max(0, hoeheBei(x, z)) + .1, z + .18); m.el.style.display = sz > 1 ? 'none' : ''; m.el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${Math.max(.62, Math.min(1.15, 17 / w)).toFixed(3)})`; } for (const [i, m] of buerger) if (!noetig.has(i)) { m.el.remove(); buerger.delete(i); } }
+    const F2 = anzeige.overlay?.felder; if (F2 || buerger.size) { const noetig = new Set(); if (F2) for (const [i, f] of F2) { if (ebeneVon(i) !== e) continue; noetig.add(i); let m = buerger.get(i); const sig = f.art + f.ertrag; if (!m || m.sig !== sig) { m?.el.remove(); m = feldMarke(i, f); m.sig = sig; buerger.set(i, m); } const [x, z] = mitte(i), [sx, sy, sz] = K.schirm(x, Math.max(0, hoeheBei(x, z)) + .1, z + .18); m.el.style.display = sz > 1 ? 'none' : ''; m.el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${(Math.max(.62, Math.min(1.15, 17 / w)) * Math.pow(ui.zoom, .7)).toFixed(3)})`; } for (const [i, m] of buerger) if (!noetig.has(i)) { m.el.remove(); buerger.delete(i); } }
     // Beschriftete Felder (Nachbarschaftsbonus bei der Wahl eines Bauplatzes)
     const B2 = anzeige.overlay?.beschriftung; if (B2 || marken.size) { const noetig = new Set(); if (B2) for (const [i, text] of B2) { if (ebeneVon(i) !== e) continue; noetig.add(i); let m = marken.get(i); if (!m) { m = { el: neu('div', 'sch-marke', zahlenE) }; marken.set(i, m); } m.el.textContent = text; const [x, z] = mitte(i), [sx, sy] = K.schirm(x, Math.max(0, hoeheBei(x, z)) + .1, z); m.el.style.transform = `translate3d(${sx}px,${sy}px,0) translate(-50%,-50%)`; } for (const [i, m] of marken) if (!noetig.has(i)) { m.el.remove(); marken.delete(i); } }
   },

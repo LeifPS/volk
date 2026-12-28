@@ -13,7 +13,7 @@ export function el(tag, attr, ...kinder) {
     if (k === 'text') e.textContent = v;
     else if (k === 'html') e.innerHTML = v;
     else if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
-    else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+    else if (k === 'style' && typeof v === 'object') { for (const [n, w] of Object.entries(v)) if (n.startsWith('--')) e.style.setProperty(n, w); else if (w != null) e.style[n] = w; }
     else if (k === 'tip') tip(e, v);
     else e.setAttribute(k, v === true ? '' : v);
   }
@@ -89,6 +89,8 @@ export function toast(text, art = 'info', o = {}) {
 export const fehler = (text) => toast(text, 'fehler', { symbol: 'warnung' });
 
 // ---------- Tooltips (Maus: Hover, Touch: langes Drücken auf Elemente der Oberfläche) ----------
+/** Größe der Oberfläche: Einstellung mal Anpassung an kleine und sehr große Fenster */
+export const ui = { zoom: 1 };
 let tipEl = null, tipQuelle = null;
 setInterval(() => { if (tipQuelle && !tipQuelle.isConnected) versteckeTip(); }, 400);
 export function tip(e, text) {
@@ -113,12 +115,12 @@ function zeigeTip(e, ev) {
   tipEl.classList.remove('versteckt');
   platziere(ev);
 }
-function platziere(ev) {
-  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
-  let x = ev.clientX + 14, y = ev.clientY + 14;
+function platziere(ev) { // Bildschirmpunkte in das vergrößerte oder verkleinerte Maß der Oberfläche umrechnen
+  const r = tipEl.getBoundingClientRect(), w = r.width, h = r.height;
+  let x = ev.clientX + 14, y = ev.clientY + 16;
   if (x + w > innerWidth - 4) x = ev.clientX - w - 10;
   if (y + h > innerHeight - 4) y = ev.clientY - h - 10;
-  tipEl.style.left = Math.max(4, x) + 'px'; tipEl.style.top = Math.max(4, y) + 'px';
+  tipEl.style.left = Math.max(4, x) / ui.zoom + 'px'; tipEl.style.top = Math.max(4, y) / ui.zoom + 'px';
 }
 export function versteckeTip() { tipEl?.classList.add('versteckt'); tipQuelle = null; }
 

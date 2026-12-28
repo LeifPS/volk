@@ -796,7 +796,7 @@ T.stadt = {
   grenzAuto: 'Automatisch (wertvollstes Feld)', grenzGewaehlt: 'Gewähltes Feld', grenzZuruecksetzen: 'Auf automatisch stellen', grenzGesetzt: 'Die Stadt wächst als Nächstes zu diesem Feld.', grenzAutoGesetzt: 'Die Stadt wählt ihr nächstes Feld wieder selbst.', legGrenzZiel: 'Nächstes Feld der Ausbreitung', legGrenzMoeglich: 'Mögliches Ziel der Ausbreitung',
   felderHilfe: (r) => `Tippe ein Feld im Umkreis von ${r} an, um es zu bewirtschaften oder freizugeben. Jeder Einwohner bearbeitet ein Feld.`,
   auto: 'Automatisch', autoTip: 'Die Stadt wählt selbst die besten Felder (und tut das auch weiterhin, wenn sie wächst).', autoGesetzt: 'Die Stadt wählt ihre Felder jetzt selbst.',
-  feldInfo: 'Feld', unerforscht: 'Unerforscht', fluss: 'Fluss', proStunde: 'Erträge pro Stunde', nichtErschlossen: '(noch nicht erschlossen)', gepluendert: '(geplündert)',
+  feldInfo: 'Feld', unerforscht: 'Unerforscht', fluss: 'Fluss', proStunde: 'Erträge pro Stunde', nichtErschlossen: '(noch nicht erschlossen)', feldGepluendert: '(geplündert)',
   liefert: (t) => `Liefert ${t} ins Reichslager`,
   feldZentrum: 'Stadtzentrum – wird immer bewirtschaftet.', feldAussen: 'Gehört nicht zu dieser Stadt.', feldZuWeit: 'Zu weit weg zum Bewirtschaften.',
   feldBewirtschaftet: 'Wird bewirtschaftet – antippen zum Freigeben.', feldFrei: 'Nicht bewirtschaftet – antippen, um hier zu arbeiten.',

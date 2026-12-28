@@ -29,8 +29,16 @@ async function karteStarten(von, bis) {
   await bilderLaden();
 }
 
+/** Beispielreich eines Zeitalters (ohne Server) */
+async function demoStarten(zeitalter) {
+  window.volkLaden?.zeigen?.('Die Welt wird geformt …'); laden(null, 0.12); await new Promise((r) => setTimeout(r, 30));
+  karte(); await karteStarten(0.15, 0.6); hauptmenueWeg();
+  const demo = await import('./demo.js'); await demo.starteDemo(new URLSearchParams({ demo: 1, zeitalter }));
+}
+
 async function start() {
   uiGroesseAnwenden();
+  if (window.VOLK_LOKAL) { bilderLaden(); return zeigeHauptmenue({ vorbereiten: async () => { await karteStarten(0.15, 0.6); hauptmenueWeg(); }, aufbauen: (neu) => spielAufbauen(neu), demoStarten: (k) => demoStarten(k).catch((e) => { console.error(e); laden('Fehler: ' + e.message); }) }); }
   if (params.get('demo')) {
     laden('Die Welt wird geformt …', 0.12);
     await new Promise((r) => setTimeout(r, 30)); // Ladebildschirm einmal zeichnen lassen

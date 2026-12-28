@@ -151,7 +151,7 @@ function kulturZeichnen() {
 }
 function forschungZeichnen() {
   kulturZeichnen(); const f = du()?.forschung; if (!f) return; const fo = f.aktiv ? FORSCHUNG[f.aktiv] : null; forschungsEl.classList.toggle('blink', !fo);
-  if (!fo) { fortschrittsTafel(forschungsEl, 'leer', () => [el('div.fo-zeile', symbol('ui', 'forschung', { px: 48 }), el('div.fo-text', el('div.fo-name', { text: T.keineForschung })))], 0, ''); return; }
+  if (!fo) { fortschrittsTafel(forschungsEl, 'leer', () => [el('div.fo-zeile', symbol('ui', 'forschung', { px: 48 }), el('div.fo-text', el('div.fo-name.umbruch', { text: T.keineForschung })))], 0, ''); return; }
   const p = forschungsFortschritt(), rest = f.fertig_um ? f.fertig_um - serverJetzt() : null;
   fortschrittsTafel(forschungsEl, f.aktiv + JSON.stringify(du()?.eurekas?.stand?.f?.[f.aktiv] || 0) + !!du()?.eurekas?.erfuellt?.['f:' + f.aktiv], () => [el('div.fo-zeile', ring(p, symbol('forschung', f.aktiv, { px: 48 })), el('div.fo-text', el('div.fo-name', { text: fo.name }), el('div.fo-rest', el('span'), el('span')), eurekaZeile('f', f.aktiv, fo)))], p, dauerText(rest));
 }

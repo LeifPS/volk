@@ -94,15 +94,16 @@ export function oeffneEinstellungen() {
       setTimeout(() => { const s = eigeneEinheiten().find((e) => e.typ === 'siedler'); if (s) { waehle({ art: 'einheit', id: s.id }); zentriereAuf(s.feld, true); } else if (r.feld != null) zentriereAuf(r.feld, true); }, 300);
     } }, symbol('ui', 'gruenden'), E.neuanfang);
     const abKnopf = el('button.knopf', { onclick: async () => {
+      if (window.VOLK_LOKAL) { (await import('../lokal.js')).insMenue(); return; }
       if (Z.demo) { location.href = location.pathname; return; }
       if (!(await frageJaNein(E.abmelden, E.abmeldenFrage, E.abmelden))) return;
       try { abmelden(); } catch (e) { console.error(e); }
       setTimeout(() => { location.href = location.pathname; }, 150);
-    } }, symbol('ui', 'pfeil_links'), Z.demo ? E.demoVerlassen : E.abmelden);
+    } }, symbol('ui', 'pfeil_links'), Z.lokal ? T.menue_haupt.hauptmenue : Z.demo ? E.demoVerlassen : E.abmelden);
     i.append(el('div.einst-gruppe', el('h3', { text: E.konto }),
-      d ? el('div.einst-info', el('span.lex-farbe', { style: { display: 'inline-block', width: '14px', height: '14px', border: '2px solid var(--rand)', background: d.farbe, verticalAlign: '-2px', marginRight: '6px' } }), el('b', { text: d.name || '' }), Z.konto && !Z.demo ? ` · ${E.angemeldet} ${typeof Z.konto === 'object' ? Z.konto.name || '' : Z.konto}` : '') : null,
+      d ? el('div.einst-info', el('span.lex-farbe', { style: { display: 'inline-block', width: '14px', height: '14px', border: '2px solid var(--rand)', background: d.farbe, verticalAlign: '-2px', marginRight: '6px' } }), el('b', { text: d.name || '' }), Z.konto && !Z.demo && !Z.lokal ? ` · ${E.angemeldet} ${typeof Z.konto === 'object' ? Z.konto.name || '' : Z.konto}` : '') : null,
       Z.demo ? el('div.einst-info.gold-t', { text: E.demo }) : null,
-      el('div.einst-knoepfe', Z.demo ? null : el('button.knopf.gold', { onclick: async () => {
+      el('div.einst-knoepfe', Z.demo || Z.lokal ? null : el('button.knopf.gold', { onclick: async () => {
         if (!(await frageJaNein(T.menue_haupt.hauptmenue, T.menue_haupt.hauptmenueFrage, T.menue_haupt.hauptmenue))) return;
         (await import('./hauptmenue.js')).zumHauptmenue();
       } }, symbol('ui', 'menue'), T.menue_haupt.hauptmenue), abKnopf, neuKnopf),
