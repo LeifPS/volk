@@ -25,13 +25,16 @@ float f3(vec3 p){ float s=0.,a=.5; for(int i=0;i<5;i++){ s+=a*n3(p); p=p*2.03+1.
 const KV = 'varying vec3 vN,vP,vL; void main(){ vL=normalize(position); vN=normalize(transpose(inverse(mat3(modelMatrix)))*normal); vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }';
 const matErde = () => new THREE.ShaderMaterial({ uniforms: RU, vertexShader: KV, fragmentShader: RAUSCH + /* glsl */`
 uniform vec3 uSonneR; uniform float uZeit; varying vec3 vN,vP,vL;
-void main(){ vec3 p=vL, N=normalize(vN), V=normalize(cameraPosition-vP); float k=f3(p*2.1+vec3(3.1,.4,7.))+.28*f3(p*6.+2.)-.14; float land=smoothstep(.505,.525,k), br=abs(p.y);
-  vec3 meer=mix(vec3(.012,.10,.25),vec3(.02,.27,.38),smoothstep(.42,.51,k)); float tr=f3(p*5.+9.); vec3 l=mix(vec3(.10,.24,.06),vec3(.36,.27,.12),smoothstep(.40,.60,tr+.35*(.5-abs(br-.33)*2.))); l=mix(l,vec3(.30,.26,.20),smoothstep(.62,.72,k)); l=mix(l,vec3(.86,.9,.95),smoothstep(.72,.86,br+.12*(tr-.5)));
-  vec3 c=mix(meer,l,land); float eis=smoothstep(.84,.90,br+.10*(tr-.5)); c=mix(c,vec3(.88,.93,.98),eis);
-  float d=dot(N,uSonneR), tag=smoothstep(-.10,.28,d); vec3 H=normalize(uSonneR+V); float gl=pow(max(0.,dot(N,H)),70.)*(1.-land)*1.4*tag;
+void main(){ vec3 p=vL, N=normalize(vN), V=normalize(cameraPosition-vP);
+  vec3 q=p+.10*(vec3(n3(p*5.),n3(p*5.+9.),n3(p*5.+17.))-.5); float k=f3(q*2.1+vec3(3.1,.4,7.))+.30*f3(p*8.+2.)-.15; float land=smoothstep(.505,.517,k), br=abs(p.y), fein=f3(p*26.), tr=f3(p*5.5+9.);
+  vec3 meer=mix(vec3(.008,.065,.19),vec3(.02,.24,.36),smoothstep(.43,.51,k)); vec3 l=mix(vec3(.07,.19,.045),vec3(.40,.30,.15),smoothstep(.40,.58,tr+.35*(.5-abs(br-.33)*2.))); l*=.62+.76*fein; l=mix(l,vec3(.30,.26,.21)*(.5+fein),smoothstep(.60,.72,k+.10*(fein-.5))); l=mix(l,vec3(.86,.9,.95),smoothstep(.72,.86,br+.16*(tr-.5)));
+  vec3 c=mix(meer,l,land); float eis=smoothstep(.84,.90,br+.12*(tr-.5)); c=mix(c,vec3(.88,.93,.98),eis);
+  float d=dot(N,uSonneR), tag=smoothstep(-.10,.28,d); vec3 H=normalize(uSonneR+V); float gl=(pow(max(0.,dot(N,H)),90.)*.9+pow(max(0.,dot(N,H)),12.)*.10)*(1.-land)*tag;
   vec3 nacht=vec3(1.,.62,.25)*land*(1.-eis)*smoothstep(.62,.80,n3(p*42.)*.55+n3(p*11.)*.5)*1.6*(1.-tag);
-  float wo=smoothstep(.50,.72,f3(p*3.2+vec3(uZeit*.0035,0.,uZeit*.002))+.20*f3(p*11.-uZeit*.004)-.06); c=c*(.03+2.1*max(0.,d))+gl; c=mix(c,vec3(1.)*(.03+1.75*max(0.,d*.9+.05)),wo*.82); nacht*=1.-wo*.8;
-  float fr=pow(1.-max(0.,dot(N,V)),2.6); c+=vec3(.16,.46,1.)*fr*(.05+1.7*tag); gl_FragColor=vec4(c+nacht,1.); }` });
+  // Wolken: verwirbelte Bänder mit ausgefransten Rändern und Schatten
+  vec3 z=p*vec3(3.0,5.2,3.0)+vec3(uZeit*.0035,0.,uZeit*.002); vec3 wa=vec3(f3(z*.9+3.),f3(z*.9+11.),f3(z*.9+23.))-.5; float wf=f3(z+wa*2.6), wo=smoothstep(.49,.68,wf+.30*(f3(p*21.+wa*3.-uZeit*.004)-.5)); float sch=smoothstep(.50,.66,f3(z+wa*2.6+uSonneR*.10));
+  c=c*(.03+2.0*max(0.,d))*(1.-.42*sch*(1.-wo))+gl*(1.-wo); c=mix(c,vec3(.98,1.,1.04)*(.03+1.55*max(0.,d*.9+.05))*(.80+.34*f3(p*13.)),wo*.90); nacht*=1.-wo*.8;
+  float fr=pow(1.-max(0.,dot(N,V)),2.8); c+=vec3(.16,.46,1.)*fr*(.05+1.5*tag); gl_FragColor=vec4(c+nacht,1.); }` });
 const matLuft = (farbe, staerke, dicke) => new THREE.ShaderMaterial({ uniforms: { ...RU, uF: { value: new THREE.Color(farbe) }, uS: { value: staerke }, uR: { value: Math.sqrt(1 - 1 / (dicke * dicke)) } }, transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, vertexShader: KV,
   fragmentShader: 'uniform vec3 uSonneR,uF; uniform float uS,uR; varying vec3 vN,vP,vL; void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vP); float r=max(0.,-dot(N,V)); float g=pow(clamp(r/uR,0.,1.),1.8); float t=smoothstep(-.45,.5,dot(N,uSonneR)); gl_FragColor=vec4(uF*uS*g*(.08+t),1.); }' });
 const matHimmel = () => new THREE.ShaderMaterial({ uniforms: { ...RU, tRausch: GU.tRausch, uInvR: { value: new THREE.Matrix4() } }, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vU; void main(){ vU=position.xy; gl_Position=vec4(position.xy,1.,1.); }',
@@ -61,7 +64,7 @@ export const raum = {
   init(szene) {
     const K = koerper(); kugelnSetzen(K); gruppe = new THREE.Group(); gruppe.visible = false; szene.add(gruppe); const E = EBENEN[1], [ex, ez] = mitte(E.start + E.breite * (E.hoehe >> 1)), B = E.breite * Math.sqrt(3), H = E.hoehe * 1.5;
     const him = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), matHimmel()); him.frustumCulled = false; him.renderOrder = -1000; gruppe.add(him); this.himmel = him;
-    const R = 27, kug = new THREE.SphereGeometry(1, 128, 80), mx = ex - R * .93; erde = new THREE.Mesh(kug, matErde()); erde.scale.setScalar(R); erde.position.set(mx, -9, ez); erde.rotation.z = .3; gruppe.add(erde); const l = new THREE.Mesh(kug, matLuft('#4aa0ff', 1.9, 1.09)); l.scale.setScalar(R * 1.09); l.position.copy(erde.position); gruppe.add(l);
+    const R = 27, kug = new THREE.SphereGeometry(1, 128, 80), mx = ex - R * .80; erde = new THREE.Mesh(kug, matErde()); erde.scale.setScalar(R); erde.position.set(mx, -R - 3.2, ez); erde.rotation.z = .3; gruppe.add(erde); const l = new THREE.Mesh(kug, matLuft('#4aa0ff', 1.9, 1.09)); l.scale.setScalar(R * 1.09); l.position.copy(erde.position); gruppe.add(l);
     K.forEach((k, i) => { if (k.x < -900) return; // Rand der Körper unterhalb des Geländes und ihre dünne Lufthülle
       const m = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), gelaendeMaterial(true)); m.scale.set(k.r, k.w, k.r); m.position.set(k.x, HOCH - k.w, k.z); m.receiveShadow = true; m.frustumCulled = false; gruppe.add(m);
       const [f, s, g] = [['#aeb8cc', .10, 1.03], ['#ff8a50', .95, 1.085], ['#7cc8ff', 1., 1.09]][i]; const a = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 48), matLuft(f, s, g)); a.scale.set(k.r * g, k.w * g, k.r * g); a.position.copy(m.position); gruppe.add(a); });
