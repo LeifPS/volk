@@ -1,5 +1,5 @@
 {
- "zeit": "2026-12-28T02:39:10.780Z",
+ "zeit": "2026-12-28T04:11:25.643Z",
  "ergebnisse": [
   {
    "name": "Hauptmenü lädt",
@@ -34,7 +34,7 @@
   {
    "name": "Karte pannen und zoomen (Maus)",
    "ok": true,
-   "info": "{\"x\":208.0983384590716,\"z\":146.83017019425756,\"weite\":24,\"zx\":211.16160730356773,\"zz\":148.8598499968184,\"zweite\":20.512820512820515,\"versatz\":0,\"zversatz\":0,\"film\":null,\"zoom\":1.25,\"y\":146.83017019425756}"
+   "info": "{\"x\":208.1011294911139,\"z\":146.83196229748296,\"weite\":24,\"zx\":210.9970814603651,\"zz\":148.75420904042656,\"zweite\":20.512820512820515,\"versatz\":0,\"zversatz\":0,\"film\":null,\"zoom\":1.25,\"y\":146.83196229748296}"
   },
   {
    "name": "Bauauftrag (Krieger) angenommen",
@@ -113,7 +113,7 @@
   },
   {
    "name": "Hub-iframe: Spiel lädt im Rahmen (Token aus localStorage)",
-   "ok": false,
+   "ok": true,
    "info": ""
   },
   {
@@ -128,13 +128,13 @@
   },
   {
    "name": "Touch: Ziehen verschiebt die Karte",
-   "ok": false,
-   "info": "{\"x\":205.24802069691196,\"z\":145,\"weite\":24,\"zx\":205.24802069691196,\"zz\":145,\"zweite\":24,\"versatz\":0,\"zversatz\":0,\"film\":null,\"zoom\":1.25,\"y\":145}"
+   "ok": true,
+   "info": "{\"x\":207.7857982652243,\"z\":146.62949020170345,\"weite\":24,\"zx\":210.17691170527462,\"zz\":148.16480833611126,\"zweite\":24,\"versatz\":0,\"zversatz\":0,\"film\":null,\"zoom\":1.25,\"y\":146.62949020170345}"
   },
   {
    "name": "Touch: Zwei-Finger-Zoom",
-   "ok": false,
-   "info": "Weite 24 → 24"
+   "ok": true,
+   "info": "Weite 24 → 10.909090909090908"
   },
   {
    "name": "Tablet/Demo ohne Fehler",
