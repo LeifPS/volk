@@ -14,6 +14,10 @@ import * as hud from './ui/hud.js';
 import { starteZeitalterAnimation } from './ui/zeitalter.js';
 import { starteWunderAnzeige } from './ui/wunder_fertig.js';
 import * as F from './ui/fenster.js';
+import { feldtipStarten } from './ui/feldtip.js';
+import { umgebungStarten } from './umgebung.js';
+import { feldzeichenOptionen } from './karte/feldzeichen.js';
+import { feldErtrag } from './ui/stadt.js';
 import { tonStarten, ton, musikZeitalter, einstellungenSetzen } from './audio.js';
 
 const params = new URLSearchParams(location.search);
@@ -187,6 +191,7 @@ export function spielAufbauen(neu = false) {
   starteZeitalterAnimation();
   starteWunderAnzeige();
   eingabe.init(document.getElementById('karte'));
+  umgebungStarten(); feldtipStarten(document.getElementById('karte')); feldzeichenOptionen.ertragVon = feldErtrag;
   einstellungenSetzen(du().einstellungen || {});
   musikZeitalter(du().zeitalter || 0);
   an('aenderung', () => { const z = du()?.zeitalter || 0; musikZeitalter(z); });

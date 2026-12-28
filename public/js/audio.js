@@ -1,4 +1,5 @@
-// Ton-Engine von Volk: Chiptune-Musik und Effekte, vollständig per Web Audio API erzeugt (keine Audiodateien).
+// Ton-Engine von Volk: Orchestermusik und Effekte, vollständig im Browser erzeugt (Klänge in klang.js, keine Audiodateien).
+import { spielen, schlagen, saal, vorbereiten, Umgebung } from './klang.js';
 // Öffentlich: tonStarten(), ton(art), musikZeitalter(z), einstellungenSetzen({ton, musik, lautstaerke}),
 //             musikRendern(zeitalter, sekunden) -> Promise<AudioBuffer>, wavAusBuffer(buffer) -> ArrayBuffer.
 
@@ -24,105 +25,7 @@ function zufall(seed) { // mulberry32, fester Seed -> reproduzierbare Variation
 }
 const wahl = (r, l) => l[Math.floor(r() * l.length)];
 
-// Wellenformen und Rauschen je Kontext zwischenspeichern
-const kontextDaten = new WeakMap();
-function daten(ctx) {
-  let d = kontextDaten.get(ctx);
-  if (d) return d;
-  const puls = (duty, n, weich) => {
-    const re = new Float32Array(n + 1), im = new Float32Array(n + 1);
-    for (let k = 1; k <= n; k++) re[k] = (Math.sin(Math.PI * k * duty) / k) / (1 + k * weich);
-    return ctx.createPeriodicWave(re, im);
-  };
-  const flRe = new Float32Array([0, 0, 0, 0, 0, 0]), flIm = new Float32Array([0, 1, 0.18, 0.06, 0.03, 0.01]);
-  const rausch = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), rd = rausch.getChannelData(0);
-  let x = 12345;
-  for (let i = 0; i < rd.length; i++) { x = (x * 1103515245 + 12345) & 0x7fffffff; rd[i] = x / 0x3fffffff - 1; }
-  d = {
-    p12: puls(0.125, 24, 0.06), p25: puls(0.25, 24, 0.06), p50: puls(0.5, 24, 0.08),
-    weich: puls(0.5, 10, 0.35), floete: ctx.createPeriodicWave(flRe, flIm), rausch,
-  };
-  kontextDaten.set(ctx, d);
-  return d;
-}
-
-// Instrumente: welle, a (Anschlag), s (Halte-Pegel), dz (Abfall-Zeitkonstante), r (Ausklang), pluck (zupfen: tau), vib, det
-const INSTR = {
-  floete: { welle: 'floete', a: 0.07, s: 0.8, dz: 0.4, r: 0.22, vib: 5.2, vt: 0.005, lp: 3200 },
-  puls: { welle: 'p25', a: 0.012, s: 0.55, dz: 0.18, r: 0.12, vib: 5.5, vt: 0.003, lp: 2600 },
-  schalmei: { welle: 'p12', a: 0.03, s: 0.6, dz: 0.3, r: 0.15, vib: 4.5, vt: 0.004, lp: 1900 },
-  rund: { welle: 'p50', a: 0.015, s: 0.6, dz: 0.2, r: 0.12, lp: 2200 },
-  laute: { welle: 'p12', a: 0.004, pluck: 0.32, r: 0.1, lp: 2400 },
-  lyra: { welle: 'triangle', a: 0.004, pluck: 0.6, r: 0.15, lp: 4000 },
-  arp: { welle: 'p25', a: 0.003, pluck: 0.12, r: 0.06, lp: 2000 },
-  glocke: { welle: 'sine', a: 0.004, pluck: 0.9, r: 0.3, lp: 5000 },
-  epiano: { welle: 'weich', a: 0.006, pluck: 0.7, r: 0.15, lp: 2400 },
-  pad: { welle: 'weich', a: 0.9, s: 1, dz: 1, r: 1.4, det: 7, lp: 1400 },
-  sinus: { welle: 'sine', a: 0.08, s: 0.85, dz: 0.5, r: 0.4, vib: 4, vt: 0.004, lp: 5000 },
-  bass: { welle: 'triangle', a: 0.01, s: 0.85, dz: 0.4, r: 0.08, lp: 1200 },
-  bordun: { welle: 'triangle', a: 0.6, s: 1, dz: 1, r: 0.9, lp: 900 },
-  subbass: { welle: 'sine', a: 0.05, s: 0.9, dz: 0.5, r: 0.3, lp: 600 },
-};
-
-function note(ctx, ziel, name, t, d, f, v) {
-  const I = INSTR[name], D = daten(ctx);
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(v, t + I.a);
-  let ende;
-  if (I.pluck) {
-    g.gain.setTargetAtTime(0, t + I.a, I.pluck);
-    const aus = t + Math.max(I.a, d);
-    g.gain.setTargetAtTime(0, aus, I.r / 3);
-    ende = Math.min(t + I.a + I.pluck * 5, aus + I.r * 2);
-  } else {
-    g.gain.setTargetAtTime(v * I.s, t + I.a, I.dz);
-    const aus = t + Math.max(I.a, d);
-    g.gain.setTargetAtTime(0, aus, I.r / 3);
-    ende = aus + I.r * 2;
-  }
-  g.connect(ziel);
-  const oszis = I.det ? [-I.det, I.det] : [0];
-  for (const det of oszis) {
-    const o = ctx.createOscillator();
-    if (D[I.welle]) o.setPeriodicWave(D[I.welle]); else o.type = I.welle;
-    o.frequency.setValueAtTime(f, t);
-    if (det) o.detune.setValueAtTime(det, t);
-    o.connect(g);
-    if (I.vib && d > 0.35) { // verzögertes Vibrato nur bei langen Tönen
-      const l = ctx.createOscillator(), lg = ctx.createGain();
-      l.frequency.value = I.vib; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * I.vt, t + Math.min(0.5, d * 0.6));
-      l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(ende);
-    }
-    o.start(t); o.stop(ende);
-  }
-}
-
-// Schlagwerk aus Rauschen und kurzen Tonhöhen-Stürzen
-function schlag(ctx, ziel, art, t, v) {
-  const D = daten(ctx);
-  const rauschen = (dauer, typ, freq, q, pegel) => {
-    const s = ctx.createBufferSource(); s.buffer = D.rausch;
-    const f = ctx.createBiquadFilter(); f.type = typ; f.frequency.value = freq; f.Q.value = q;
-    const g = ctx.createGain(); g.gain.setValueAtTime(pegel, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dauer);
-    s.connect(f); f.connect(g); g.connect(ziel);
-    s.start(t, (t * 7.31) % 0.8); s.stop(t + dauer + 0.02);
-  };
-  const ton_ = (f0, f1, dauer, pegel, typ = 'sine') => {
-    const o = ctx.createOscillator(); o.type = typ;
-    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dauer);
-    const g = ctx.createGain(); g.gain.setValueAtTime(pegel, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dauer);
-    o.connect(g); g.connect(ziel); o.start(t); o.stop(t + dauer + 0.02);
-  };
-  switch (art) {
-    case 'trommel': ton_(140, 62, 0.22, v); rauschen(0.07, 'lowpass', 900, 0.7, v * 0.35); break;
-    case 'kick': ton_(130, 45, 0.18, v); break;
-    case 'snare': rauschen(0.12, 'bandpass', 1900, 0.9, v * 0.8); ton_(200, 150, 0.06, v * 0.3, 'triangle'); break;
-    case 'hat': rauschen(0.035, 'highpass', 7000, 0.7, v); break;
-    case 'tamb': rauschen(0.09, 'highpass', 5200, 1.5, v); break;
-    case 'tock': ton_(900, 700, 0.05, v, 'triangle'); break;
-  }
-}
+const note = spielen, schlag = schlagen;
 
 // ---------------------------------------------------------------- Komposition
 const SKALA = {
@@ -264,8 +167,10 @@ const ZEITALTER = [
   },
 ];
 
-const LAUT = { floete: 0.2, puls: 0.11, schalmei: 0.12, rund: 0.1, laute: 0.17, lyra: 0.24, arp: 0.06, glocke: 0.12, epiano: 0.13, pad: 0.055, sinus: 0.2, bass: 0.26, bordun: 0.14, subbass: 0.22 };
-const PAN = { floete: 0.15, puls: 0.1, schalmei: 0.1, rund: -0.1, laute: -0.3, lyra: -0.25, arp: 0.35, glocke: 0.3, epiano: -0.2, pad: 0, sinus: 0.1, bass: 0, bordun: 0, subbass: 0 };
+const LAUT = { floete: .50, puls: .40, schalmei: .33, rund: .40, laute: .42, lyra: .46, arp: .26, glocke: .27, epiano: .36, pad: .17, streicher: .12, sinus: .44, bass: .50, bordun: .27, subbass: .33 };
+const PAN = { floete: .16, puls: -.2, schalmei: .22, rund: -.1, laute: -.32, lyra: -.38, arp: .3, glocke: .34, epiano: -.18, pad: 0, streicher: 0, sinus: .1, bass: .1, bordun: 0, subbass: 0 };
+// Anteil des Saals je Instrument
+const SAAL = { floete: .42, puls: .5, schalmei: .4, rund: .4, laute: .3, lyra: .42, arp: .32, glocke: .55, epiano: .36, pad: .6, streicher: .6, sinus: .6, bass: .14, bordun: .3, subbass: .16, perc: .34 };
 
 const songs = new Map();
 function komponiere(z) {
@@ -332,6 +237,7 @@ function komponiere(z) {
         for (let k = 0; k < A.arpTakt; k++) ev.push({ s: t0 + k * schritt, d: schritt * 0.9, i: A.arp, m: midi(folge[(k + b) % folge.length] + (A.arp === 'arp' || A.arp === 'glocke' ? n : 0)), v: k === 0 ? 1 : 0.75 });
       }
       // Begleitung / Fläche
+      if (!A.begleit && !A.pad) for (const a of ak.slice(0, 3)) ev.push({ s: t0, d: takt - .5, i: 'streicher', m: midi(a), v: A.mel ? .75 : 1 }); // leise Streicher unter jedem Teil
       const fl = A.begleit || A.pad;
       if (fl) {
         const tonart = fl === 'floete' ? [c] : ak;
@@ -361,18 +267,20 @@ class Spieler {
     const elp = ctx.createBiquadFilter(); elp.type = 'lowpass'; elp.frequency.value = 2200;
     this.echoNass = ctx.createGain(); this.echoNass.gain.value = this.song.echo;
     this.echo.connect(elp); elp.connect(fb); fb.connect(this.echo); elp.connect(this.echoNass); this.echoNass.connect(this.aus);
+    this.hall = saal(ctx); this.hallNass = ctx.createGain(); this.hallNass.gain.value = .95; this.hall.connect(this.hallNass); this.hallNass.connect(this.aus); vorbereiten(this.song.ev);
     this.kanaele = {}; this.idx = 0; this.runde = 0; this.t0 = start;
   }
   kanal(name) {
     let k = this.kanaele[name];
     if (k) return k;
     const ctx = this.ctx, g = ctx.createGain(), lp = ctx.createBiquadFilter();
-    g.gain.value = LAUT[name] ?? 0.5; lp.type = 'lowpass'; lp.frequency.value = INSTR[name]?.lp || 8000; lp.Q.value = 0.3;
+    g.gain.value = LAUT[name] ?? 0.5; lp.type = 'lowpass'; lp.frequency.value = name === 'pad' || name === 'streicher' ? 5200 : 11000; lp.Q.value = 0.3;
     g.connect(lp);
     let ende = lp;
     if (ctx.createStereoPanner && PAN[name]) { const p = ctx.createStereoPanner(); p.pan.value = PAN[name]; lp.connect(p); ende = p; }
     ende.connect(this.aus);
-    if (name !== 'bass' && name !== 'subbass' && name !== 'bordun' && name !== 'perc') { const s = ctx.createGain(); s.gain.value = 0.5; ende.connect(s); s.connect(this.echo); }
+    if (name !== 'bass' && name !== 'subbass' && name !== 'bordun' && name !== 'perc') { const s = ctx.createGain(); s.gain.value = 0.22; ende.connect(s); s.connect(this.echo); }
+    { const h = ctx.createGain(); h.gain.value = SAAL[name] ?? .35; ende.connect(h); h.connect(this.hall); }
     return (this.kanaele[name] = g);
   }
   plane(bis) {
@@ -394,15 +302,15 @@ class Spieler {
     const t = this.ctx.currentTime, g = this.aus.gain;
     this.endeZeit = t + dauer;
     g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + dauer);
-    setTimeout(() => { try { this.aus.disconnect(); this.echoNass.disconnect(); } catch { } }, (dauer + 3) * 1000);
+    setTimeout(() => { try { this.aus.disconnect(); this.echoNass.disconnect(); this.hallNass.disconnect(); } catch { } }, (dauer + 3) * 1000);
   }
 }
-INSTR.perc = { lp: 9000 }; LAUT.perc = 1; PAN.perc = 0;
+LAUT.perc = .85; PAN.perc = 0;
 
 // ---------------------------------------------------------------- Orchester-Musik aus Dateien
 // Zeitalter mit eigener Aufnahme (ElevenLabs Music, im Stil großer Strategiespiele: ein Thema, das mit den Zeitaltern wächst).
-// Zeitalter ohne Datei spielen weiter die erzeugte Chiptune-Musik.
-// Aufnahmen je Zeitalter (Datei in public/musik/). Leer: überall die eigene Chiptune-Musik. Neue Stücke hier eintragen, z. B. { 4: 'musik/industrie.mp3' }.
+// Zeitalter ohne Datei spielen die erzeugte Musik.
+// Aufnahmen je Zeitalter (Datei in public/musik/). Leer: überall die erzeugte Musik. Neue Stücke hier eintragen, z. B. { 4: 'musik/industrie.mp3' }.
 const MUSIK_DATEIEN = {};
 const DATEI_PEGEL = 0.55;
 const puffer = new Map();
@@ -410,7 +318,7 @@ function ladePuffer(url) {
   if (!puffer.has(url)) puffer.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => new Promise((ok, fehler) => ctx.decodeAudioData(b, ok, fehler))).catch(() => null));
   return puffer.get(url);
 }
-/** Spielt eine Aufnahme in Schleife über den Musikbus; gleiche Schnittstelle wie der Chiptune-Spieler (z, ausblenden, endeZeit, plane). */
+/** Spielt eine Aufnahme in Schleife über den Musikbus; gleiche Schnittstelle wie der eingebaute Spieler (z, ausblenden, endeZeit, plane). */
 class DateiSpieler {
   constructor(c, ziel, z, url, start) {
     this.z = z; this.url = url; this.endeZeit = Infinity; this.gain = c.createGain(); this.gain.gain.value = 0; this.gain.connect(ziel);
@@ -432,7 +340,7 @@ class DateiSpieler {
 }
 
 // ---------------------------------------------------------------- Laufzeit
-let ctx = null, master = null, musikBus = null, effektBus = null, spieler = null, alteSpieler = [];
+let ctx = null, master = null, musikBus = null, effektBus = null, effektHall = null, spieler = null, alteSpieler = [];
 let zeitalter = 0, takt = null, gestartet = false;
 const VORLAUF = 0.4, INTERVALL = 90;
 
@@ -453,8 +361,9 @@ export function tonStarten() {
   const kompr = ctx.createDynamicsCompressor();
   kompr.threshold.value = -14; kompr.knee.value = 10; kompr.ratio.value = 4; kompr.attack.value = 0.005; kompr.release.value = 0.2;
   master.connect(kompr); kompr.connect(ctx.destination);
-  musikBus = ctx.createGain(); musikBus.gain.value = musikPegel(); musikBus.connect(master);
+  musikBus = ctx.createGain(); musikBus.gain.value = musikPegel(); { const hell = ctx.createBiquadFilter(); hell.type = 'highshelf'; hell.frequency.value = 2200; hell.gain.value = 3.5; musikBus.connect(hell); hell.connect(master); }
   effektBus = ctx.createGain(); effektBus.gain.value = PEGEL_EFFEKTE * E.effekte_laut; effektBus.connect(master);
+  effektHall = saal(ctx); { const g = ctx.createGain(); g.gain.value = .5; effektHall.connect(g); g.connect(effektBus); }
   gestartet = true;
   lautstaerkeAnwenden();
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
@@ -519,18 +428,29 @@ export function einstellungenSetzen(o) {
   if (!ctx) return;
   lautstaerkeAnwenden();
   musikAktualisieren();
+  if (kulisseWerte) umgebungSetzen(kulisseWerte);
 }
 
 // ---------------------------------------------------------------- Effekte
-const zuletzt = {}, MINABSTAND = { klick: 0.045, meldung: 0.25, bau: 0.2, forschung: 0.4, kampf: 0.15, gruendung: 0.5, warnung: 0.6, fehler: 0.2, zeitalter: 2, sieg: 2 };
+const zuletzt = {}, MINABSTAND = { rakete: .13, atom: 3, schwert: .35, bogen: .3, schuss: .22, kanone: .3, explosion: .35, laser: .2, welle: 1, klick: 0.045, meldung: 0.25, bau: 0.2, forschung: 0.4, kampf: 0.15, gruendung: 0.5, warnung: 0.6, fehler: 0.2, zeitalter: 2, sieg: 2 };
 let fenster = [];
 function effektNoten(art) { // [verzögerung s, instrument, midi, dauer s, pegel] bzw. ['@', schlagart, verz, pegel]
   switch (art) {
-    case 'klick': return [[0, 'arp', 84, 0.03, 0.35]];
+    case 'klick': return [['@', 'tock', 0, .22]];
     case 'meldung': return [[0, 'glocke', 88, 0.15, 0.4], [0.09, 'glocke', 95, 0.25, 0.32]];
     case 'bau': return [['@', 'tock', 0, 0.5], [0, 'rund', 55, 0.05, 0.4], ['@', 'tock', 0.13, 0.4], [0.13, 'rund', 60, 0.07, 0.35]];
     case 'forschung': return [[0, 'arp', 72, 0.06, 0.4], [0.06, 'arp', 76, 0.06, 0.4], [0.12, 'arp', 79, 0.06, 0.4], [0.18, 'glocke', 84, 0.3, 0.45]];
-    case 'kampf': return [['@', 'snare', 0, 1.2], ['@', 'kick', 0, 0.9], [0, 'puls', 52, 0.08, 0.5], [0.07, 'puls', 47, 0.12, 0.4]];
+    case 'kampf': return [['@', 'kick', 0, .8], ['@', 'trommel', .12, .7], [0, 'puls', 48, .5, .5], [0, 'puls', 55, .5, .35]];
+    // Geräusche auf der Karte (vom Kampf ausgelöst)
+    case 'schwert': return [['@', 'klinge', 0, .30], ['@', 'klinge', .16, .22], ['@', 'klinge', .37, .26]];
+    case 'bogen': return [['@', 'bogen', 0, .5], ['@', 'bogen', .07, .35]];
+    case 'schuss': return [['@', 'schuss', 0, .5], ['@', 'schuss', .06, .35], ['@', 'schuss', .15, .4]];
+    case 'kanone': return [['@', 'kanone', 0, .85]];
+    case 'explosion': return [['@', 'explosion', 0, 1]];
+    case 'rakete': return [['@', 'rauschen', 0, .55], ['@', 'kanone', 0, .18]];
+    case 'atom': return [['@', 'explosion', 0, 1.6], ['@', 'kanone', .05, 1.4], ['@', 'explosion', .5, 1.1], ['@', 'explosion', 1.3, .8], ['@', 'explosion', 2.4, .5]];
+    case 'laser': return [['@', 'laser', 0, .35], ['@', 'laser', .09, .25]];
+    case 'welle': return [['@', 'rauschen', 0, .25]];
     case 'gruendung': return [[0, 'puls', 67, 0.09, 0.4], [0.1, 'puls', 72, 0.09, 0.4], [0.2, 'puls', 76, 0.09, 0.4], [0.3, 'floete', 79, 0.35, 0.55], [0.3, 'lyra', 67, 0.35, 0.4]];
     case 'warnung': return [[0, 'rund', 81, 0.1, 0.3], [0.13, 'rund', 77, 0.1, 0.3], [0.26, 'rund', 81, 0.1, 0.3], [0.39, 'rund', 77, 0.14, 0.3]];
     case 'fehler': return [[0, 'puls', 50, 0.07, 0.45], [0.09, 'puls', 46, 0.13, 0.45]];
@@ -546,25 +466,34 @@ function effektNoten(art) { // [verzögerung s, instrument, midi, dauer s, pegel
   }
   return null;
 }
-export function ton(art) {
+/** Klang spielen. stark: Lautstärke 0–1, seite: −1 links … 1 rechts (für Geräusche auf der Karte) */
+export function ton(art, stark = 1, seite = 0) {
   if (!E.ton || !ctx || ctx.state !== 'running') return;
   const liste = effektNoten(art);
   if (!liste) return;
-  const jetzt = ctx.currentTime;
+  const jetzt = ctx.currentTime, gross = art === 'zeitalter' || art === 'sieg' || art === 'wunder' || art === 'atom';
   if (jetzt - (zuletzt[art] ?? -9) < (MINABSTAND[art] ?? 0.1)) return;
   fenster = fenster.filter((t) => jetzt - t < 0.25);
-  if (fenster.length >= 4 && art !== 'zeitalter' && art !== 'sieg' && art !== 'wunder') return; // Drosselung bei Ansturm
+  if (fenster.length >= 5 && !gross) return; // Drosselung bei Ansturm
   zuletzt[art] = jetzt; fenster.push(jetzt);
   const t = jetzt + 0.01;
-  if (art === 'zeitalter' || art === 'sieg' || art === 'wunder') { // Musik kurz absenken
-    const g = musikBus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(musikPegel() * 0.35, t, 0.1); g.setTargetAtTime(musikPegel(), t + (art === 'sieg' ? 2.2 : 1.6), 0.6);
+  if (gross) { // Musik kurz absenken
+    const g = musikBus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(musikPegel() * 0.35, t, 0.1); g.setTargetAtTime(musikPegel(), t + (art === 'sieg' ? 2.2 : art === 'atom' ? 4 : 1.6), 0.6);
   }
+  let ziel = effektBus;
+  if (seite && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = seite * .7; p.connect(effektBus); if (effektHall) { const h = ctx.createGain(); h.gain.value = .5; p.connect(h); h.connect(effektHall); } ziel = p; setTimeout(() => p.disconnect(), 6000); }
   for (const x of liste) {
     try {
-      if (x[0] === '@') schlag(ctx, effektBus, x[1], t + x[2], x[3] * 0.5);
-      else note(ctx, effektBus, x[1], t + x[0], x[3], mtof(x[2]), x[4] * 0.5);
+      if (x[0] === '@') schlag(ctx, ziel, x[1], t + x[2], x[3] * 0.5 * stark);
+      else note(ctx, ziel, x[1], t + x[0], x[3], mtof(x[2]), x[4] * 0.42 * stark);
     } catch { }
   }
+}
+/** Leise Geräuschkulisse der Landschaft im Bild: Anteile 0–1 für meer, wind, wald, regen, stadt, nacht */
+let kulisse = null, kulisseWerte = null;
+export function umgebungSetzen(w) {
+  kulisseWerte = w; if (!ctx || ctx.state !== 'running') return;
+  kulisse ||= new Umgebung(ctx, effektBus); kulisse.setzen(E.ton ? w : null);
 }
 
 // ---------------------------------------------------------------- Offline-Rendern und WAV
@@ -575,7 +504,7 @@ export async function musikRendern(z = 0, sekunden = 30) {
   const kompr = oc.createDynamicsCompressor();
   kompr.threshold.value = -14; kompr.knee.value = 10; kompr.ratio.value = 4; kompr.attack.value = 0.005; kompr.release.value = 0.2;
   const bus = oc.createGain(); bus.gain.value = PEGEL_MUSIK * 1.4;
-  bus.connect(kompr); kompr.connect(oc.destination);
+  { const hell = oc.createBiquadFilter(); hell.type = 'highshelf'; hell.frequency.value = 2200; hell.gain.value = 3.5; bus.connect(hell); hell.connect(kompr); kompr.connect(oc.destination); }
   const z_ = Math.max(0, Math.min(ZEITALTER.length - 1, Math.floor(Number(z) || 0)));
   const s = new Spieler(oc, bus, z_, 0.05);
   s.einblenden(0, 0.5);

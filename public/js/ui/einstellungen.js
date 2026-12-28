@@ -16,9 +16,9 @@ const STANDARD = { ton: true, musik: true, lautstaerke: 0.6, tagnacht: true, wet
 
 
 /** Grafik-Stufen: Auflösung und Schatten. Bleiben auf diesem Gerät gespeichert. */
-const GRAFIK = { hoch: { schatten: 'hoch', aufloesung: 1 }, mittel: { schatten: 'hoch', aufloesung: .8 }, niedrig: { schatten: 'niedrig', aufloesung: .62 }, sparsam: { schatten: 'aus', aufloesung: .5 } }, G_SCHLUESSEL = 'volk_grafik';
-export function grafikWerte() { try { return { stufe: 'hoch', raster: true, grenzen: true, ...(JSON.parse(localStorage.getItem(G_SCHLUESSEL) || '{}') || {}) }; } catch { return { stufe: 'hoch', raster: true, grenzen: true }; } }
-export function grafikAnwenden(neu = null) { const g = { ...grafikWerte(), ...(neu || {}) }; if (neu) try { localStorage.setItem(G_SCHLUESSEL, JSON.stringify(g)); } catch { /* egal */ } grafikSetzen({ ...(GRAFIK[g.stufe] || GRAFIK.hoch), raster: g.raster, grenzen: g.grenzen }); return g; }
+const GRAFIK = { auto: { schatten: 'hoch', aufloesung: 1, auto: true }, hoch: { schatten: 'hoch', aufloesung: 1 }, mittel: { schatten: 'hoch', aufloesung: .8 }, niedrig: { schatten: 'niedrig', aufloesung: .62 }, sparsam: { schatten: 'aus', aufloesung: .5 } }, G_SCHLUESSEL = 'volk_grafik';
+export function grafikWerte() { try { return { stufe: 'auto', raster: true, grenzen: true, ...(JSON.parse(localStorage.getItem(G_SCHLUESSEL) || '{}') || {}) }; } catch { return { stufe: 'auto', raster: true, grenzen: true }; } }
+export function grafikAnwenden(neu = null) { const g = { ...grafikWerte(), ...(neu || {}) }; if (neu) try { localStorage.setItem(G_SCHLUESSEL, JSON.stringify(g)); } catch { /* egal */ } grafikSetzen({ auto: false, ...(GRAFIK[g.stufe] || GRAFIK.auto), raster: g.raster, grenzen: g.grenzen }); return g; }
 
 function lokalLesen() { try { return JSON.parse(localStorage.getItem(SCHLUESSEL) || '{}') || {}; } catch { return {}; } }
 function lokalSchreiben(w) { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(w)); } catch { /* egal */ } }
@@ -47,9 +47,9 @@ function setzen(neu) {
 }
 
 function grafikZeile() {
-  const namen = { hoch: 'Hoch', mittel: 'Mittel', niedrig: 'Niedrig', sparsam: 'Sparsam' }, reihe = el('div.einst-knoepfe', { role: 'radiogroup', 'aria-label': 'Grafik' }), zeichne = () => { for (const k of reihe.children) { const an = k.dataset.w === grafikWerte().stufe; k.classList.toggle('gold', an); k.setAttribute('aria-checked', an ? 'true' : 'false'); } };
+  const namen = { auto: 'Automatisch', hoch: 'Hoch', mittel: 'Mittel', niedrig: 'Niedrig', sparsam: 'Sparsam' }, reihe = el('div.einst-knoepfe', { role: 'radiogroup', 'aria-label': 'Grafik' }), zeichne = () => { for (const k of reihe.children) { const an = k.dataset.w === grafikWerte().stufe; k.classList.toggle('gold', an); k.setAttribute('aria-checked', an ? 'true' : 'false'); } };
   for (const w of Object.keys(namen)) reihe.append(el('button.knopf.klein', { role: 'radio', 'data-w': w, onclick: () => { grafikAnwenden({ stufe: w }); zeichne(); ton('klick'); } }, namen[w])); zeichne();
-  return el('div.einst-zeile', symbol('ui', 'wunder'), el('div.txt', el('b', { text: 'Grafik' }), el('span.klein', { text: 'Ruckelt es, nimm eine kleinere Stufe. Gilt nur für dieses Gerät.' })), reihe);
+  return el('div.einst-zeile', { style: { flexWrap: 'wrap' } }, symbol('ui', 'wunder'), el('div.txt', { style: { flexBasis: '60%' } }, el('b', { text: 'Grafik' }), el('span.klein', { text: '„Automatisch“ wird kleiner, wenn es ruckelt. Gilt nur für dieses Gerät.' })), reihe);
 }
 function grafikSchalter(sym, titel, text, key) {
   const k = el('button.knopf.einst-schalter', { onclick: () => { zeichne(grafikAnwenden({ [key]: !grafikWerte()[key] })[key]); ton('klick'); } }), zeichne = (an) => { k.classList.toggle('an', !!an); k.textContent = an ? E.an : E.aus; k.setAttribute('aria-pressed', an ? 'true' : 'false'); };

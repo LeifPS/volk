@@ -73,7 +73,7 @@ function kostenEl(kosten, fehlt) {
 }
 
 // ---------- Ertrag eines Feldes (Nachbildung der Engine-Formel, nur für die Anzeige) ----------
-function rohstoffAuf(i) {
+export function rohstoffAuf(i) {
   const rn = karte().rohstoff[i]; if (!rn) return null;
   const r = ROHSTOFFE[rn - 1];
   if (r.sichtbar_durch && !du()?.forschung?.erforscht?.[r.sichtbar_durch]) return null;

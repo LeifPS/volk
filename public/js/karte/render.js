@@ -10,6 +10,7 @@ import { Bildaufbau, PU } from './nachbearbeitung.js';
 import * as K from './kamera.js';
 import { natur } from './natur.js';
 import { raum } from './raum.js';
+import { feldzeichen } from './feldzeichen.js';
 import { baustaubSetzen, laedtNoch, bauten } from './bauten.js';
 import { einheitenLaden, einheiten } from './einheiten.js';
 import { wackeln, wolke } from './effekte.js';
@@ -32,7 +33,7 @@ export const leistung = { ms: 0, bilder: 0 };
 let cv, gl, bild, licht, nebel, gelaende, wasser, bereit = false, sichtbar = new Set(), sichtAlt = -1, letzte = 0, breite = 1, hoehe = 1;
 export const szene = new THREE.Scene();
 /** Weitere Teile der Karte (Natur, Städte, Einheiten ...) melden sich hier an: { aufbauen?(), aendern?(gruppen), schritt?(t, dt, ansicht), ebene?(e) } */
-export const teile = [raum, natur, bauten, einheiten, laufweg, schilder];
+export const teile = [raum, natur, bauten, einheiten, laufweg, feldzeichen, schilder];
 anzeige.overlay = quelle.overlay = overlay;
 let fertig = 0, letzterMaler = [null, null];
 
@@ -119,7 +120,13 @@ export function schritt(t) {
   const ms = performance.now() - t0; leistung.ms = leistung.ms ? leistung.ms * .95 + ms * .05 : ms; leistung.bilder++;
 }
 function wahlFeld() { const w = Z.auswahl, a = Z.ansicht; if (!w || !a) return -1; if (w.art === 'einheit') return a.einheiten[w.id] ? aktuellesFeld(a.einheiten[w.id]) : -1; if (w.art === 'stadt') return a.staedte[w.id]?.feld ?? -1; return w.art === 'feld' ? w.id : -1; }
-function schleife(t) { requestAnimationFrame(schleife); if (!document.hidden) { try { schritt(t); } catch (x) { console.error(x); } } }
+// Ruckelt es, stellt sich die Grafik von selbst eine Stufe kleiner (nur in der Einstellung „Automatisch“)
+const AUTO = [[1, 'hoch'], [.85, 'hoch'], [.7, 'hoch'], [.6, 'niedrig'], [.5, 'niedrig'], [.45, 'aus']]; let autoStufe = 0, autoAlt = 0, autoZeiten = [], autoAb = 0;
+function autoPruefen(t) {
+  const dt = t - autoAlt; autoAlt = t; if (!optionen.auto || !istBereit()) { autoAb = t + 3000; autoZeiten = []; return; } if (t < autoAb || dt > 400) return; autoZeiten.push(dt); if (autoZeiten.length < 80) return;
+  autoZeiten.sort((a, b) => a - b); const m = autoZeiten[40]; autoZeiten = []; autoAb = t + 1500; if (m > 25 && autoStufe < AUTO.length - 1) { autoStufe += m > 45 && autoStufe < AUTO.length - 2 ? 2 : 1; const [a, s] = AUTO[autoStufe]; grafikSetzen({ aufloesung: a, schatten: s }); }
+}
+function schleife(t) { autoPruefen(t); requestAnimationFrame(schleife); if (!document.hidden) { try { schritt(t); } catch (x) { console.error(x); } } }
 export const renderer = () => gl;
 export const nachtAnteil = () => licht?.nacht || 0;
 

@@ -53,8 +53,12 @@ export const danach = (sek, f) => spaeter.push([uhr + sek, f]);
 
 export function wolke(x, y, z0, m, gr, farbe, dauer = 1.2, o = {}) { for (let k = 0; k < m; k++) { const w = z(0, 6.28), v = z(.1, 1) * (o.v ?? .35); teilchen(x + Math.cos(w) * gr * .3, y + z(0, gr * .3), z0 + Math.sin(w) * gr * .3, Math.cos(w) * v, z(.05, .4) * (o.auf ?? 1), Math.sin(w) * v, [gr * z(.3, .55), gr * z(.9, 1.5)], dauer * z(.7, 1.25), farbe, 0, { al: o.al ?? .6, br: 2.5, warten: o.warten || 0 }); } }
 export function funken(x, y, z0, m, farbe = '#ffca70', v = 1.1, o = {}) { for (let k = 0; k < m; k++) { const w = z(0, 6.28), s = z(.2, 1) * v; teilchen(x, y, z0, Math.cos(w) * s, z(.3, 1.3) * v, Math.sin(w) * s, [.011, .004], z(.25, .6), farbe, 2, { g: 3.2, br: .8, strich: .045, warten: o.warten || 0 }); } }
+/** Wer zuhört (setzt umgebung.js): f(art, Lautstärke 0–1, Seite −1–1); x/z/weite = Bildmitte und Kameraweite */
+export const gehoer = { f: null, x: 0, z: 0, weite: 30 };
+export function laut(art, x, z0, s = 1) { const G = gehoer; if (!G.f) return; const dx = x - G.x, d = Math.hypot(dx, (z0 - G.z) * 1.2) / (G.weite * .62), v = s * Math.max(0, 1 - d * d) * Math.min(1, 15 / G.weite + .12); if (v > .03) G.f(art, Math.min(1, v), Math.max(-1, Math.min(1, dx / (G.weite * .6)))); }
 /** Einschläge je Waffe */
 export function einschlag(art, x, y, z0, nass = false) {
+  if (nass) laut('welle', x, z0, .8); else if (art === 'nah') laut('schwert', x, z0); else if (art === 'stein') laut('kanone', x, z0, .5);
   if (nass && !['nah', 'laser', 'strahl'].includes(art)) { for (let k = 0; k < 14; k++) { const w = z(0, 6.28), v = z(.05, .35); teilchen(x, .02, z0, Math.cos(w) * v, z(.7, 1.5), Math.sin(w) * v, [.03, .10], z(.5, .9), '#eaf4f8', 5, { g: 2.6, al: .8 }); } teilchen(x, .02, z0, 0, 0, 0, [.05, .5], .9, '#dff0f6', 3, { al: .5 }); return; }
   switch (art) {
     case 'nah': funken(x, y + .16, z0, 9, '#ffd890', .8); wolke(x, y + .02, z0, 4, .10, '#b0a080', .7, { al: .35 }); break;
@@ -70,12 +74,14 @@ export function einschlag(art, x, y, z0, nass = false) {
   }
 }
 export function explosion(x, y, z0, s = 1) {
+  laut('explosion', x, z0, .45 + .55 * s);
   teilchen(x, y + .12 * s, z0, 0, 0, 0, [.25 * s, .95 * s], .28, '#ffd890', 1, { al: 1 }); teilchen(x, y + .02, z0, 0, 0, 0, [.1 * s, 1.1 * s], .45, '#ffe0b0', 3, { al: .5 });
   for (let k = 0; k < 9; k++) { const w = z(0, 6.28), v = z(.15, .7) * s; teilchen(x, y + .06 * s, z0, Math.cos(w) * v, z(.3, 1) * s, Math.sin(w) * v, [.10 * s, .22 * s], z(.25, .5), ['#ff9a30', '#ff6a18', '#ffca60'][k % 3], 1, { br: 3 }); }
   wolke(x, y + .06, z0, 11, .28 * s, '#4a4440', 1.9, { al: .75, v: .45 * s, auf: 1.4, warten: .06 }); wolke(x, y, z0, 7, .24 * s, '#a08a68', 1.4, { al: .55, v: .8 * s, auf: .4 }); funken(x, y + .1, z0, 12, '#ffc060', 1.7 * s); for (let k = 0; k < 9; k++) teilchen(x, y + .05, z0, z(-1, 1) * s, z(.9, 2.1) * s, z(-1, 1) * s, [.016, .012], z(.6, 1.1), '#3a322a', 6, { g: 3.6 });
 }
 export let wackeln = 0;
 export function atompilz(x, y, z0) {
+  gehoer.f?.('atom', 1, 0);
   wackeln = 1; teilchen(x, y + .5, z0, 0, 0, 0, [4, 16], .9, '#fff6e0', 1); teilchen(x, y + .3, z0, 0, 0, 0, [1, 5], 2.6, '#ffb050', 1); teilchen(x, y + .05, z0, 0, 0, 0, [.4, 6], 1.8, '#ffe8c0', 3, { al: .9 }); teilchen(x, y + .05, z0, 0, 0, 0, [.4, 9], 3, '#ffffff', 3, { al: .35, warten: .15 });
   for (let k = 0; k < 110; k++) { const q = k / 110, w = z(0, 6.28); teilchen(x + Math.cos(w) * .18, y, z0 + Math.sin(w) * .18, Math.cos(w) * .12, 1.15 * (.35 + .65 * q), Math.sin(w) * .12, [.25, .75], 6 + z(0, 2), q < .4 ? '#6a5448' : '#8a7264', 0, { br: .28, al: .8, warten: z(0, 1.2) }); }
   for (let k = 0; k < 130; k++) { const w = z(0, 6.28), v = z(.35, 1); teilchen(x + Math.cos(w) * .3, y + 1.9, z0 + Math.sin(w) * .3, Math.cos(w) * v * .85, z(.1, .7), Math.sin(w) * v * .85, [.4, 1.25], 6 + z(0, 3), k % 3 ? '#8a7060' : '#b07a50', 0, { br: .55, al: .85, warten: .7 + z(0, 1.0) }); }
@@ -89,7 +95,9 @@ export function geschoss(art, a, b, warten = 0, dann = null) {
   if (['laser', 'strahl', 'plasma', 'schwerkraft'].includes(art)) { const dauer = art === 'plasma' ? Math.max(.25, d / 3.4) : .34; geschosse.push({ art, a, b, t0, d: dauer, dann, h: 0 }); return dauer + warten; }
   const dauer = Math.max(.10, d / v); geschosse.push({ art, a, b, t0, d: dauer, dann, h: h * Math.min(1.6, .45 + d * .28) }); return dauer + warten;
 }
+const MUND = { pfeil: 'bogen', stein: 'bogen', kugel: 'bogen', pulver: 'schuss', schuss: 'schuss', salve: 'schuss', flak: 'schuss', kanone: 'kanone', granate_: 'kanone', granate: 'kanone', rakete: 'rakete', raketen: 'rakete', torpedo: 'welle', laser: 'laser', strahl: 'laser', plasma: 'laser', schwerkraft: 'laser' };
 export function muendung(art, x, y, z0, dx, dz) {
+  if (MUND[art]) laut(MUND[art], x, z0, .8);
   if (['pulver', 'kanone', 'granate_'].includes(art)) { const s = art === 'pulver' ? .5 : 1.2; teilchen(x, y, z0, dx * .3, 0, dz * .3, [.05 * s, .14 * s], .12, '#ffd890', 1); for (let k = 0; k < (art === 'pulver' ? 4 : 9); k++) teilchen(x, y, z0, dx * z(.3, 1.1) + z(-.12, .12), z(.02, .22), dz * z(.3, 1.1) + z(-.12, .12), [.05 * s, .19 * s], z(.9, 1.8), '#d8d4cc', 0, { br: 2.6, al: .65 }); }
   else if (['schuss', 'salve', 'flak'].includes(art)) { teilchen(x, y, z0, 0, 0, 0, [.05, .02], .07, '#ffe0a0', 1); } else if (['rakete', 'raketen'].includes(art)) { wolke(x - dx * .1, y, z0 - dz * .1, 6, .12, '#d8d4cc', 1.3, { al: .6 }); } else if (['laser', 'plasma', 'strahl'].includes(art)) teilchen(x, y, z0, 0, 0, 0, [.09, .02], .18, art === 'laser' ? '#8fe4ff' : '#ffc070', 1);
 }

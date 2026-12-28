@@ -11,6 +11,7 @@ import { karte } from '../../shared/karte.js';
 import { WIRTSCHAFT_TEMPO, FUNKTIONEN } from '../../shared/regeln.js';
 import { BREITE, HOEHE, idx, idxE, xVon, yVon, ebeneVon, abstand, umkreis, feldMitte } from '../../shared/hex.js';
 import { EB, aktiveEbene, setzeEbene, beiEbenenwechsel } from '../karte/ebene.js';
+import { feldzeichenOptionen } from '../karte/feldzeichen.js';
 import { zentriereAuf, neuZeichnen, overlay, volkFarbe, grafikSetzen, optionen } from '../karte/render.js';
 import { sichtbarerBoden } from '../karte/kamera.js';
 import { masse } from '../karte/welt.js';
@@ -56,8 +57,9 @@ export function aufbauen() {
   miniCv = el('canvas', { width: BREITE * 3 + 2, height: HOEHE * 3 });
   ebenenKnopf = el('button#ebenenknopf.mk.weit', { onclick: () => ebeneUmschalten(), tip: T.ebene.tip, 'aria-label': T.ebene.tip });
   linsenKnopf = el('button#linsenknopf.mk', { onclick: () => { overlay.linse = overlay.linse === 'religion' ? null : 'religion'; linsenKnopf.classList.toggle('aus', overlay.linse !== 'religion'); ton('klick'); }, tip: T.linseTip, 'aria-label': T.linseTip }, symbol('ui', 'religion', { px: 20 }));
+  const zeichenSchalter = (sym, text, feld) => { const k = el('button.mk' + (feldzeichenOptionen[feld] ? '' : '.aus'), { tip: text, 'aria-label': text, onclick: () => { feldzeichenOptionen[feld] = !feldzeichenOptionen[feld]; k.classList.toggle('aus', !feldzeichenOptionen[feld]); ton('klick'); } }, symbol('ui', sym, { px: 20 })); return k; };
   const schalter = (sym, text, feld) => { const k = el('button.mk' + (optionen[feld] === false ? '.aus' : ''), { tip: text, 'aria-label': text, onclick: () => { grafikSetzen({ [feld]: optionen[feld] === false }); k.classList.toggle('aus', optionen[feld] === false); ton('klick'); } }, symbol('ui', sym, { px: 20 })); return k; };
-  miniEl = el('div#minikarte.pix', el('div.mk-knoepfe', schalter('karte', 'Sechseck-Raster ein- oder ausblenden', 'raster'), schalter('gruenden', 'Landesgrenzen ein- oder ausblenden', 'grenzen'), FUNKTIONEN.religion ? linsenKnopf : null, ebenenKnopf), miniCv);
+  miniEl = el('div#minikarte.pix', el('div.mk-knoepfe', schalter('karte', 'Sechseck-Raster ein- oder ausblenden', 'raster'), schalter('gruenden', 'Landesgrenzen ein- oder ausblenden', 'grenzen'), zeichenSchalter('nahrung', 'Erträge der Felder zeigen', 'ertraege'), zeichenSchalter('stein', 'Rohstoffe markieren', 'rohstoffe'), FUNKTIONEN.religion ? linsenKnopf : null, ebenenKnopf), miniCv);
   beiEbenenwechsel(() => { minikarteZeichnen(); ebenenKnopfZeichnen(); });
   naechsteEl = el('button#naechste', { onclick: naechsteAktion, tip: T.naechsteTip });
   document.body.append(leiste, menue, el('div#links', forschungsEl, kulturEl), voelkerEl, feldEl, miniEl, naechsteEl, el('div#meldungsleiste'));
