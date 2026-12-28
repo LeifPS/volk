@@ -84,7 +84,7 @@ void formFarbe(inout vec3 c){
   vec3 n=dot(vNo,vNo)>1e-9?normalize(vNo):vec3(0.,1.,0.); vec3 b=abs(n); float g=GROB; float tech=step(15.5,vStoff.x)*step(vStoff.x,16.5); if(tech>.5)g=min(g,3.2); vec2 u; vec3 T,B; if(b.y>max(b.x,b.z)*1.02){ if(b.x>b.z){ u=vec2(vOrt.z,vOrt.x*-sign(n.x)); T=vec3(0,0,1); B=vec3(-sign(n.x),0,0); } else { u=vec2(vOrt.x,vOrt.z*-sign(n.z+.0001)); T=vec3(1,0,0); B=vec3(0,0,-sign(n.z+.0001)); } } else if(b.x>b.z){ u=vec2(vOrt.z,vOrt.y); T=vec3(0,0,1); B=vec3(0,1,0); } else { u=vec2(vOrt.x,vOrt.y); T=vec3(1,0,0); B=vec3(0,1,0); }
   vec3 d=texture(tDetail,vec3(u*vec2(1.,-1.)*g,vStoff.x)).rgb; c=grund*mix(1.,d.r*1.12,mix(.92,.55,tech)); vec2 dn=(d.gb*2.-1.)*mix(.35,1.,uNah)*(1.-.45*tech); gN=normalize(n+T*dn.x*.9-B*dn.y*.9);
   gR=vStoff.y/255.; gM=vStoff.z/255.*.6; c*=vMisch<0.?.22:.96+.10*vMisch;
-  if(z>1.5&&z<2.5||z>4.5&&z<5.5)gE=grund*(1.1+1.5*uNacht); else if(z>2.5&&z<3.5){ vec2 zelle=floor(u*g*8.); float an=fract(sin(dot(zelle+floor(vMisch*9.),vec2(12.99,78.2)))*43758.5); float f=vStoff.x>16.5?1.-smoothstep(.45,.62,d.r):vStoff.x>12.5&&vStoff.x<13.5?step(.38,d.r):1.; gE=vec3(1.,.66,.28)*uNacht*step(.45,an)*f*1.15; }
+  if(z>1.5&&z<2.5||z>4.5&&z<5.5)gE=grund*(1.1+1.5*uNacht); else if(z>2.5&&z<3.5){ vec2 zelle=floor(u*g*8.); float an=fract(sin(dot(zelle+floor(vMisch*9.),vec2(12.99,78.2)))*43758.5); float f=vStoff.x>16.5?1.-smoothstep(.45,.62,d.r):vStoff.x>12.5&&vStoff.x<13.5?step(.38,d.r):1.; gE=vec3(1.,.62,.24)*uNacht*step(.34,an)*f*2.1; }
   else if(z>5.5)gE=grund*(.28+.5*uNacht);
 }`;
 function basis(o) {

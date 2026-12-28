@@ -3,6 +3,8 @@ import { THREE } from './welt.js';
 import { GU } from './gelaende.js';
 import { WU } from './wasser.js';
 import { hoeheBei } from './hoehe.js';
+import { mitte, ebeneVon } from './welt.js';
+import { Z } from '../kern/zustand.js';
 
 const MAX = 4096, EU = { tRausch: GU.tRausch, uZeit: GU.uZeit, uSonnenfarbe: WU.uSonnenfarbe, uHimmel: WU.uHimmel, uLicht: WU.uLicht };
 let netz, dA, dB, dC, n = 0, uhr = 0; const teile = [], geschosse = [], spaeter = [];
@@ -108,8 +110,14 @@ export function muendung(art, x, y, z0, dx, dz) {
 const m4 = new THREE.Matrix4(), pv = new THREE.Vector3(), qv = new THREE.Quaternion(), sv = new THREE.Vector3(1, 1, 1), zv = new THREE.Vector3(), minusZ = new THREE.Vector3(0, 0, -1);
 /** Dauerhafter Rauch aus Schornsteinen und Feuerstellen; braucht keinen Speicher, nur die Zeit */
 function schlote(quellen, weite, wind) { const t = uhr, dichte = weite < 26 ? 6 : weite < 40 ? 4 : 2; let m = 0; for (const R of quellen) for (let q = 0; q < R.length; q += 4) { const x = R[q], y = R[q + 1], z0 = R[q + 2], s = R[q + 3], ph = (x * 7.3 + z0 * 3.1) % 1; if (s < 1 && ph > .42) continue; if (++m > 220) return; for (let k = 0; k < dichte; k++) { const p = ((t * .16 + ph + k / dichte) % 1 + 1) % 1, a = Math.min(1, p * 6) * (1 - p) * (s < 1 ? .26 : .42), f = s > 1 ? .42 : .75; quad(x + wind * p * p * .7 + Math.sin(p * 5 + ph * 9) * .03, y + p * (.42 + .2 * s), z0 - p * .10, (.03 + p * .15) * (.7 + .4 * s), f, f * .98, f * .95, a, 0, (ph + k * .37) % 1); } } }
-export function schritt({ t, dt, kam, boden, wetter, nacht }, quellen, weite) {
-  if (!netz) return; uhr = t / 1000; n = 0; void nacht; wackeln = Math.max(0, wackeln - dt * .5);
+/** Nachts liegt über den Städten warmes Licht (ab dem KI-Zeitalter kühler) */
+function stadtlichter(nacht, e, R, sichtbar) {
+  for (const st of Object.values(Z.ansicht?.staedte || {})) { if (ebeneVon(st.feld) !== e || !sichtbar?.has(st.feld)) continue; const [x, z0] = mitte(st.feld); if (x < R[0] - 2 || x > R[2] + 2 || z0 < R[1] - 2 || z0 > R[3] + 2) continue;
+    const za = st.zeitalter ?? Z.ansicht.voelker?.[st.volk]?.zeitalter ?? 0, F = za < 7 ? [1, .50, .18] : [.55, .72, 1], y = Math.max(0, hoeheBei(x, z0)), fl = za < 4 ? .92 + .08 * Math.sin(uhr * 7.3 + x * 5) * Math.sin(uhr * 4.1 + z0) : 1, st_ = Math.min(1, .55 + .03 * (st.einwohner || st.groesse || 8));
+    quad(x, y + .30, z0, 1.05, ...F, .31 * nacht * fl * st_, 1); quad(x, y + .45, z0, 2.3, ...F, .13 * nacht * fl * st_, 1); }
+}
+export function schritt({ t, dt, e, kam, boden, wetter, nacht, sichtbar }, quellen, weite) {
+  if (!netz) return; uhr = t / 1000; n = 0; if (nacht > .05 && e === 0) stadtlichter(nacht, e, boden.rechteck, sichtbar); wackeln = Math.max(0, wackeln - dt * .5);
   for (let k = spaeter.length - 1; k >= 0; k--) if (spaeter[k][0] <= uhr) { const f = spaeter[k][1]; spaeter.splice(k, 1); f(); }
   if (weite < 58 && quellen) schlote(quellen, weite, wetter === 'regen' ? .9 : .5);
   const zahl = {}; for (const k in koerper) zahl[k] = 0;
@@ -132,7 +140,7 @@ export function schritt({ t, dt, kam, boden, wetter, nacht }, quellen, weite) {
     const s = p.a + (p.b - p.a) * (1 - (1 - q) * (1 - q)), al = p.al * (p.art === 0 || p.art === 5 ? Math.min(1, q * 7) * (1 - q) * (1 - q * .4) : 1 - q * q); if (p.strich) quad(p.x, p.y, p.z, s * .5, ...p.c, al, 4, 0, -p.vx * p.strich, -p.vy * p.strich, -p.vz * p.strich); else quad(p.x, p.y, p.z, s, ...p.c, al, p.art, p.zuf);
   }
   const g = netz.geometry; g.instanceCount = n; netz.visible = n > 0; for (const k of ['iA', 'iB', 'iC']) { const a = g.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = n > 0; }
-  const an = wetter === 'regen' || wetter === 'schnee'; WX.uStaerke.value += ((an ? 1 : 0) - WX.uStaerke.value) * Math.min(1, dt * .8); wetterNetz.visible = WX.uStaerke.value > .02; if (an) WX.uSchnee.value = wetter === 'schnee' ? 1 : 0; WX.uKasten.value = Math.max(12, weite * 1.1); const e = boden.ecken; WX.uMitte.value.set((e[0].x + e[1].x + e[2].x + e[3].x) / 4, 0, (e[2].z * .7 + e[0].z * .3)); void kam;
+  const an = wetter === 'regen' || wetter === 'schnee'; WX.uStaerke.value += ((an ? 1 : 0) - WX.uStaerke.value) * Math.min(1, dt * .8); wetterNetz.visible = WX.uStaerke.value > .02; if (an) WX.uSchnee.value = wetter === 'schnee' ? 1 : 0; WX.uKasten.value = Math.max(12, weite * 1.1); const E = boden.ecken; WX.uMitte.value.set((E[0].x + E[1].x + E[2].x + E[3].x) / 4, 0, (E[2].z * .7 + E[0].z * .3)); void kam;
 }
 export const jetztU = () => uhr;
 void hoeheBei;

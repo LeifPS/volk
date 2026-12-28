@@ -131,8 +131,11 @@ export const renderer = () => gl;
 export const nachtAnteil = () => licht?.nacht || 0;
 
 // ---------- Tageszeit und Wetter ----------
-export function tageszeit(t = serverJetzt()) { return (t / (2 * 3600 * 1000)) % 1; }
-export function wetterJetzt(t = serverJetzt()) {
+let versatz = 0;
+/** Vorschau: Tag und Wetter so verschieben, dass das Spiel an einem klaren Morgen beginnt */
+export function morgenBeginnen() { const t = serverJetzt(); versatz = 0; for (let k = 0; k < 400; k++) { const v = k * 10 * 60 * 1000, z = ((t + v) / (2 * 3600 * 1000)) % 1; if (z > .08 && z < .2 && wetterJetzt(t + v) === 'klar' && wetterJetzt(t + v + 25 * 60 * 1000) === 'klar') { versatz = v; return; } } }
+export function tageszeit(t = serverJetzt() + versatz) { return (t / (2 * 3600 * 1000)) % 1; }
+export function wetterJetzt(t = serverJetzt() + versatz) {
   const h = hash01(Math.floor(t / (40 * 60 * 1000)), 99), jz = Z.ansicht?.welt?.jahreszeit || 0;
   return h < (jz === 3 ? .25 : .04) ? 'schnee' : h < .22 ? 'regen' : h < .3 ? 'nebel' : 'klar';
 }

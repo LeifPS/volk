@@ -120,7 +120,7 @@ const rahmen = http.createServer((q, a) => { a.writeHead(200, { 'content-type': 
   t.on('pageerror', (e) => tFehler.push(String(e)));
   await t.goto(B + '/?demo=1&' + KLEIN);
   await t.waitForSelector('#leiste', { timeout: 180000 });
-  await t.waitForFunction(() => !document.getElementById('laden'), null, { timeout: 180000 }); await t.waitForTimeout(1500);
+  await t.waitForFunction(() => document.getElementById('laden')?.classList.contains('aus'), null, { timeout: 180000 }); await t.waitForTimeout(1500);
   const k0 = await t.evaluate(async () => { const r = await import('/js/karte/render.js'); return { ...r.kamera }; });
   const cdp = await tablet.newCDPSession(t);
   const touch = async (typ, pts) => cdp.send('Input.dispatchTouchEvent', { type: typ, touchPoints: pts });

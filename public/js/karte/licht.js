@@ -6,7 +6,7 @@ const F = (h) => new THREE.Color(h);
 // Tagesphasen: Zeit, Sonnenfarbe, Stärke, Himmel, Boden, Umgebungsstärke, Höhe der Sonne, Belichtung
 const PHASEN = [
   [0, '#ffd2a0', 2.5, '#a9c4e8', '#a08868', 1.15, .62], [.07, '#fff0d6', 3.7, '#b4d0f4', '#9c8c70', 1.02, .72], [.3, '#fff5e2', 4.1, '#b6d5f9', '#9c8e72', 1.04, .82], [.56, '#ffeac8', 3.7, '#b2cbf2', '#9c866a', 1.0, .72],
-  [.66, '#ffa868', 2.6, '#a8a4d2', '#8f6f66', 1.05, .5], [.73, '#a8bcf2', 1.55, '#7f90bd', '#4a506c', 1.30, .7], [.9, '#a8bcf2', 1.55, '#7a8cba', '#484e6a', 1.30, .7], [.96, '#ffb890', 1.7, '#8b98cc', '#75645f', 1.05, .5], [1, '#ffd2a0', 2.5, '#a9c4e8', '#a08868', 1.15, .62],
+  [.66, '#ffa868', 2.6, '#a8a4d2', '#8f6f66', 1.05, .5], [.73, '#aec2f6', 1.85, '#879ac8', '#525874', 1.42, .7], [.9, '#aec2f6', 1.85, '#8296c6', '#505672', 1.42, .7], [.96, '#ffb890', 1.7, '#8b98cc', '#75645f', 1.05, .5], [1, '#ffd2a0', 2.5, '#a9c4e8', '#a08868', 1.15, .62],
 ];
 export class Licht {
   constructor(szene, gl) {
@@ -22,8 +22,8 @@ export class Licht {
     if (raum) { this.sonne.color.set('#fff6ea'); this.sonne.intensity = 3.9; this.himmel.color.set('#5a6c9a'); this.himmel.groundColor.set('#2a2c3a'); this.himmel.intensity = .8; this.szene.environmentIntensity = .22; this.nacht = 0; this.richtung.set(.60, .62, .36).normalize(); }
     else {
       let i = 0; while (i < PHASEN.length - 2 && PHASEN[i + 1][0] <= t) i++;
-      const a = PHASEN[i], b = PHASEN[i + 1], f = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))), w = wetter === 'klar' ? 1 : wetter === 'nebel' ? .72 : .66;
-      this.sonne.color.copy(F(a[1])).lerp(F(b[1]), f); this.sonne.intensity = (a[2] + (b[2] - a[2]) * f) * w; this.himmel.color.copy(F(a[3])).lerp(F(b[3]), f); this.himmel.groundColor.copy(F(a[4])).lerp(F(b[4]), f); this.himmel.intensity = (a[5] + (b[5] - a[5]) * f) * (1 + (1 - w) * .5);
+      const a = PHASEN[i], b = PHASEN[i + 1], f = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))), w = wetter === 'klar' ? 1 : wetter === 'nebel' ? .82 : .80;
+      this.sonne.color.copy(F(a[1])).lerp(F(b[1]), f); this.sonne.intensity = (a[2] + (b[2] - a[2]) * f) * w; this.himmel.color.copy(F(a[3])).lerp(F(b[3]), f); this.himmel.groundColor.copy(F(a[4])).lerp(F(b[4]), f); this.himmel.intensity = (a[5] + (b[5] - a[5]) * f) * (1 + (1 - w) * .8);
       const h = a[6] + (b[6] - a[6]) * f, tag = t < .7 ? t / .7 : (t - .7) / .3; const seite = (tag - .5) * 1.1;
       this.richtung.set(-.42 - seite * .75, .5 + .5 * h, .46).normalize();
       this.nacht = t > .62 && t < .73 ? (t - .62) / .11 : t >= .73 && t < .9 ? 1 : t >= .9 && t < .97 ? (.97 - t) / .07 : 0; this.szene.environmentIntensity = .38 * (1 - .55 * this.nacht);

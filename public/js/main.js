@@ -184,6 +184,7 @@ function ladenBisKarteFertig() {
 export function spielAufbauen(neu = false) {
   if (spielAufgebaut) return;
   spielAufgebaut = true;
+  if (window.VOLK_LOKAL) render.morgenBeginnen();
   startWeg();
   ladenBisKarteFertig();
   Z.volk = Z.volk || du().id;
