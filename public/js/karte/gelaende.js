@@ -56,19 +56,19 @@ void gelaendeFarbe(){
   vec3 N=normalize(vec3(-ng.x,1.,-ng.y)); float steil=1.-N.y;
   vec4 r1=texture(tRausch,p*.043), r2=texture(tRausch,p*.17+.3), r3=texture(tRausch,p*.71);
   vec2 q=p+(r2.xy-.5)*.8+(r3.xy-.5)*.46;
-  ivec2 h0=hexVon(q); float w1=0.,w2=0.,l1=0.,l2=0.,W=0.,warm=0.;
-  for(int k=0;k<7;k++){ ivec2 hh=clamp(hexNachbar(h0,k),ivec2(0),ivec2(uFelder)-1); vec4 s=texelFetch(tStoff,hh,0); vec2 d=q-hexMitte(hh); float w=exp(-4.5*dot(d,d))*(.7+.6*hz(vec2(hh))); W+=w; warm+=w*s.a;
+  ivec2 h0=hexVon(q); float w1=0.,w2=0.,l1=0.,l2=0.,W=0.,warm=0.,su=0.;
+  for(int k=0;k<7;k++){ ivec2 hh=clamp(hexNachbar(h0,k),ivec2(0),ivec2(uFelder)-1); vec4 s=texelFetch(tStoff,hh,0); vec2 d=q-hexMitte(hh); float w=exp(-4.5*dot(d,d))*(.7+.6*hz(vec2(hh))); W+=w; warm+=w*s.a; su+=w*step(abs(s.r*255.-7.),.5);
     float l=floor(((r2.z*.65+r1.y*.35)*1.05-.02<s.b?s.g:s.r)*255.+.5);
     if(l==l1&&w1>0.)w1+=w; else if(l==l2&&w2>0.){w2+=w;} else if(w>w1){w2=w1;l2=l1;w1=w;l1=l;} else if(w>w2){w2=w;l2=l;}
     if(w2>w1){ float a=w1;w1=w2;w2=a; a=l1;l1=l2;l2=a; } }
-  warm/=W;
+  warm/=W; su/=W;
   float M=3.4; Stoff s=boden(p,l1,M); float t=w2/(w1+w2); if(t>.06)s=misch(s,boden(p+1.7,l2,M),t);
   vec4 bel=texture(tBelag,uv);
   gRau=.94; float rau=1.; float fluss=smoothstep(.2,.75,bel.r);
   if(uRaum<.5){
     // Ufer und Strand
     float ufer=1.-smoothstep(.012,.05,h+(r3.z-.5)*.03+(l1==${L.sumpf}||l1==${L.dschungel}||l1==${L.schnee}?.06:0.));
-    if(ufer>.01)s=misch(s,boden(p,warm<.13?${L.schnee}:fluss>.3?${L.erde}:${L.strand},2.6),ufer*(fluss>.3?.62:1.));
+    if(ufer>.01)s=misch(s,boden(p,warm<.13?${L.schnee}:fluss>.3||su>.22?${L.erde}:${L.strand},2.6),ufer*(fluss>.3||su>.22?.62:1.)); if(su>.22&&fluss<.3)s.f*=mix(vec3(1.),vec3(.62,.66,.48),ufer);
     // Wiesen etwas frischer am Fluss
     s.f*=mix(vec3(1.),vec3(.86,1.02,.8),fluss*.5*(1.-ufer));
   }
