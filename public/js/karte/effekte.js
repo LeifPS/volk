@@ -79,14 +79,17 @@ export function explosion(x, y, z0, s = 1) {
   for (let k = 0; k < 9; k++) { const w = z(0, 6.28), v = z(.15, .7) * s; teilchen(x, y + .06 * s, z0, Math.cos(w) * v, z(.3, 1) * s, Math.sin(w) * v, [.10 * s, .22 * s], z(.25, .5), ['#ff9a30', '#ff6a18', '#ffca60'][k % 3], 1, { br: 3 }); }
   wolke(x, y + .06, z0, 11, .28 * s, '#4a4440', 1.9, { al: .75, v: .45 * s, auf: 1.4, warten: .06 }); wolke(x, y, z0, 7, .24 * s, '#a08a68', 1.4, { al: .55, v: .8 * s, auf: .4 }); funken(x, y + .1, z0, 12, '#ffc060', 1.7 * s); for (let k = 0; k < 9; k++) teilchen(x, y + .05, z0, z(-1, 1) * s, z(.9, 2.1) * s, z(-1, 1) * s, [.016, .012], z(.6, 1.1), '#3a322a', 6, { g: 3.6 });
 }
-export let wackeln = 0;
+export let wackeln = 0; let sortiertBis = 0;
 export function atompilz(x, y, z0) {
   gehoer.f?.('atom', 1, 0);
-  wackeln = 1; teilchen(x, y + .5, z0, 0, 0, 0, [4, 16], .9, '#fff6e0', 1); teilchen(x, y + .3, z0, 0, 0, 0, [1, 5], 2.6, '#ffb050', 1); teilchen(x, y + .05, z0, 0, 0, 0, [.4, 6], 1.8, '#ffe8c0', 3, { al: .9 }); teilchen(x, y + .05, z0, 0, 0, 0, [.4, 9], 3, '#ffffff', 3, { al: .35, warten: .15 });
-  for (let k = 0; k < 110; k++) { const q = k / 110, w = z(0, 6.28); teilchen(x + Math.cos(w) * .18, y, z0 + Math.sin(w) * .18, Math.cos(w) * .12, 1.15 * (.35 + .65 * q), Math.sin(w) * .12, [.25, .75], 6 + z(0, 2), q < .4 ? '#6a5448' : '#8a7264', 0, { br: .28, al: .8, warten: z(0, 1.2) }); }
-  for (let k = 0; k < 130; k++) { const w = z(0, 6.28), v = z(.35, 1); teilchen(x + Math.cos(w) * .3, y + 1.9, z0 + Math.sin(w) * .3, Math.cos(w) * v * .85, z(.1, .7), Math.sin(w) * v * .85, [.4, 1.25], 6 + z(0, 3), k % 3 ? '#8a7060' : '#b07a50', 0, { br: .55, al: .85, warten: .7 + z(0, 1.0) }); }
-  for (let k = 0; k < 24; k++) { const w = z(0, 6.28); teilchen(x + Math.cos(w) * .4, y + 1.8, z0 + Math.sin(w) * .4, Math.cos(w) * .4, .35, Math.sin(w) * .4, [.5, 1.1], 2.6, '#ff7a28', 1, { br: .6, al: .5, warten: .6 }); }
-  for (let k = 0; k < 90; k++) { const w = z(0, 6.28), v = z(1.6, 3.4); teilchen(x, y + .08, z0, Math.cos(w) * v, z(.05, .3), Math.sin(w) * v, [.2, .6], 3.4, '#b09a7a', 0, { br: 1.1, al: .6, warten: z(.05, .35) }); }
+  wackeln = 1; sortiertBis = uhr + 12; teilchen(x, y + .5, z0, 0, 0, 0, [4, 17], .9, '#fff6e0', 1); teilchen(x, y + .5, z0, 0, 0, 0, [1.4, 6], 2.4, '#ffb050', 1); teilchen(x, y + .45, z0, 0, 0, 0, [.4, 6.5], 1.7, '#ffe8c0', 3, { al: .8 }); teilchen(x, y + .55, z0, 0, 0, 0, [.4, 10], 3, '#ffffff', 3, { al: .35, warten: .15 });
+  // Stiel: heiße Luft reißt Staub nach oben, unten breiter Fuß
+  for (let k = 0; k < 150; k++) { const q = k / 150, w = z(0, 6.28), r = .16 + .10 * (1 - q); teilchen(x + Math.cos(w) * r, y + q * .5, z0 + Math.sin(w) * r, Math.cos(w) * .05, 1.35 * (.2 + .8 * q), Math.sin(w) * .05, [.20, .52], 6.4 + z(0, 2.4), Math.sin(w) > .2 ? '#6d4c3a' : Math.cos(w) > 0 ? '#c0a184' : '#94755c', 0, { br: .27, al: .85, warten: z(0, 1.1) }); }
+  for (let k = 0; k < 70; k++) { const w = z(0, 6.28), v = z(.5, 1.15); teilchen(x + Math.cos(w) * .4, y + .1, z0 + Math.sin(w) * .4, Math.cos(w) * v, z(.05, .22), Math.sin(w) * v, [.3, .8], 6 + z(0, 2), k % 2 ? '#a88f70' : '#c4ad8c', 0, { br: .8, al: .7, warten: .2 + z(0, .5) }); }
+  // Hut: rollt außen herum nach unten; oben hell, unten dunkel und noch glühend
+  for (let k = 0; k < 230; k++) { const w = z(0, 6.28), e = Math.asin(z(-.55, 1)), c = Math.cos(e), h = Math.sin(e), v = z(.75, 1.05); teilchen(x + Math.cos(w) * c * .34, y + 2.35 + h * .22, z0 + Math.sin(w) * c * .34, Math.cos(w) * c * 1.15 * v, (h * .62 + .42) * v, Math.sin(w) * c * 1.15 * v, [.34, 1.05], 6.6 + z(0, 2.6), h > .62 ? '#ead6b8' : h > .25 ? '#c79d78' : h > -.1 ? '#8d5f48' : '#4c2d26', 0, { br: .52, al: .9, warten: .75 + z(0, .7) }); }
+  for (let k = 0; k < 44; k++) { const w = z(0, 6.28), v = z(.5, 1); teilchen(x + Math.cos(w) * .3, y + 2.2, z0 + Math.sin(w) * .3, Math.cos(w) * v, .36, Math.sin(w) * v, [.45, 1.0], 3.4, k % 3 ? '#ff7a28' : '#ffc060', 1, { br: .55, al: .42, warten: .7 + z(0, .6) }); }
+  for (let k = 0; k < 90; k++) { const w = z(0, 6.28), v = z(1.6, 3.4); teilchen(x, y + .10, z0, Math.cos(w) * v, z(.05, .3), Math.sin(w) * v, [.2, .6], 3.4, '#b09a7a', 0, { br: 1.1, al: .6, warten: z(.05, .35) }); }
 }
 /** Geschoss fliegen lassen. o: { bogen, dauer, dann() } */
 const FLUG = { pfeil: [2.6, .34], stein: [1.7, .7], kugel: [9, 0], pulver: [9, 0], schuss: [10, 0], salve: [10, 0], granate: [2.2, .5], granate_: [3.0, .85], kanone: [6, .06], rakete: [2.6, .28], raketen: [2.4, .75], bombe: [1.4, 0], torpedo: [1.6, 0], flak: [7, .1] };
@@ -122,6 +125,7 @@ export function schritt({ t, dt, kam, boden, wetter, nacht }, quellen, weite) {
     const M = koerper[kn]; if (M && zahl[kn] < 96) { qv.setFromUnitVectors(minusZ, zv); m4.compose(pv.set(...P), qv, sv); M.setMatrixAt(zahl[kn]++, m4); }
   }
   for (const k in koerper) { const M = koerper[k]; M.count = zahl[k]; M.visible = zahl[k] > 0; if (zahl[k]) M.instanceMatrix.needsUpdate = true; }
+  if (kam && uhr < sortiertBis) { const m = kam.matrixWorldInverse.elements, tief = (p) => -(m[2] * p.x + m[6] * p.y + m[10] * p.z); for (const p of teile) p.vt = tief(p); teile.sort((a, b) => a.vt - b.vt); } // große Wolken: Hinteres zuerst zeichnen
   for (let k = teile.length - 1; k >= 0; k--) {
     const p = teile[k], q = (uhr - p.t0) / p.d; if (q < 0) continue; if (q >= 1) { teile[k] = teile[teile.length - 1]; teile.pop(); continue; }
     const b = Math.exp(-p.br * dt); p.vx *= b; p.vz *= b; p.vy = p.vy * (p.g ? 1 : b) - p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.g && p.y < 0.01 && p.vy < 0) { p.y = .01; p.vy *= -.3; }

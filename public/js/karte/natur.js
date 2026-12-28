@@ -38,8 +38,8 @@ const REGELN = {
 };
 // Zusammenhängende Gruppen lockern die Ebenen auf: Haine, Hecken, Blumenwiesen, Felsnester. [Anteil der Felder, Ausbreitung, Form, [[Modelle, Anzahl, Größe], …]]
 const GRUPPEN = {
-  grasland: [[.44, .30, 'hain', [[laub, 5, .82], [['busch0'], 3, .8], [['farn0'], 2, .8]]], [.30, .42, 'hain', [[['blumen0', 'blumen1'], 6, 1.1], [['gras0'], 5, 1]]], [.16, .55, 'hecke', [[['busch0'], 7, .8]]], [.12, .22, 'hain', [[['stein0', 'stein2'], 3, .9], [['busch0'], 2, .7]]]],
-  ebene: [[.30, .30, 'hain', [[['birke0', 'birke1', 'laub3'], 4, .8], [['busch1'], 3, .8]]], [.30, .62, 'hecke', [[['busch1', 'busch0'], 8, .72], [['laub3', 'birke0'], 1.6, .62]]], [.46, .5, 'hain', [[['gras1'], 11, 1.25]]], [.14, .22, 'hain', [[['stein0', 'stein1', 'stein2'], 4, .85]]]],
+  grasland: [[.44, .30, 'hain', [[laub, 5, .82], [['busch0'], 3, .8], [['farn0'], 2, .8]]], [.30, .42, 'hain', [[['blumen0', 'blumen1'], 6, 1.1], [['gras0'], 5, 1]]], [.10, .55, 'hecke', [[['busch0'], 7, .8]]], [.12, .22, 'hain', [[['stein0', 'stein2'], 3, .9], [['busch0'], 2, .7]]]],
+  ebene: [[.30, .30, 'hain', [[['birke0', 'birke1', 'laub3'], 4, .8], [['busch1'], 3, .8]]], [.16, .62, 'hecke', [[['busch1', 'busch0'], 8, .72], [['laub3', 'birke0'], 1.6, .62]]], [.46, .5, 'hain', [[['gras1'], 11, 1.25]]], [.14, .22, 'hain', [[['stein0', 'stein1', 'stein2'], 4, .85]]]],
   savanne: [[.34, .34, 'hain', [[['akazie0', 'akazie1'], 2.6, .85], [['busch1'], 4, .85]]], [.5, .5, 'hain', [[['gras1'], 10, 1.35]]], [.18, .22, 'hain', [[['wstein0', 'stein0'], 3, .9]]]],
   huegel: [[.42, .30, 'hain', [[laub.concat('nadel1'), 4.5, .78], [['busch0'], 3, .8]]], [.24, .26, 'hain', [[['stein0', 'stein1', 'stein2'], 4, 1]]]],
   tundra: [[.36, .30, 'hain', [[['nadel0', 'nadel2'], 3.6, .66], [['heide0'], 3, 1]]], [.4, .45, 'hain', [[['heide0'], 6, 1.05]]], [.2, .24, 'hain', [[['stein0', 'stein1'], 4, 1]]]],
