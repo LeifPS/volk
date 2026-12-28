@@ -15,10 +15,16 @@ async function entpacken(antwort) {
   const b = new Uint8Array(await antwort.arrayBuffer()); if (b[0] !== 0x1f || b[1] !== 0x8b) return b.buffer; // schon vom Server entpackt
   return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
+/** In der Vorschau (Artefakt) stecken die Pakete in Bildpunkten einer PNG-Datei, weil dort nur Bilder an alle Besucher gehen: Länge in den ersten 4 Bytes. */
+async function ausBild(adresse) {
+  const b = await new Promise((ok, nein) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => nein(new Error('Modelle fehlen: ' + adresse)); i.src = adresse; }), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height).data, n = d[0] + d[1] * 256 + d[2] * 65536, aus = new Uint8Array(n); for (let q = 0, i = 4; q < n; i += 4) { aus[q++] = d[i]; if (q < n) aus[q++] = d[i + 1]; if (q < n) aus[q++] = d[i + 2]; }
+  return new Response(aus);
+}
 /** Paket (z. B. 'natur') laden; mehrfaches Laden liefert dasselbe Versprechen. */
 export function paketLaden(name) {
   if (!pakete.has(name)) pakete.set(name, (async () => {
-    const r = await fetch(url(name + '.bin')); if (!r.ok) throw new Error('Modelle fehlen: ' + name); const p = await entpacken(r);
+    const r = window.VOLK_LOKAL ? await ausBild(url('modelle/' + name + '.png')) : await fetch(url(name + '.bin')); if (!r.ok) throw new Error('Modelle fehlen: ' + name); const p = await entpacken(r);
     const n = new DataView(p).getUint32(0, true), kopf = JSON.parse(new TextDecoder().decode(new Uint8Array(p, 4, n))), basis = 4 + n;
     for (const [m, k] of Object.entries(kopf)) {
       const teil = (o, nv, ni, w) => {

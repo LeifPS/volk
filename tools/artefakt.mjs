@@ -1,7 +1,7 @@
 // Baut die Vorschau ohne Server (Artefakt): kopiert die Spieldateien, schaltet den lokalen Modus ein und lässt Hub und Server weg.
 // Aufruf: node tools/artefakt.mjs <zielordner>
 import fs from 'node:fs'; import path from 'node:path';
-const ziel = path.resolve(process.argv[2] || '/tmp/volk-artefakt'), quelle = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../public');
+const ziel = path.resolve(process.argv[2] || path.join(process.cwd(), '../v')), quelle = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../public');
 fs.rmSync(ziel, { recursive: true, force: true }); const weg = /(^|\/)(lgh-[^/]*\.js|[^/]*\.md|index\.html|_headers|\.assetsignore)$/;
 const lauf = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? lauf(path.join(d, e.name)) : [path.join(d, e.name)])); let n = 0, b = 0;
 for (const f of lauf(quelle)) { const r = path.relative(quelle, f); if (weg.test(r)) continue; const z = path.join(ziel, r); fs.mkdirSync(path.dirname(z), { recursive: true }); fs.copyFileSync(f, z); n++; b += fs.statSync(f).size; }
@@ -14,4 +14,9 @@ const esbuild = await import('esbuild'); await esbuild.build({ entryPoints: [pat
 for (const d of ['js', 'shared']) for (const f of lauf(path.join(ziel, d))) if (!f.includes('/buendel/')) fs.rmSync(f);
 { const p = path.join(ziel, 'js/buendel/spiel.js'); fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/(["'])(?:\.\.\/)+vendor\/three\.js\1/g, "'../../vendor/three.js'")); }
 fs.writeFileSync(path.join(ziel, 'index.html'), fs.readFileSync(path.join(ziel, 'index.html'), 'utf8').replace('js/main.js', 'js/buendel/spiel.js'));
+// Modellpakete als PNG verpacken (3 Bytes je Bildpunkt, erster Bildpunkt = Länge): Bilder liefert das Artefakt auch bei öffentlichem Link aus
+const zlib = await import('node:zlib'), crcT = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }), crc = (b) => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+const stueck = (art, d) => { const k = Buffer.concat([Buffer.from(art, 'latin1'), d]), l = Buffer.alloc(4), c = Buffer.alloc(4); l.writeUInt32BE(d.length); c.writeUInt32BE(crc(k)); return Buffer.concat([l, k, c]); };
+fs.mkdirSync(path.join(ziel, 'daten3d/modelle'), { recursive: true });
+for (const f of fs.readdirSync(path.join(ziel, 'daten3d')).filter((x) => x.endsWith('.bin'))) { const p = path.join(ziel, 'daten3d', f), d = fs.readFileSync(p), B = 768, H = Math.ceil((d.length / 3 + 1) / B), roh = Buffer.alloc((B * 3 + 1) * H), voll = Buffer.concat([Buffer.from([d.length & 255, (d.length >> 8) & 255, d.length >> 16]), d]); for (let y = 0; y < H; y++) voll.copy(roh, y * (B * 3 + 1) + 1, y * B * 3, Math.min(voll.length, (y + 1) * B * 3)); const kopf = Buffer.alloc(13); kopf.writeUInt32BE(B, 0); kopf.writeUInt32BE(H, 4); kopf[8] = 8; kopf[9] = 2; fs.writeFileSync(path.join(ziel, 'daten3d/modelle', f.replace('.bin', '.png')), Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), stueck('IHDR', kopf), stueck('IDAT', zlib.deflateSync(roh, { level: 6 })), stueck('IEND', Buffer.alloc(0))])); fs.rmSync(p); }
 const g = {}; for (const f of lauf(ziel)) g[path.extname(f)] = (g[path.extname(f)] || 0) + 1; console.log(g);
