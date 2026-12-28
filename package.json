@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Volk: Echtzeit-Multiplayer-Aufbaustrategie im Pixelart-Stil",
+  "description": "Volk: Echtzeit-Multiplayer-Aufbaustrategie mit 3D-Welt",
   "scripts": {
     "dev": "wrangler dev --var ZEITFAKTOR_ERLAUBT:1",
     "deploy": "wrangler deploy",

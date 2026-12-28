@@ -1,6 +1,6 @@
 # Volk
 
-Echtzeit-Multiplayer-Aufbaustrategie im Pixelart-Stil, für ein paar Freunde und die Familie. Vorbild ist Civilization, aber ohne Runden: Alles läuft in Echtzeit mit Wartezeiten, die Welt läuft weiter, auch wenn niemand online ist.
+Echtzeit-Multiplayer-Aufbaustrategie mit einer 3D-Welt, für ein paar Freunde und die Familie. Vorbild ist Civilization, aber ohne Runden: Alles läuft in Echtzeit mit Wartezeiten, die Welt läuft weiter, auch wenn niemand online ist.
 
 - Live: https://volk.leifps.workers.dev (ein Push auf `main` deployt per Cloudflare Workers Builds)
 - Demo ohne Server und ohne Konto: https://volk.leifps.workers.dev/?demo=1 (Zeitalter wählbar: `?demo=1&zeitalter=5`)
@@ -14,14 +14,17 @@ Echtzeit-Multiplayer-Aufbaustrategie im Pixelart-Stil, für ein paar Freunde und
 | `public/shared/` | Gemeinsamer Code für Client und Server: Hex-Geometrie, Zufall, Karte, Regeln/Formeln, Wegsuche, Uhr `jetzt()` |
 | `public/shared/daten/` | Alle Spielinhalte als Daten (siehe "Wo liegt was"). Format: `DATENFORMAT.md` |
 | `public/shared/engine/` | Die Spiel-Engine (läuft im Durable Object, in den Tests und im Demo-Modus) |
-| `public/js/grafik/` | Pixel-Sprites, alle im Code gezeichnet |
+| `public/js/karte/` | Die 3D-Karte (three.js): Gelände, Wasser, Pflanzen, Städte, Einheiten, Licht, Nebel |
+| `public/js/grafik/` | Symbole und Vorschaubilder für die Oberfläche |
+| `public/daten3d/` | Fertige Modelle (`.bin`, gepackt), Bodentexturen, Titelbild – erzeugt in `werkstatt/` |
+| `werkstatt/` | Modell-, Textur- und Symbol-Werkstatt: Python und Node, erzeugt alles in `public/daten3d/` |
 | `tests/` | `npm test` (Node-Test-Runner) |
-| `tools/` | Balance-Simulation, Admin-Skript, Sprite-Galerie, Screenshots, Hub-Bilder, Browser-Tests |
+| `tools/` | Balance-Simulation, Admin-Skript, Modell-Ansicht, Artefakt-Bau, Screenshots, Hub-Bilder, Browser-Tests |
 | `hub-eintrag/` | Fertiges Paket für den Leif Game Hub (siehe `hub-eintrag/ANLEITUNG.md`) |
 
 ## Wo liegt was
 
-Alles ist im Code gezeichnet bzw. als Daten beschrieben; IDs sind überall die Schlüssel.
+Modelle, Texturen, Symbole und Musik entstehen aus Code, die Spielinhalte sind als Daten beschrieben; IDs sind überall die Schlüssel.
 
 **Spielinhalte (Daten)** in `public/shared/daten/`:
 
@@ -41,22 +44,28 @@ Karte: `public/shared/karte.js` (Erde, deterministisch, Hash festgeschrieben) un
 
 **Engine** in `public/shared/engine/` (ein Mixin je Bereich): `spiel.js` (Ereignisschleife, Befehle), `wirtschaft.js`, `bau.js`, `forschung.js`, `civics.js`, `eurekas.js`, `einheiten.js`, `kampf.js`, `diplomatie.js`, `beziehungen.js`, `spionage.js` (Spione, Missionen, Gegenspionage), `korps.js` (Korps und Armeen), `religion.js`, `distrikte.js`, `naturwunder.js`, `wunderplatz.js`, `weltraum.js`, `akteure.js` (KI, Barbaren, Tiere), `ansicht.js` (was ein Spieler sieht), `migration.js` (Versionsschritte für die Live-Welt), `pruefung.js` (Konsistenzprüfung).
 
-**Grafik** in `public/js/grafik/`:
+**Karte (3D)** in `public/js/karte/` (three.js, WebGL2; ein Feld ist 1 Einheit im Umkreis, y zeigt nach oben):
 
 | Datei | Inhalt |
 |---|---|
-| `sprites.js`, `pixel.js` | Register, Cache, Pinsel (Rechtecke, Linien, Umriss, Spielerfarbe) |
-| `sprites/einheiten_land.js`, `einheiten_see_luft.js`, `einheiten_zukunft_land.js`, `einheiten_zukunft_luft_see.js` | Einheiten (eine Zeichenfunktion je ID) |
-| `sprites/gebaeude.js`, `gebaeude_zukunft.js`, `wunder_bezirk.js`, `distrikte.js`, `naturwunder.js` | Gebäude-Symbole, Weltwunder (alle im Bezirks-Stil, 64×56, stehen auf ihrem Feld), Distrikte, Naturwunder |
-| `sprites/staedte.js`, `kolonie.js` | Städte je Zeitalter-Stil (holz … stern) und Größe, Kolonien im All |
-| `sprites/verbesserungen.js`, `rohstoffe.js`, `deko.js`, `tiere.js`, `religion.js`, `ui.js`, `forschung.js` | Verbesserungen, Rohstoffe, Gelände-Deko, Tiere, Missionar/Apostel/Gesandter, UI-Symbole, Zweig-Symbole |
-| `einheiten_symbole.js` | Bannersymbole: ein 13×13-Pixelmuster je Einheit |
+| `render.js` | Hauptschleife, Sicht, Tageszeit und Wetter, Grafikstufen, automatische Anpassung bei Ruckeln (`AUTO`) |
+| `hoehe.js` | Höhenkarte auf der Grafikkarte aus den Geländedaten (Form je Gelände in `FORM`), Täler für Flüsse, Plätze für Städte, `hoeheBei(x, z)` |
+| `gelaende.js`, `wasser.js`, `raum.js` | Boden mit gemischten Texturen, Fels, Schnee, Lava; Meer mit Wellen und Brandung; Himmelskörper der Weltraumkarte |
+| `natur.js` | Bäume, Büsche, Steine je Gelände (`REGELN`) und zusammenhängende Haine (`GRUPPEN`) |
+| `bauten.js`, `wege.js`, `marken.js` | Städte, Distrikte, Wunder, Verbesserungen, Rohstoffe, Tiere; Straßen bis Magnetbahn; Grenzen, Auswahl, Reichweiten |
+| `einheiten.js`, `bewegung.js`, `figuren_daten.js`, `laufweg.js` | Trupps, Gehen und Kämpfen; Skelett-Bewegungen; welche Figuren zu welcher Einheit gehören und womit sie schießen |
+| `effekte.js` | Rauch, Geschosse, Einschläge, Atompilz, Regen, Stadtlichter bei Nacht; meldet Kampfgeräusche an den Ton |
+| `modelle.js` | lädt die gepackten Modelle, Materialien (Holz, Ziegel, Stoff in Volksfarbe, Laub …), Instanzen |
+| `licht.js`, `nachbearbeitung.js`, `nebel.js` | Sonne je Tageszeit, Schatten; Verschattung, Leuchten, Farben, Pergament mit Tuschezeichnungen für Unerforschtes |
+| `kamera.js`, `schilder.js`, `feldzeichen.js` | Kamera; Schilder über Städten und Einheiten; Rohstoffmarken und Erträge auf den Feldern |
 
-**Karte zeichnen** in `public/js/karte/`: `render.js` (Hauptschleife, Einheiten-Banner, Kampf-Effekte), `gelaende.js` (Gelände-Chunks, Sterne, Planet), `wege.js` (Straßen bis Magnetbahn), `animation.js` (alle Animationen auf einem Takt, Einstellung Effekte), `nachbearbeitung.js` (optionaler WebGL-Shader: Farbwelt je Zeitalter, Leuchten, Vignette), `ebene.js` (Erde/All).
+**Werkstatt** in `werkstatt/`: `form.py` (Bausteine), `natur.py`, `tiere.py`, `figuren.py`, `einheiten.py`, `flotte.py`, `staedte.py`, `bauten.py`, `felder.py`, `wunder.py` erzeugen die Modelle; `berg.py` und `erosion.c` das Gebirge, `texturen.py` und `pergament.py` die Bilder; `symbole/` die Oberflächen-Symbole (Zuordnung in `zuordnung.mjs`, danach `node werkstatt/symbole/bauen.mjs`). Die Zeichen stammen von game-icons.net (CC BY 3.0, im Spiel unter „Mitwirkende“ genannt), einige sind eigene.
 
-**Zeitalter-Stile:** Städte über den Stil-Schlüssel aus `zeitalter.js` in `sprites/staedte.js`; Farbwelten je Zeitalter in `karte/nachbearbeitung.js` (`FARBWELTEN`); Musik je Zeitalter in `public/js/audio.js`.
+**Ton:** `public/js/audio.js` komponiert je Zeitalter ein Thema, `klang.js` erzeugt dazu Streicher, Bläser, Harfe, Klavier, Schlagwerk, Konzertsaal und die Geräusche der Landschaft; `umgebung.js` hört, was gerade im Bild ist.
 
-**Oberfläche** in `public/js/ui/`: `hud.js` (Leiste, Einheiten-Aktionen, Minikarte), `stadt.js`, `forschungsbaum.js` (Forschungs- und Kulturbaum), `regierung.js`, `religion.js`, `spionage.js` (Spionagefenster F9, Spion- und Korps-Knöpfe), `diplomatie.js`, `reich.js`, `lexikon.js`, `hilfe.js`, `einstellungen.js`; alle Texte in `public/js/texte.js`.
+**Zeitalter-Stile:** Städte über den Stil-Schlüssel aus `zeitalter.js` in `werkstatt/staedte.py` (`stadt0.bin` … `stadt10.bin`).
+
+**Oberfläche** in `public/js/ui/`: `hud.js` (Leiste, Einheiten-Aktionen, Minikarte), `stadt.js`, `forschungsbaum.js` (Forschungs- und Kulturbaum), `regierung.js`, `religion.js`, `spionage.js` (Spionagefenster F9, Spion- und Korps-Knöpfe), `diplomatie.js`, `reich.js`, `lexikon.js`, `hilfe.js`, `einstellungen.js`, `feldtip.js` (Erklärung zum Feld unter der Maus); Aussehen in `public/style.css` (Grundlage, HUD) und `public/fenster.css` (Fenster, Menü, Filme); alle Texte in `public/js/texte.js`.
 
 Wichtige Dokumente: `ENTSCHEIDUNGEN.md` (alle Entscheidungen und die Lastabschätzung), `ABNAHME.md` (was wie getestet ist), `FORTSCHRITT.md`.
 
@@ -70,7 +79,9 @@ npm run balance      # Balance-Simulation (druckt Tabellen)
 npm run browsertest  # Browser-Läufe mit Playwright gegen wrangler dev
 ```
 
-Sprite-Galerie: einen statischen Server im Repo-Ordner starten (z. B. `python3 -m http.server 8000`) und `http://localhost:8000/tools/sprite-galerie.html` öffnen, oder `node tools/galerie-foto.mjs einheit galerie.png 3`.
+Modelle ansehen: einen statischen Server im Repo-Ordner starten und `tools/modelle3d.html` öffnen (alle Modelle) oder `tools/karte3d.html` (leere Karte zum Ausprobieren). Der Zusatz `?grafik=test` macht die Karte klein und schnell, dann zeichnet sie aber nur auf Zuruf.
+
+**Vorschau ohne Server:** `node tools/artefakt.mjs <ordner>` baut das ganze Spiel als reine Dateien (`js/lokal.js` führt die echte Engine im Browser aus, speichert im Browser und hat Tempo-Knöpfe). So liegt es als Claude-Artefakt „Volk 3D“.
 
 ## Zeit und der Test-Zeitregler
 

@@ -10,6 +10,7 @@ import { Bildaufbau, PU } from './nachbearbeitung.js';
 import * as K from './kamera.js';
 import { natur } from './natur.js';
 import { raum } from './raum.js';
+import { leben } from './leben.js';
 import { feldzeichen } from './feldzeichen.js';
 import { baustaubSetzen, laedtNoch, bauten } from './bauten.js';
 import { einheitenLaden, einheiten } from './einheiten.js';
@@ -33,7 +34,7 @@ export const leistung = { ms: 0, bilder: 0 };
 let cv, gl, bild, licht, nebel, gelaende, wasser, bereit = false, sichtbar = new Set(), sichtAlt = -1, letzte = 0, breite = 1, hoehe = 1;
 export const szene = new THREE.Scene();
 /** Weitere Teile der Karte (Natur, Städte, Einheiten ...) melden sich hier an: { aufbauen?(), aendern?(gruppen), schritt?(t, dt, ansicht), ebene?(e) } */
-export const teile = [raum, natur, bauten, einheiten, laufweg, feldzeichen, schilder];
+export const teile = [raum, natur, bauten, einheiten, leben, laufweg, feldzeichen, schilder];
 anzeige.overlay = quelle.overlay = overlay;
 let fertig = 0, letzterMaler = [null, null];
 
