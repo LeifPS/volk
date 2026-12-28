@@ -25,6 +25,10 @@ Kernregel: Die Live-Welt muss nach jedem Schritt weiterlaufen (Migration, Karte 
 | 14 | Doku (README "Wo liegt was", Lexikon, Hilfe, ABNAHME mit Bericht, unabhängiges Review mit Korrekturen) | fertig |
 | 15 | Nachtrag: Spionage (Spion, verdeckte Reise, Horchposten, Gegenspionage, 4 Missionen, Ränge, KI, Spionagefenster F9), Korps und Armeen (Flotte, Armada, Banner, KI), neues Religionssymbol, Zeitalter umbenannt (Plasmazeitalter, Interstellares Zeitalter) | fertig |
 
+## Neue Grafik (Branch `grafik-3d`, 28.12.2026)
+Komplett neue 3D-Karte, Oberfläche und Musik; Engine, Daten und Protokoll sind unverändert (kein Unterschied in `public/shared/engine`, `public/shared/daten`, `src`). Vorschau als Claude-Artefakt „Volk 3D“.
+Zum Live-Schalten: `git checkout main && git merge --squash grafik-3d && git commit -m "Major: Volk in 3D"` und pushen (als ein Commit, damit im Update-Log des Hubs ein Eintrag steht). Zurück geht es jederzeit mit `git revert`.
+
 ## Hinweise für die nächsten Stufen
 - Jede Änderung am Spielzustand braucht einen Schritt in `migration.js` (ZUSTAND_VERSION erhöhen) und einen Test in `tests/migration.test.mjs`.
 - Bei Protokoll-/Datenänderungen `SPIEL_VERSION` in `public/shared/version.js` erhöhen (Clients laden dann neu).

@@ -1,5 +1,15 @@
 // Neuigkeiten im Hauptmenü: die größeren Updates für Spieler (neueste zuerst). Bei jedem großen Update oben ergänzen.
 export const NEUIGKEITEN = [
+  { datum: '2026-12-28', stufe: 'Major', titel: 'Volk in 3D', punkte: [
+    'Die ganze Welt ist jetzt echtes 3D: Gebirge, Flüsse, Wälder, Sümpfe und Meer mit Wellen, dazu Tag und Nacht, Regen, Schnee und Wolkenschatten.',
+    'Städte und Distrikte haben in jedem der 11 Zeitalter ein eigenes Aussehen, nachts leuchten ihre Fenster.',
+    'Alle Einheiten sind neu und bewegen sich wirklich: Sie marschieren, schwingen ihre Schwerter, spannen Bögen, feuern Kanonen und Raketen ab und fallen im Kampf.',
+    'Unerforschtes Land ist altes Pergament mit Tuschezeichnungen, im All liegen Mond, Mars, Eismond und die Erde als echte Himmelskörper.',
+    'Neue Oberfläche mit neuer Schrift und neuen Symbolen: Stadt, Forschungsbaum, Diplomatie, Hauptmenü und alle anderen Fenster.',
+    'Neue Musik mit Orchesterklang für jedes Zeitalter, Kampfgeräusche und Klänge der Landschaft.',
+    'Neu auf der Karte: Marken für Rohstoffe, Erträge jedes Feldes zum Einschalten und eine Erklärung, wenn du mit der Maus auf einem Feld bleibst.',
+    'Karte bewegen mit WASD, Pfeiltasten oder der Maus am Bildschirmrand. Läuft es nicht flüssig, wird die Grafik von selbst einfacher.',
+    'An den Regeln hat sich nichts geändert, deine Welt läuft genauso weiter.'] },
   { datum: '2026-12-12', stufe: 'Kleines Update', titel: 'Städte tauschen', punkte: [
     'In Tauschangeboten kannst du jetzt bis zu 3 Städte anbieten oder fordern (nur zwischen Spielern, nie die Hauptstadt).',
     'Eine übergebene Stadt behält nur, was ihr neuer Besitzer schon erforscht hat: Unbekannte Gebäude, Distrikte, Weltwunder und Verbesserungen verschwinden, Gebäude werden wo möglich auf die bekannte Vorstufe herabgestuft.',
