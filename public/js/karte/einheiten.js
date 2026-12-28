@@ -27,7 +27,8 @@ function figurenVon(e) {
   return FIGUREN[e.typ] || FIGUREN.krieger;
 }
 function paketFuer(e) { return e.tier ? 'tiere' : 'einheiten' + (EINHEIT[e.typ]?.zeitalter ?? 0); }
-function laden(p) { if (!angefragt.has(p)) { angefragt.add(p); paketLaden(p).catch((x) => console.warn(x.message)); } }
+let offen = 0; export const einheitenLaden = () => offen > 0;
+function laden(p) { if (!angefragt.has(p)) { angefragt.add(p); offen++; paketLaden(p).catch((x) => console.warn(x.message)).finally(() => { offen--; }); } }
 
 /** Ort laut Marschweg (Weltkoordinaten) und Laufrichtung */
 export function wegOrt(e) {

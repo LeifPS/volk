@@ -2,7 +2,7 @@
 // Verschieben per Ziehen (Maus/Touch), Zoom per Mausrad, Zwei-Finger-Geste und Knöpfen.
 import { el, symbol, fenster, fehler, toast, zahl, dauerText, balken, tip } from './basis.js';
 import { EUREKAS_FORSCHUNG, EUREKAS_CIVIC } from '../../shared/daten/eurekas.js';
-import { sprite } from '../grafik/sprites.js';
+import { sprite } from '../grafik/bilder.js';
 import { T } from '../texte.js';
 import { an, du, forschungsFortschritt, serverJetzt } from '../kern/zustand.js';
 import { befehl } from '../kern/netz.js';
@@ -55,10 +55,10 @@ const TB = () => (Q?.name === 'kultur' ? { ...T.baum, ...T.kultur.baum } : T.bau
 const LAYOUTS = {};
 
 // ---------- Maße (Weltkoordinaten) ----------
-const NW = 200, NH = 82;          // Knotengröße
-const CW = 268;                   // Spaltenabstand (Knoten + Linienkanal)
-const RH = 124;                   // Zeilenabstand (unter dem Knoten steht die Eureka-Bedingung)
-const PADX = 40, TOP = 52, UNTEN = 30;
+const NW = 238, NH = 84;          // Knotengröße
+const CW = 322;                   // Spaltenabstand (Knoten + Linienkanal)
+const RH = 130;                   // Zeilenabstand (unter dem Knoten steht die Eureka-Bedingung)
+const PADX = 64, TOP = 74, UNTEN = 46;
 const KANAL = CW - NW;
 const MIN_ZOOM = 0.12;
 
@@ -66,13 +66,13 @@ const MIN_ZOOM = 0.12;
 const OPTION_SYM = { krieg: 'krieg', frieden: 'frieden', tausch: 'handel', offene_grenzen: 'offene_grenzen', einschiffen: 'see', karten_tausch: 'karte_tausch', tribut: 'tribut', aufruesten: 'aufruesten', pluendern: 'pluendern', buendnis: 'buendnis', stadtstaat_buendnis: 'buendnis', tiefsee_einschiffen: 'see', forschungsabkommen: 'forschungsabkommen', bauplatz_2: 'bau', bauplatz_3: 'bau', luftlandung: 'luft', atomschlag: 'atom', korps: 'staerke', armee: 'staerke', handelsabkommen: 'handel', embargo: 'warnung' };
 const BONUS_SYM = { wissenschaft_prozent: 'wissenschaft', gold_prozent: 'gold', produktion_prozent: 'produktion', kultur_prozent: 'kultur', nahrung_prozent: 'nahrung', zufriedenheit: 'zufriedenheit', tempo_land: 'tempo', tempo_see: 'see', heilung_prozent: 'hp', stadt_staerke: 'schild', stadt_hp: 'hp', lager: 'lager', unterhalt_rabatt: 'gold', sicht: 'sicht', handel_gold_prozent: 'handel', grenzwachstum_prozent: 'karte', bauzeit_prozent: 'bau', arbeiter_tempo: 'arbeiten', erfahrung_prozent: 'befoerderung', bauplaetze: 'bau', handelsrouten: 'handel', spione: 'sicht' };
 
-// Farben je Zustand: [Füllung, Rand hell, Rand dunkel, Text]
+// Farben je Zustand: Karte oben und unten, Rand, Text, Linie
 const FARBE = {
-  erforscht: { f: '#29492a', h: '#4f8a3f', d: '#1a2f1a', r: '#5fbf4a', t: '#dff3d6', linie: '#5fbf4a' },
-  aktiv: { f: '#5c4612', h: '#a8821e', d: '#3a2b08', r: '#f1c40f', t: '#fff4c8', linie: '#f1c40f' },
-  schlange: { f: '#26365a', h: '#46619a', d: '#18223a', r: '#5aa0e6', t: '#e2eeff', linie: '#5aa0e6' },
-  erforschbar: { f: '#3d4560', h: '#68739a', d: '#262c40', r: '#d8d0b8', t: '#f6f0dc', linie: '#9aa3be' },
-  gesperrt: { f: '#1b1f2b', h: '#2b3142', d: '#11141c', r: '#353c50', t: '#8a8798', linie: '#3e465c' },
+  erforscht: { f: '#2b5a80', d: '#163551', r: '#8fc4ea', t: '#f2f8ff', linie: '#7fb9e2' },
+  aktiv: { f: '#b98a35', d: '#6b4a14', r: '#ffe9a8', t: '#fffaf0', linie: '#ffd873' },
+  schlange: { f: '#4c7a3a', d: '#274a1f', r: '#b4e594', t: '#f4ffe9', linie: '#a4dc80' },
+  erforschbar: { f: '#4b6080', d: '#283a56', r: '#e6c47b', t: '#fff6e0', linie: '#cbb98c' },
+  gesperrt: { f: '#1b2a40', d: '#111d30', r: '#3f5674', t: '#93a4ba', linie: '#3d526f' },
 };
 
 // ---------- Layout (einmalig berechnet) ----------
@@ -251,63 +251,6 @@ function freiInfo(x) {
 const spriteVon = (i) => sprite(i.kat, i.id, i.o || {}) || sprite('ui', 'stern_leer');
 
 // ---------- CSS ----------
-let cssDa = false;
-function css() {
-  if (cssDa) return; cssDa = true;
-  document.head.append(el('style', { text: `
-.fenster > .inhalt.fb-innen { padding: 0; overflow: hidden; display: flex; flex-direction: column; -webkit-user-select: none; user-select: none; }
-.fb-kopf { display: flex; gap: 6px; align-items: center; flex: 0 1 auto; min-width: 0; position: relative; }
-.fenster > .kopf:has(.fb-kopf) h1 { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fenster > .kopf:has(.fb-kopf) .fb-kopf { margin-left: auto; }
-.fb-suche { position: relative; }
-.fb-suche input, .fb-filter { background: #0e1119; color: var(--text); border: 2px solid var(--rand); box-shadow: inset 2px 2px 0 #000; padding: 6px 8px; min-height: 38px; font-size: 15px; }
-.fb-suche input { width: 210px; padding-left: 30px; }
-.fb-suche > canvas { position: absolute; left: 8px; top: 11px; pointer-events: none; }
-.fb-filter { max-width: 220px; cursor: pointer; }
-.fb-treffer { position: absolute; top: calc(100% + 4px); left: 0; z-index: 8; width: 320px; max-height: 60vh; overflow: auto; padding: 4px; display: flex; flex-direction: column; gap: 3px; }
-.fb-treffer .eintrag { align-items: center; min-height: 40px; }
-.fb-treffer .eintrag.an { background: #3a4561; }
-.fb-buehne { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0f121b; }
-.fb-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
-.fb-cv.zieht { cursor: grabbing; } .fb-cv.zeigt { cursor: pointer; }
-.fb-zoom { position: absolute; left: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 3; }
-.fb-zoom .knopf { width: 44px; height: 44px; font-size: 20px; font-family: var(--kopf); }
-.fb-detail { position: absolute; top: 6px; right: 6px; bottom: 6px; width: min(390px, 44%); overflow: auto; padding: 10px 12px 14px; z-index: 4; -webkit-user-select: text; user-select: text; }
-.fb-detail h2 { margin: 0; font-size: 18px; color: var(--text); }
-.fb-dkopf { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
-.fb-dkopf > div { flex: 1; min-width: 0; }
-.fb-marke { display: inline-block; padding: 1px 6px; margin: 2px 4px 2px 0; border: 2px solid var(--rand); font-size: 12px; font-family: var(--kopf); }
-.fb-detail p { margin: 6px 0; }
-.fb-detail .fb-besch { color: var(--text2); font-style: italic; }
-.fb-detail h3 { margin: 12px 0 4px; }
-.fb-verweise { display: flex; flex-wrap: wrap; gap: 4px; }
-.fb-verweis { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; padding: 4px 8px; border: 2px solid var(--rand); background: #2b3247; color: var(--text); cursor: pointer; border-left-width: 6px; }
-.fb-verweis:hover { background: #38415c; }
-.fb-frei { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid #353d52; }
-.fb-frei > canvas { flex: none; }
-.fb-frei .klein { display: block; }
-.fb-weg { background: #1a1f2d; border: 2px solid var(--rand); padding: 6px 8px; margin: 8px 0; font-size: 14px; }
-.fb-knoepfe { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
-.fb-knoepfe .knopf { min-height: 44px; justify-content: flex-start; text-align: left; gap: 10px; }
-.fb-knoepfe .knopf .klein { display: block; color: inherit; opacity: .85; }
-.fb-leiste { display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-top: 3px solid var(--rand); background: var(--panel2); min-height: 58px; flex: none; }
-.fb-schlange { display: flex; gap: 6px; align-items: center; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: thin; padding-bottom: 2px; }
-.fb-chip { display: inline-flex; align-items: center; gap: 6px; background: #26365a; border: 2px solid var(--rand); box-shadow: inset 2px 2px 0 #46619a, inset -2px -2px 0 #18223a; padding: 3px 4px 3px 8px; min-height: 44px; cursor: pointer; white-space: nowrap; flex: none; }
-.fb-chip.aktiv { background: #5c4612; box-shadow: inset 2px 2px 0 #a8821e, inset -2px -2px 0 #3a2b08; padding-right: 8px; }
-.fb-chip .balken { width: 90px; height: 8px; }
-.fb-chip .nr { font-family: var(--kopf); color: var(--blau); font-size: 13px; }
-.fb-chip .knopf { min-height: 34px; min-width: 34px; padding: 2px; }
-.fb-legende { display: flex; gap: 10px; align-items: center; flex: none; font-size: 12px; color: var(--text2); }
-.fb-legende i { display: inline-block; width: 14px; height: 14px; border: 2px solid; vertical-align: -3px; margin-right: 4px; }
-@media (max-width: 1100px) { .fb-legende { display: none; } .fb-suche input { width: 150px; } .fb-filter { max-width: 190px; } }
-@media (max-width: 760px) {
-  .fb-detail { left: 6px; right: 6px; top: auto; width: auto; height: 60%; }
-  .fb-suche input { width: 120px; }
-  .fenster > .kopf:has(.fb-kopf) h1 { display: none; }
-}
-` }));
-}
-
 // ---------- Fenster ----------
 let offen = null;
 
@@ -318,7 +261,6 @@ function oeffneBaum(quelle, id) {
   if (offen && Q.name !== quelle) offen.fenster.schliessen();
   Q = QUELLEN[quelle];
   if (offen) { if (id && Q.nach[id]) offen.waehle(id, true); return; }
-  css();
   const L = layout();
   const B = TB();
   // Zustand der Ansicht
@@ -329,7 +271,7 @@ function oeffneBaum(quelle, id) {
   let markiert = null;         // Auswahl-Vorgänger-/Nachfolger-Hervorhebung
   let zust = {};
   let bw = 0, bh = 0, dpr = 1, ctx = null, cv = null, buehne = null, detailEl = null, leisteEl = null, schlangeEl = null;
-  let zeichnenAngefragt = false, animation = null;
+  let zeichnenAngefragt = false, animation = null, lebt = false;
   const abmelden = [];
   const symbole = {};          // Freischaltungs-Sprites je Forschung
   for (const f of Q.liste) symbole[f.id] = f.freischaltet.map((x) => spriteVon(freiInfo(x)));
@@ -342,7 +284,7 @@ function oeffneBaum(quelle, id) {
   const suchFeld = el('input', { type: 'search', placeholder: B.suche, 'aria-label': B.suche, autocomplete: 'off', spellcheck: 'false' });
   const trefferEl = el('div.fb-treffer.pix.versteckt');
   const filterEl = el('select.fb-filter', { 'aria-label': B.filter, tip: B.filterTip });
-  const kopf = el('div.fb-kopf', el('div.fb-suche', symbol('ui', 'sicht', { px: 16 }), suchFeld, trefferEl), filterEl);
+  const kopf = el('div.fb-kopf', el('div.fb-suche', symbol('ui', 'suche', { px: 18 }), suchFeld, trefferEl), filterEl);
 
   const f = fenster(B.titel, (innen) => {
     innen.classList.add('fb-innen');
@@ -478,6 +420,7 @@ function oeffneBaum(quelle, id) {
     if (!offen) return;
     if (animation) { animation(t); bitte(); }
     zeichne();
+    if (!lebt && !matchMedia('(prefers-reduced-motion: reduce)').matches) { lebt = true; setTimeout(() => { lebt = false; if (offen) bitte(); }, 40); } // Glanz, fließende Linien, Sterne
   }
   const KUERZ = new Map();
   function kuerze(text, max, font) {
@@ -488,194 +431,103 @@ function oeffneBaum(quelle, id) {
     if (KUERZ.size > 4000) KUERZ.clear();
     KUERZ.set(k, t); return t;
   }
-  const FONT_NAME = '700 15px Zahlen, Pixelify, Silkscreen, monospace';
-  const FONT_GROSS = '700 26px Zahlen, Pixelify, Silkscreen, monospace';
-  const FONT_KLEIN = '400 13px Zahlen, Pixelify, Silkscreen, monospace';
+  const FONT_NAME = "17.5px Marcellus, 'Palatino Linotype', serif";
+  const FONT_GROSS = "31px Marcellus, 'Palatino Linotype', serif";
+  const FONT_KLEIN = "500 14px 'Alegreya Sans', sans-serif";
   function kurzName(id, gross) {
     const k = id + (gross ? '#g' : '');
-    if (!namenKurz[k]) namenKurz[k] = gross ? kuerze(Q.nach[id].name, NW - 50, FONT_GROSS) : kuerze(Q.nach[id].name, NW - 40, FONT_NAME);
+    if (!namenKurz[k]) namenKurz[k] = gross ? kuerze(Q.nach[id].name, NW - 66, FONT_GROSS) : kuerze(Q.nach[id].name, NW - 62, FONT_NAME);
     return namenKurz[k];
   }
-  function bild(img, x, y, box) {
-    if (!img) return;
-    const k = Math.min(box / img.width, box / img.height);
-    const w = Math.round(img.width * k), h = Math.round(img.height * k);
-    ctx.drawImage(img, x + Math.round((box - w) / 2), y + Math.round((box - h) / 2), w, h);
-  }
+  function bild(img, x, y, box) { if (img) ctx.drawImage(img, x, y, box, box); }
+  const karteP = new Path2D(); karteP.roundRect(0, 0, NW, NH, 9); const leisteP = new Path2D(); leisteP.roundRect(0, 0, NW - 34, 20, 7);
+  const verlaeufe = {}; for (const [z, F] of Object.entries(FARBE)) verlaeufe[z] = (() => { const g = document.createElement('canvas').getContext('2d').createLinearGradient(0, 0, 0, NH); g.addColorStop(0, F.f); g.addColorStop(1, F.d); return g; })();
+  // Hintergrund: gezeichnete Sternkarte, wandert beim Schieben leicht mit
+  const sterne = Array.from({ length: 130 }, (_, k) => { const a = Math.sin(k * 127.1) * 43758.5, b = Math.sin(k * 311.7) * 24634.6; return [a - Math.floor(a), b - Math.floor(b), .5 + ((k * 7) % 5) * .32, k * 1.7]; });
+  const ROEM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  let jetztT = 0;
   function zeichne() {
-    if (!ctx) return;
+    if (!ctx) return; jetztT = performance.now();
     const { s, ox, oy } = ansicht;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#0f121b'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    const hg = ctx.createLinearGradient(0, 0, 0, bh); hg.addColorStop(0, '#10233d'); hg.addColorStop(.55, '#0b1829'); hg.addColorStop(1, '#070f1b'); ctx.fillStyle = hg; ctx.fillRect(0, 0, bw, bh);
+    ctx.fillStyle = '#bcd6f2'; for (const [a, b, g, p] of sterne) { const x = ((a * bw * 1.4 + ox * .14) % (bw * 1.4) + bw * 1.4) % (bw * 1.4) - bw * .2, y = ((b * bh + oy * .10) % bh + bh) % bh; ctx.globalAlpha = .10 + .16 * (1 + Math.sin(jetztT / 900 + p)) / 2; ctx.beginPath(); ctx.arc(x, y, g, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
-    ctx.imageSmoothingEnabled = false;
     const wx0 = -ox / s, wx1 = (bw - ox) / s, wy0 = -oy / s, wy1 = (bh - oy) / s;
-    // Zeitalter-Bänder
+    // Zeitalter: zart getönte Bahnen mit feiner Goldlinie
     const grenzen = [...Q.spaltenZeitalter, 45];
     for (let z = 0; z < ZEITALTER.length; z++) {
       const xa = z === 0 ? -4000 : PADX + grenzen[z] * CW - KANAL / 2, xb = z === ZEITALTER.length - 1 ? L.W + 4000 : PADX + grenzen[z + 1] * CW - KANAL / 2;
       if (xb < wx0 || xa > wx1) continue;
-      ctx.globalAlpha = z % 2 ? 0.13 : 0.08;
-      ctx.fillStyle = ZEITALTER[z].farbe; ctx.fillRect(xa, wy0, xb - xa, wy1 - wy0);
-      ctx.globalAlpha = 0.55; ctx.fillRect(xa, wy0, 4, wy1 - wy0);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = z % 2 ? .13 : .05; ctx.fillStyle = ZEITALTER[z].farbe; ctx.fillRect(xa, wy0, xb - xa, wy1 - wy0);
+      ctx.globalAlpha = .45; ctx.fillStyle = '#d9b56c'; ctx.fillRect(xa - .6 / s, wy0, 1.2 / s, wy1 - wy0); ctx.globalAlpha = 1;
     }
-    // Pixel-Raster als dezente Textur
-    // Kanten
-    const lw = Math.max(3, 2 / s);
-    const dimmen = filterMenge || suchText;
+    // Verbindungen: weiche Ecken, der Weg zur laufenden Forschung fließt
+    const lw = Math.max(2.4, 1.6 / s), dimmen = filterMenge || suchText;
     const gehoert = (id) => (!filterMenge || filterMenge.has(id)) && (!suchText || treffer.includes(id));
-    const linie = (k, farbe, breite) => {
-      const p = k.p;
-      ctx.strokeStyle = farbe; ctx.lineWidth = breite;
-      ctx.beginPath(); ctx.moveTo(p[0], p[1]);
-      for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
-      ctx.stroke();
-      const x = p[p.length - 2], y = p[p.length - 1], a = Math.max(8, 5 / s);
-      ctx.fillStyle = farbe; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - a, y - a * 0.75); ctx.lineTo(x - a, y + a * 0.75); ctx.closePath(); ctx.fill();
-    };
-    ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
-    const oben = [];
+    const weg_ = (k) => { const p = k.p; ctx.beginPath(); ctx.moveTo(p[0], p[1]); for (let i = 2; i < p.length - 2; i += 2) { const r = Math.min(16, (Math.abs(p[i] - p[i - 2]) + Math.abs(p[i + 1] - p[i - 1])) / 2, (Math.abs(p[i + 2] - p[i]) + Math.abs(p[i + 3] - p[i + 1])) / 2); ctx.arcTo(p[i], p[i + 1], p[i + 2], p[i + 3], r); } ctx.lineTo(p[p.length - 2] - 2, p[p.length - 1]); };
+    const linie = (k, farbe, breite, fluss) => { ctx.strokeStyle = farbe; ctx.lineWidth = breite; if (fluss) { ctx.setLineDash([12, 14]); ctx.lineDashOffset = -jetztT / 38; } weg_(k); ctx.stroke(); if (fluss) ctx.setLineDash([]); };
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; const oben = [];
     for (const k of L.kanten) {
       if (k.x1 < wx0 || k.x0 > wx1) continue;
-      if (markiert && (markiert.vor.has(k.nach) || k.nach === auswahl) && (markiert.vor.has(k.von))) { oben.push([k, '#f1c40f']); continue; }
-      if (markiert && k.von === auswahl) { oben.push([k, '#7fd0ff']); continue; }
-      const zv = zust[k.von], zn = zust[k.nach];
-      let farbe = zv === 'erforscht' && zn === 'erforscht' ? '#3f7a35' : zv === 'erforscht' || zv === 'aktiv' ? '#8a93ad' : '#3b4358';
-      ctx.globalAlpha = dimmen && !(gehoert(k.von) && gehoert(k.nach)) ? 0.18 : 1;
-      if (dimmen && gehoert(k.von) && gehoert(k.nach)) farbe = '#d8d0b8';
-      linie(k, '#07080c', lw + 2 / s);
-      linie(k, farbe, lw);
+      if (markiert && (markiert.vor.has(k.nach) || k.nach === auswahl) && markiert.vor.has(k.von)) { oben.push([k, '#ffe08a', false]); continue; }
+      if (markiert && k.von === auswahl) { oben.push([k, '#8fd4ff', false]); continue; }
+      const zv = zust[k.von], zn = zust[k.nach]; if (zn === 'aktiv' || (zn === 'schlange' && (zv === 'aktiv' || zv === 'schlange' || zv === 'erforscht'))) { oben.push([k, zn === 'aktiv' ? '#ffd873' : '#a4dc80', true]); continue; }
+      let farbe = zv === 'erforscht' && zn === 'erforscht' ? '#4d86b2' : zv === 'erforscht' ? '#a8956a' : '#2c3f59';
+      ctx.globalAlpha = dimmen && !(gehoert(k.von) && gehoert(k.nach)) ? .16 : 1; if (dimmen && gehoert(k.von) && gehoert(k.nach)) farbe = '#e6c47b';
+      linie(k, 'rgba(3,8,16,.65)', lw + 2.5); linie(k, farbe, lw);
     }
     ctx.globalAlpha = 1;
-    for (const [k, farbe] of oben) { linie(k, '#07080c', lw + 3 / s); linie(k, farbe, lw + 1 / s); }
-    // Knoten
-    const detail = s >= 0.48;
+    for (const [k, farbe, fluss] of oben) { linie(k, 'rgba(3,8,16,.7)', lw + 4); ctx.globalAlpha = .45; linie(k, farbe, lw + 1); ctx.globalAlpha = 1; linie(k, farbe, lw + 1, fluss); }
+    // Karten
+    const detail = s >= .48;
     for (const fo of Q.liste) {
-      const p = L.pos[fo.id];
-      if (p.x + NW + 30 < wx0 || p.x - 30 > wx1 || p.y + NH + 30 < wy0 || p.y - 30 > wy1) continue;
-      knoten(fo, p.x, p.y, detail, dimmen && !gehoert(fo.id), dimmen && gehoert(fo.id));
+      const p = L.pos[fo.id]; if (p.x + NW + 40 < wx0 || p.x - 40 > wx1 || p.y + NH + 40 < wy0 || p.y - 30 > wy1) continue;
+      ctx.save(); ctx.translate(p.x, p.y); knoten(fo, detail, dimmen && !gehoert(fo.id), dimmen && gehoert(fo.id)); ctx.restore();
     }
-    // Zeitalter-Namen oben angeheftet (Bildschirmkoordinaten)
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Zeitalter-Namen oben angeheftet
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.textBaseline = 'middle'; const kg = ctx.createLinearGradient(0, 0, 0, 44); kg.addColorStop(0, 'rgba(7,15,27,.97)'); kg.addColorStop(.75, 'rgba(7,15,27,.90)'); kg.addColorStop(1, 'rgba(7,15,27,0)'); ctx.fillStyle = kg; ctx.fillRect(0, 0, bw, 44);
+    const ich = du()?.zeitalter || 0;
     for (let z = 0; z < ZEITALTER.length; z++) {
-      const xa = Math.max(0, (PADX + grenzen[z] * CW - KANAL / 2) * s + ox), xb = Math.min(bw, (z === ZEITALTER.length - 1 ? L.W : PADX + grenzen[z + 1] * CW - KANAL / 2) * s + ox);
-      if (xb - xa < 30) continue;
-      ctx.fillStyle = 'rgba(11,13,20,.82)'; ctx.fillRect(xa, 0, xb - xa, 28);
-      ctx.fillStyle = ZEITALTER[z].farbe; ctx.fillRect(xa, 25, xb - xa, 3); ctx.fillRect(xa, 0, 3, 28);
-      ctx.font = '700 15px Zahlen, Silkscreen, Pixelify, monospace'; ctx.textBaseline = 'middle';
-      const name = ZEITALTER[z].name.toUpperCase();
-      const tw = ctx.measureText(name).width;
-      const mx = Math.max(xa + 10, Math.min(xb - tw - 10, (xa + xb) / 2 - tw / 2));
-      ctx.fillStyle = '#000'; ctx.fillText(name, mx + 2, 15);
-      ctx.fillStyle = ZEITALTER[z].farbe; ctx.fillText(name, mx, 13);
+      const xa = Math.max(0, (PADX + grenzen[z] * CW - KANAL / 2) * s + ox), xb = Math.min(bw, (z === ZEITALTER.length - 1 ? L.W : PADX + grenzen[z + 1] * CW - KANAL / 2) * s + ox); if (xb - xa < 40) continue;
+      ctx.font = "20px Marcellus, serif"; const name = ZEITALTER[z].name, tw = ctx.measureText(name).width, zk = ROEM[z]; ctx.font = "700 14px 'Alegreya Sans'"; const zw = ctx.measureText(zk).width + 9; const mx = Math.max(xa + 16, Math.min(xb - tw - zw - 12, (xa + xb) / 2 - (tw + zw) / 2)); if (xb - xa < tw + zw + 20) { ctx.fillStyle = '#c9a45c'; ctx.fillText(zk, (xa + xb) / 2 - zw / 2, 18); continue; }
+      ctx.fillStyle = z === ich ? '#ffe9ad' : '#b9a273'; ctx.fillText(zk, mx, 19); ctx.font = "20px Marcellus, serif"; ctx.fillStyle = z === ich ? '#fff6dc' : z < ich ? '#cfdcea' : '#8d9db3'; ctx.fillText(name, mx + zw, 18);
+      ctx.fillStyle = z === ich ? '#f0d594' : 'rgba(201,164,92,.35)'; ctx.fillRect(xa + 10, 34, xb - xa - 20, z === ich ? 2 : 1);
     }
     ctx.textBaseline = 'alphabetic';
   }
-  function knoten(fo, x, y, detail, blass, treffer_) {
-    const z = zust[fo.id], F = FARBE[z];
-    const istAuswahl = auswahl === fo.id, istHover = hover === fo.id;
-    const fo_ = Q.stand();
-    ctx.globalAlpha = blass ? 0.16 : 1;
-    // Schatten, Rahmen, Füllung im Pixelstil
-    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x + 4, y + 4, NW, NH);
-    ctx.fillStyle = '#0b0d14'; ctx.fillRect(x - 3, y - 3, NW + 6, NH + 6);
-    ctx.fillStyle = F.r; ctx.fillRect(x - 1, y - 1, NW + 2, NH + 2);
-    ctx.fillStyle = F.f; ctx.fillRect(x + 2, y + 2, NW - 4, NH - 4);
-    ctx.fillStyle = F.h; ctx.fillRect(x + 2, y + 2, NW - 4, 2); ctx.fillRect(x + 2, y + 2, 2, NH - 4);
-    ctx.fillStyle = F.d; ctx.fillRect(x + 2, y + NH - 4, NW - 4, 2); ctx.fillRect(x + NW - 4, y + 2, 2, NH - 4);
-    if (fo.wiederholbar) { ctx.fillStyle = '#a77de0'; ctx.fillRect(x + 2, y + 2, NW - 4, 3); }
-    const zweig = sprite('zweig', fo.zweig);
-    if (detail) {
-      if (zweig) ctx.drawImage(zweig, x + 7, y + 7, 22, 22);
-      ctx.font = FONT_NAME; ctx.textBaseline = 'alphabetic';
-      const name = kurzName(fo.id, false);
-      ctx.fillStyle = '#000'; ctx.fillText(name, x + 35, y + 25);
-      ctx.fillStyle = F.t; ctx.fillText(name, x + 34, y + 24);
-      // Freischaltungen
-      if (z === 'gesperrt') ctx.globalAlpha = (blass ? 0.16 : 1) * 0.55;
-      const bilder = symbole[fo.id];
-      const max = bilder.length > 7 ? 6 : 7;
-      for (let i = 0; i < Math.min(max, bilder.length); i++) {
-        ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(x + 7 + i * 26, y + 33, 24, 24);
-        bild(bilder[i], x + 8 + i * 26, y + 34, 22);
-      }
-      if (bilder.length > max) { ctx.font = FONT_KLEIN; ctx.fillStyle = F.t; ctx.fillText('+' + (bilder.length - max), x + 9 + max * 26, y + 50); }
-      ctx.globalAlpha = blass ? 0.16 : 1;
-      // Dauer / Status
-      ctx.font = FONT_KLEIN;
-      const uhr = sprite('ui', 'uhr');
-      if (z !== 'erforscht') {
-        if (uhr) ctx.drawImage(uhr, x + 7, y + 61, 14, 14);
-        ctx.fillStyle = z === 'gesperrt' ? '#77748a' : '#c8c2ae';
-        ctx.fillText(dauerText(z === 'aktiv' ? restMs(fo.id) : dauerMs(fo)), x + 25, y + 73);
-      } else {
-        const h = sprite('ui', 'haken'); if (h) ctx.drawImage(h, x + 7, y + 61, 14, 14);
-        ctx.fillStyle = '#9fdc8c'; ctx.fillText(B.zustaende.erforscht, x + 25, y + 73);
-      }
-      let rechts = '';
-      if (z === 'aktiv') rechts = Math.floor(Q.fortschritt() * 100) + ' %';
-      else if (fo_?.teil?.[fo.id]) rechts = Math.floor(fo_.teil[fo.id] * 100) + ' %';
-      if (rechts) { ctx.fillStyle = F.t; const w = ctx.measureText(rechts).width; ctx.fillText(rechts, x + NW - 9 - w, y + 73); }
-      if (z === 'aktiv') {
-        ctx.fillStyle = '#0b0d14'; ctx.fillRect(x + 4, y + NH - 2, NW - 8, 7);
-        ctx.fillStyle = '#ffe066'; ctx.fillRect(x + 5, y + NH - 1, Math.round((NW - 10) * Q.fortschritt()), 5);
-      }
-    } else {
-      if (zweig) ctx.drawImage(zweig, x + 8, y + 8, 32, 32);
-      if (ansicht.s >= 0.3) {
-        ctx.font = FONT_GROSS;
-        const name = kurzName(fo.id, true);
-        ctx.fillStyle = '#000'; ctx.fillText(name, x + 46, y + 34);
-        ctx.fillStyle = F.t; ctx.fillText(name, x + 44, y + 32);
-      }
-      if (z === 'aktiv') { ctx.fillStyle = '#0b0d14'; ctx.fillRect(x + 6, y + NH - 22, NW - 12, 14); ctx.fillStyle = '#ffe066'; ctx.fillRect(x + 8, y + NH - 20, Math.round((NW - 16) * Q.fortschritt()), 10); }
-    }
-    // Eureka-Bedingung unter dem Knoten (erfüllt: magenta leuchtend)
-    const eu = z !== 'erforscht' ? Q.eureka(fo.id) : null;
+  /** Eine Karte bei (0,0): links das runde Bild der Forschung mit Fortschrittsring, rechts Name, Freischaltungen und Dauer */
+  function knoten(fo, detail, blass, treffer_) {
+    const z = zust[fo.id], F = FARBE[z], istAuswahl = auswahl === fo.id, istHover = hover === fo.id, fo_ = Q.stand(), al = blass ? .16 : 1, gesucht = suchText && treffer[trefferNr] === fo.id, eu = z !== 'erforscht' ? Q.eureka(fo.id) : null;
+    ctx.globalAlpha = al;
+    // Eureka-Bedingung als Zunge unter der Karte
     if (eu && detail) {
-      const ey = y + NH + 4, eh = 17;
-      if (eu.erfuellt) { ctx.fillStyle = 'rgba(232,80,232,.35)'; ctx.fillRect(x - 3, ey - 3, NW + 6, eh + 6); }
-      ctx.fillStyle = '#0b0d14'; ctx.fillRect(x, ey, NW, eh);
-      ctx.fillStyle = eu.erfuellt ? '#8a2a8e' : '#232838'; ctx.fillRect(x + 1, ey + 1, NW - 2, eh - 2);
-      const ik = sprite('ui', 'eureka'); if (ik) ctx.drawImage(ik, x + 3, ey + 1, 15, 15);
-      ctx.font = FONT_KLEIN; ctx.textBaseline = 'alphabetic';
-      let t = eu.text;
-      if (!eu.erfuellt && eu.stand && eu.stand[1] > 1) t += ` (${eu.stand[0]}/${eu.stand[1]})`;
-      ctx.fillStyle = eu.erfuellt ? '#ffd6ff' : '#b8b2c8';
-      ctx.fillText(kuerze(t, NW - 24, FONT_KLEIN), x + 21, ey + 13);
+      ctx.save(); ctx.translate(26, NH - 4); ctx.fillStyle = eu.erfuellt ? '#1f7d78' : '#0d1a2b'; ctx.fill(leisteP); ctx.lineWidth = 1; ctx.strokeStyle = eu.erfuellt ? '#8df0e4' : 'rgba(150,176,208,.28)'; ctx.stroke(leisteP);
+      const ik = sprite('ui', 'eureka'); if (ik) { ctx.globalAlpha = al * (eu.erfuellt ? 1 : .6); ctx.drawImage(ik, 5, 4, 15, 15); ctx.globalAlpha = al; }
+      ctx.font = "500 13px 'Alegreya Sans'"; let t = eu.text; if (!eu.erfuellt && eu.stand && eu.stand[1] > 1) t += ` (${eu.stand[0]}/${eu.stand[1]})`; ctx.fillStyle = eu.erfuellt ? '#d9fffa' : '#9fb0c5'; ctx.fillText(kuerze(t, NW - 66, "500 13px 'Alegreya Sans'"), 24, 16); ctx.restore();
     }
-    // Markierungen
-    const badge = (text, farbe, rx) => {
-      ctx.font = '700 14px Zahlen, Silkscreen, Pixelify, monospace';
-      const w = Math.max(24, ctx.measureText(text).width + 12);
-      const bx = x + NW - w + 6 - (rx || 0), by = y - 11;
-      ctx.fillStyle = '#0b0d14'; ctx.fillRect(bx - 2, by - 2, w + 4, 24);
-      ctx.fillStyle = farbe; ctx.fillRect(bx, by, w, 20);
-      ctx.fillStyle = '#0b0d14'; ctx.fillText(text, bx + 6, by + 15);
-      return w + 6;
-    };
-    let rx = 0;
-    if (eu && !detail && eu.erfuellt) {
-      const ik = sprite('ui', 'eureka');
-      ctx.fillStyle = '#0b0d14'; ctx.fillRect(x - 9, y - 11, 24, 24);
-      ctx.fillStyle = '#e850e8'; ctx.fillRect(x - 7, y - 9, 20, 20);
-      if (ik) ctx.drawImage(ik, x - 5, y - 7, 16, 16);
-    }
-    if (z === 'schlange') rx += badge(String(fo_.schlange.indexOf(fo.id) + (fo_.aktiv ? 2 : 1)), '#5aa0e6', rx);
-    if (fo.wiederholbar && erforscht()[fo.id]) rx += badge(B.stufe(erforscht()[fo.id] + (z === 'aktiv' ? 1 : 0)), '#a77de0', rx);
-    if (fo.schluessel) { const k = sprite('ui', 'krone'); if (k) { ctx.fillStyle = '#0b0d14'; ctx.fillRect(x + NW - 23 - rx, y - 11, 22, 22); ctx.drawImage(k, x + NW - 20 - rx, y - 8, 16, 16); } }
-    if (treffer_ && !istAuswahl) {
-      ctx.globalAlpha = 1; ctx.strokeStyle = '#f0952f'; ctx.lineWidth = Math.max(3, 2.5 / ansicht.s);
-      ctx.strokeRect(x - 5, y - 5, NW + 10, NH + 10);
-    }
-    if (istAuswahl || istHover || (suchText && treffer[trefferNr] === fo.id)) {
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = istAuswahl ? '#ffffff' : (suchText && treffer[trefferNr] === fo.id) ? '#f0952f' : 'rgba(255,255,255,.55)';
-      ctx.lineWidth = istAuswahl ? 4 : 3;
-      ctx.strokeRect(x - 6, y - 6, NW + 12, NH + 12);
-    }
+    ctx.save(); ctx.translate(2, 5); ctx.fillStyle = 'rgba(2,6,13,.5)'; ctx.fill(karteP); ctx.restore();
+    if (z === 'aktiv' || istAuswahl || istHover || gesucht || treffer_) { const p = z === 'aktiv' && !istAuswahl ? .55 + .45 * Math.sin(jetztT / 420) : 1; ctx.globalAlpha = al * .30 * p; ctx.lineWidth = 13; ctx.strokeStyle = gesucht || treffer_ ? '#ffb45c' : istAuswahl ? '#ffffff' : z === 'aktiv' ? '#ffd873' : '#bcd6f2'; ctx.stroke(karteP); ctx.globalAlpha = al; }
+    ctx.fillStyle = verlaeufe[z]; ctx.fill(karteP);
+    if (z === 'aktiv') { ctx.save(); ctx.clip(karteP); const x = ((jetztT / 2600) % 1.6 - .3) * NW, g = ctx.createLinearGradient(x - 46, 0, x + 46, 20); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.28)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, NW, NH); ctx.restore(); }
+    ctx.save(); ctx.clip(karteP); ctx.fillStyle = 'rgba(255,255,255,.09)'; ctx.fillRect(0, 0, NW, 34); if (fo.wiederholbar) { ctx.fillStyle = '#b48bea'; ctx.fillRect(0, NH - 4, NW, 4); } ctx.restore();
+    ctx.lineWidth = istAuswahl ? 3 : 1.8; ctx.strokeStyle = istAuswahl ? '#ffffff' : gesucht || treffer_ ? '#ffb45c' : istHover ? '#fff3c8' : F.r; ctx.stroke(karteP);
+    // Bild mit Ring
+    const cx = 14, cy = NH / 2, r = detail ? 31 : 35; ctx.fillStyle = '#081220'; ctx.beginPath(); ctx.arc(cx, cy, r + 5, 0, 7); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = z === 'erforscht' ? '#8fc4ea' : 'rgba(150,176,208,.35)'; ctx.beginPath(); ctx.arc(cx, cy, r + 2.5, 0, 7); ctx.stroke();
+    const teil = z === 'aktiv' ? Q.fortschritt() : z === 'erforscht' ? 0 : fo_?.teil?.[fo.id] || 0; if (teil > 0) { ctx.strokeStyle = z === 'aktiv' ? '#fff0b8' : '#9fc4e6'; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(cx, cy, r + 2.5, -Math.PI / 2, -Math.PI / 2 + Math.min(1, teil) * Math.PI * 2); ctx.stroke(); }
+    ctx.globalAlpha = al * (z === 'gesperrt' ? .62 : 1); bild(sprite('forschung', fo.id) || sprite('zweig', fo.zweig), cx - r, cy - r, r * 2); ctx.globalAlpha = al;
+    ctx.textBaseline = 'alphabetic';
+    if (detail) {
+      ctx.font = FONT_NAME; const name = kurzName(fo.id, false); ctx.fillStyle = 'rgba(3,8,16,.6)'; ctx.fillText(name, 56, 24.5); ctx.fillStyle = F.t; ctx.fillText(name, 56, 23);
+      ctx.globalAlpha = al * (z === 'gesperrt' ? .6 : 1); const bilder = symbole[fo.id], max = bilder.length > 6 ? 5 : 6; for (let i = 0; i < Math.min(max, bilder.length); i++) { ctx.fillStyle = 'rgba(4,10,20,.36)'; ctx.beginPath(); ctx.arc(69 + i * 29, 48, 13.5, 0, 7); ctx.fill(); bild(bilder[i], 56 + i * 29, 35, 26); } if (bilder.length > max) { ctx.font = "700 14px 'Alegreya Sans'"; ctx.fillStyle = F.t; ctx.fillText('+' + (bilder.length - max), 60 + max * 29, 53); } ctx.globalAlpha = al;
+      ctx.font = FONT_KLEIN; if (z !== 'erforscht') { const uhr = sprite('ui', 'uhr'); if (uhr) ctx.drawImage(uhr, 55, 64, 15, 15); ctx.fillStyle = z === 'gesperrt' ? '#8496ad' : '#eee3c8'; ctx.fillText(dauerText(z === 'aktiv' ? restMs(fo.id) : dauerMs(fo)), 74, 76); } else { const h = sprite('ui', 'haken'); if (h) ctx.drawImage(h, 55, 63, 16, 16); ctx.fillStyle = '#bfe0f8'; ctx.fillText(B.zustaende.erforscht, 74, 76); }
+      if (teil > 0) { ctx.font = "800 15px 'Alegreya Sans'"; ctx.fillStyle = F.t; const t = Math.floor(teil * 100) + ' %'; ctx.fillText(t, NW - 10 - ctx.measureText(t).width, 76); }
+    } else if (ansicht.s >= .26) { ctx.font = FONT_GROSS; const name = kurzName(fo.id, true); ctx.fillStyle = 'rgba(3,8,16,.6)'; ctx.fillText(name, 58, 54); ctx.fillStyle = F.t; ctx.fillText(name, 58, 52); }
+    // Abzeichen: Platz in der Warteschlange, Stufe, Zeitalter-Schlüssel, Eureka
+    let rx = 0; const abz = (text, f1, f2, tf) => { ctx.font = "800 15px 'Alegreya Sans'"; const w = Math.max(26, ctx.measureText(text).width + 14), bx = NW - w + 7 - rx, q = new Path2D(); q.roundRect(bx, -12, w, 25, 12.5); const g = ctx.createLinearGradient(0, -12, 0, 13); g.addColorStop(0, f1); g.addColorStop(1, f2); ctx.fillStyle = g; ctx.fill(q); ctx.lineWidth = 1.6; ctx.strokeStyle = '#0a1322'; ctx.stroke(q); ctx.fillStyle = tf; ctx.fillText(text, bx + (w - ctx.measureText(text).width) / 2, 6); rx += w + 5; };
+    if (z === 'schlange') abz(String(fo_.schlange.indexOf(fo.id) + (fo_.aktiv ? 2 : 1)), '#d5f4be', '#7cc256', '#12300a'); if (fo.wiederholbar && erforscht()[fo.id]) abz(B.stufe(erforscht()[fo.id] + (z === 'aktiv' ? 1 : 0)), '#e6d2ff', '#a77de0', '#24103f');
+    if (fo.schluessel) { const k = sprite('ui', 'krone'); if (k) { ctx.fillStyle = '#0a1322'; ctx.beginPath(); ctx.arc(NW - 6 - rx, 0, 14, 0, 7); ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = '#e6c47b'; ctx.stroke(); ctx.drawImage(k, NW - 16 - rx, -10, 20, 20); } }
+    if (eu && !detail && eu.erfuellt) { const ik = sprite('ui', 'eureka'); ctx.fillStyle = '#1f7d78'; ctx.beginPath(); ctx.arc(cx + 24, cy - 26, 15, 0, 7); ctx.fill(); if (ik) ctx.drawImage(ik, cx + 13, cy - 37, 22, 22); }
     ctx.globalAlpha = 1;
   }
 
@@ -926,7 +778,7 @@ function oeffneBaum(quelle, id) {
 
   offen = { waehle, fenster: f };
   groesse();
-  ansicht.s = Math.max(0.6, Math.min(1, bh / L.H));
+  ansicht.s = Math.max(0.86, Math.min(1, bh / L.H));
   leisteZeichnen();
   if (id && Q.nach[id]) { waehle(id, false); bewegeZu(ziel(id, ansicht.s), false); }
   else bewegeZu(ziel(startId(), ansicht.s), false);

@@ -13,81 +13,6 @@ const D = () => T.diplo;
 const LUXUS = ROHSTOFFE.filter((r) => r.art === 'luxus');
 const ARTEN = ['spieler', 'ki', 'stadtstaat'];
 
-let stilDa = false;
-function stil() {
-  if (stilDa) return; stilDa = true;
-  document.head.append(el('style', { text: `
-.diplo-fenster { height: min(860px, 100%); }
-.diplo-fenster > .inhalt { display: flex; padding: 0; overflow: hidden; }
-.diplo-wurzel { display: grid; grid-template-columns: 330px 1fr; flex: 1; min-height: 0; width: 100%; }
-.diplo-liste { overflow: auto; padding: 8px; border-right: 3px solid var(--rand); background: #20263a; display: flex; flex-direction: column; gap: 5px; }
-.diplo-detail { overflow: auto; padding: 10px 14px; min-width: 0; }
-.diplo-liste > * { flex: none; }
-.diplo-gruppe { font-family: var(--kopf); font-size: 12px; color: var(--text2); margin: 8px 2px 0; display: flex; justify-content: space-between; }
-.diplo-eintrag { background: var(--panel2); border: 2px solid var(--rand); padding: 6px 7px; cursor: pointer; display: grid; grid-template-columns: 14px 1fr auto; gap: 3px 8px; align-items: center; min-height: 44px; text-align: left; color: var(--text); width: 100%; font: inherit; }
-.diplo-eintrag:hover { background: #283048; }
-.diplo-eintrag.an { border-color: var(--akzent); background: #2d3550; box-shadow: inset 0 0 0 1px var(--akzent); }
-.diplo-eintrag.unbekannt { opacity: .6; cursor: default; }
-.diplo-eintrag .unter { grid-column: 2 / 4; font-size: 12px; color: var(--text2); display: flex; flex-wrap: wrap; gap: 3px 8px; align-items: center; }
-.diplo-farbe { width: 14px; height: 14px; border: 2px solid var(--rand); display: inline-block; flex: none; }
-.diplo-farbe.gross { width: 28px; height: 28px; border-width: 3px; }
-.diplo-name { font-family: var(--kopf); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.diplo-punkt { width: 9px; height: 9px; display: inline-block; border: 1px solid #000; background: #59606f; flex: none; }
-.diplo-punkt.on { background: #5fdd4a; box-shadow: 0 0 4px #5fdd4a; }
-.diplo-marke { font-size: 11px; font-family: var(--kopf); padding: 1px 5px; border: 1px solid var(--rand); background: #343c52; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
-.diplo-marke.krieg { background: #6a2218; color: #ffd0c8; } .diplo-marke.ruhe { background: #3a3550; color: #d6c8ff; }
-.diplo-marke.frieden { background: #2b4430; color: #c8f0c0; } .diplo-marke.grenzen { background: #24405a; color: #c8e4ff; }
-.diplo-marke.buendnis { background: #5a4818; color: #ffe9a8; } .diplo-marke.abkommen { background: #1f4a3a; color: #b8f0d8; } .diplo-marke.embargo { background: #5a1f1f; color: #ffc8c0; }
-.diplo-bez { position: relative; height: 12px; background: linear-gradient(90deg, #5a1f1f, #3a3a44 50%, #1f4a3a); border: 2px solid #0b0d14; margin: 4px 0 2px; }
-.diplo-bez i { position: absolute; top: -4px; width: 4px; height: 16px; background: #ffe066; box-shadow: 0 0 0 2px #0b0d14; }
-.diplo-bez b { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.25); } .diplo-marke.schutz { background: #203a5a; color: #bfe0ff; }
-.diplo-marke.freund { background: #2b4430; color: #c8f0c0; }
-.diplo-ein { position: relative; height: 12px; background: #0b0d14; border: 2px solid var(--rand); margin: 3px 0; }
-.diplo-ein > i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#7fd36a, #4a9c3a); }
-.diplo-ein > i.neg { background: linear-gradient(#ff7a66, #b8341f); }
-.diplo-ein > b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--gold); }
-.diplo-ein.klein { height: 8px; border-width: 1px; margin: 1px 0; width: 100%; }
-.diplo-ein.klein > b { top: 0; bottom: 0; width: 1px; }
-.diplo-kopf { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
-.diplo-kopf h2 { margin: 0; font-size: 20px; }
-.diplo-box { background: var(--panel2); border: 2px solid var(--rand); padding: 8px 10px; margin: 8px 0; }
-.diplo-box.regeln { background: #1f2a3a; }
-.diplo-box.regeln li { margin: 3px 0; }
-.diplo-box ul { margin: 4px 0; padding-left: 18px; }
-.diplo-aktionen { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
-.diplo-aktion { display: flex; flex-direction: column; gap: 3px; }
-.diplo-aktion .knopf { justify-content: flex-start; width: 100%; text-align: left; }
-.diplo-aktion .grund { font-size: 12px; color: var(--text2); }
-.diplo-aktion .grund a { color: var(--blau); cursor: pointer; text-decoration: underline; }
-.diplo-angebot { background: var(--panel2); border: 2px solid var(--rand); padding: 7px 9px; margin: 5px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.diplo-angebot .text { flex: 1; min-width: 220px; }
-.diplo-angebot .knoepfe { display: flex; gap: 5px; flex-wrap: wrap; }
-.diplo-angebot.auto { border-color: #7a6220; }
-.diplo-zahl { background: #0e1119; color: var(--text); border: 2px solid var(--rand); box-shadow: inset 2px 2px 0 #000; padding: 5px 6px; width: 90px; min-height: 34px; }
-.diplo-regler { width: 100%; accent-color: var(--akzent); min-height: 30px; }
-.diplo-zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.diplo-tausch-seite { background: var(--panel2); border: 2px solid var(--rand); padding: 8px; min-width: 0; }
-.diplo-tausch-seite h2 { display: flex; gap: 6px; align-items: center; }
-.diplo-gueter { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px; }
-.diplo-gut { display: flex; align-items: center; gap: 5px; padding: 2px 4px; background: #191e2c; }
-.diplo-gut span { flex: 1; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.diplo-gut .diplo-zahl { width: 70px; }
-.diplo-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.diplo-chips .knopf { font-size: 13px; }
-.diplo-zeile { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.diplo-detail h3, .diplo-tausch-seite h3 { margin-top: 12px; }
-.diplo-zusammen { flex: 1; min-width: 240px; font-size: 13px; align-self: center; }
-@media (max-width: 860px) {
-  .diplo-wurzel { grid-template-columns: 250px 1fr; }
-  .diplo-zwei { grid-template-columns: 1fr; }
-}
-@media (max-width: 620px) {
-  .diplo-fenster > .inhalt { overflow: auto; display: block; }
-  .diplo-wurzel { grid-template-columns: 1fr; }
-  .diplo-liste { border-right: 0; border-bottom: 3px solid var(--rand); max-height: 40vh; }
-}
-` }));
-}
 
 // ---------- Hilfen ----------
 const jetzt = () => serverJetzt();
@@ -162,7 +87,6 @@ async function sende(b, erfolgText) {
 
 // ---------- Hauptfenster ----------
 export function oeffneDiplomatie(volkId) {
-  stil();
   const zustand = { auswahl: volkId != null && volk(volkId) ? +volkId : 'uebersicht', geschenk: 100 };
   let liste, detail, aus;
   const f = fenster(D().titel, (innen) => {
@@ -476,7 +400,6 @@ async function tributFordern(o) {
 
 // ---------- Tausch-Editor ----------
 function tauschEditor(o) {
-  stil();
   const t = { gibt: { gold: 0, lager: {}, luxus: new Set(), karte: false, staedte: new Set() }, will: { gold: 0, lager: {}, luxus: new Set(), karte: false, staedte: new Set() } };
   const zusammenfassung = el('div.diplo-zusammen');
   let senden;

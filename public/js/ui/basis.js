@@ -1,5 +1,5 @@
 // Gemeinsame Bausteine der Oberfläche: Elemente, Fenster, Meldungen (Toasts), Tooltips, Symbole, Zeit- und Zahlformate.
-import { sprite } from '../grafik/sprites.js';
+import { sprite, bilderLaden } from '../grafik/bilder.js';
 import { T } from '../texte.js';
 
 /** Erzeugt ein DOM-Element: el('div.klasse#id', {attr}, kinder...) */
@@ -21,18 +21,12 @@ export function el(tag, attr, ...kinder) {
   return e;
 }
 
-/** Pixel-Symbol als Canvas-Element (Kopie des gecachten Sprites, skaliert). */
+/** Symbol als Zeichenfläche: scharf auf jedem Bildschirm. o.px: Kantenlänge in CSS-Pixeln (sonst bestimmt das CSS die Größe). */
 export function symbol(kategorie, id, o = {}) {
-  const s = sprite(kategorie, id, o);
-  const groesse = o.groesse_px || (s ? s.width : 16);
-  const c = document.createElement('canvas');
-  c.className = 'symbol' + (o.klasse ? ' ' + o.klasse : '');
-  if (!s) { c.width = c.height = 1; return c; }
-  c.width = s.width; c.height = s.height;
-  c.getContext('2d').drawImage(s, 0, 0);
-  c.style.width = (o.px || groesse * (o.skala || 1)) + 'px';
-  c.style.height = Math.round((o.px || groesse * (o.skala || 1)) * s.height / s.width) + 'px';
-  return c;
+  const c = document.createElement('canvas'), px = o.px || o.groesse_px || 0, n = Math.min(128, Math.ceil(Math.max(px, 32) * Math.min(2, window.devicePixelRatio || 1) * 1.25));
+  c.className = 'symbol' + (o.klasse ? ' ' + o.klasse : ''); c.width = c.height = n; if (px) c.style.width = c.style.height = px + 'px';
+  const malen = () => { const s = sprite(kategorie, id, o), x = c.getContext('2d'); x.clearRect(0, 0, n, n); x.imageSmoothingQuality = 'high'; if (s) x.drawImage(s, 0, 0, n, n); };
+  malen(); if (!symbol.fertig) bilderLaden().then(() => { symbol.fertig = true; malen(); }); return c;
 }
 
 // ---------- Fenster ----------
@@ -41,10 +35,10 @@ const stapel = [];
 /** Öffnet ein modales Fenster. inhalt: Node oder Funktion(innen) -> void. Liefert { schliessen, inhalt, element }. */
 export function fenster(titel, inhalt, o = {}) {
   if (!ebene) { ebene = el('div#fenster-ebene'); document.body.append(ebene); ebene.addEventListener('pointerdown', (e) => { if (e.target === ebene && stapel.length && !stapel[stapel.length - 1].o.modal) stapel[stapel.length - 1].schliessen(); }); }
-  for (const s of stapel) s.element.classList.add('versteckt');
+  for (const s of stapel) if (!s.o.seite) s.element.classList.add('versteckt');
   const innen = el('div.inhalt');
   const fuss = o.fuss ? el('div.fuss') : null;
-  const f = el('div.fenster.pix' + (o.breite ? '.' + o.breite : ''), el('div.kopf', o.symbol || null, el('h1', { text: titel }), o.kopf || null, o.modal ? null : el('button.knopf.klein', { onclick: () => obj.schliessen(), 'aria-label': T.schliessen, tip: T.schliessenTip }, symbol('ui', 'schliessen'))), innen, fuss);
+  const f = el('div.fenster.pix' + (o.breite ? '.' + o.breite : '') + (o.seite ? '.seite' : ''), el('div.kopf', o.symbol || null, el('h1', { text: titel }), o.kopf || null, o.modal ? null : el('button.fenster-zu', { onclick: () => obj.schliessen(), 'aria-label': T.schliessen, tip: T.schliessenTip }, symbol('ui', 'schliessen'))), innen, fuss);
   const obj = {
     element: f, inhalt: innen, fuss, o,
     schliessen() {
@@ -52,14 +46,19 @@ export function fenster(titel, inhalt, o = {}) {
       versteckeTip();
       stapel.splice(i, 1); f.remove();
       if (stapel.length) stapel[stapel.length - 1].element.classList.remove('versteckt'); else ebene.classList.add('versteckt');
+      ebeneArt();
       o.beiSchliessen?.();
     },
   };
   if (typeof inhalt === 'function') inhalt(innen, obj); else if (inhalt) innen.append(inhalt);
   stapel.push(obj);
-  ebene.append(f); ebene.classList.remove('versteckt');
+  ebene.append(f); ebene.classList.remove('versteckt'); ebeneArt();
   return obj;
 }
+/** Ein Seitenfenster (Stadt) lässt die Karte daneben frei bedienbar. */
+function ebeneArt() { const o = stapel[stapel.length - 1]?.o; ebene.classList.toggle('frei', !!o?.seite); document.body.classList.toggle('seite-offen', stapel.some((s) => s.o.seite)); }
+/** Ist die Karte gerade bedienbar (kein Fenster davor)? */
+export function karteFrei() { return !stapel.length || !!stapel[stapel.length - 1].o.seite; }
 export function oberstesFenster() { return stapel[stapel.length - 1] || null; }
 export function alleFensterZu() { while (stapel.length) stapel[stapel.length - 1].schliessen(); }
 export function fensterOffen() { return stapel.length > 0; }
@@ -73,18 +72,8 @@ export function frageJaNein(titel, text, jaText = T.ja, neinText = T.abbrechen) 
 }
 
 // ---------- Toasts ----------
-/**
- * Rechte Spalte stapeln: Kulturanzeige unter der Forschungsanzeige, Meldungen darunter. Die Höhen hängen vom Inhalt ab
- * (z. B. Eureka-Zeile) und vom Bildschirm; feste Abstände im CSS haben sich überlappt.
- */
-export function rechtsStapeln() {
-  const sichtbar = (e) => e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().height > 0;
-  const fo = document.getElementById('forschungsanzeige'), ku = document.getElementById('kulturanzeige'), le = document.getElementById('meldungsleiste');
-  let unten = 0;
-  if (sichtbar(fo)) unten = fo.getBoundingClientRect().bottom;
-  if (ku) { ku.style.top = unten ? Math.round(unten + 6) + 'px' : ''; if (sichtbar(ku)) unten = ku.getBoundingClientRect().bottom; }
-  if (le && unten) { le.style.top = Math.round(unten + 6) + 'px'; le.style.maxHeight = Math.max(80, window.innerHeight - unten - (window.innerHeight > 600 ? 220 : 10)) + 'px'; }
-}
+/** Früher: rechte Spalte stapeln. Das Raster ordnet sich jetzt selbst. */
+export function rechtsStapeln() {}
 
 export function toast(text, art = 'info', o = {}) {
   const leiste = document.getElementById('meldungsleiste');
@@ -95,7 +84,7 @@ export function toast(text, art = 'info', o = {}) {
   rechtsStapeln();
   leiste.prepend(t);
   while (leiste.children.length > 6) leiste.lastChild.remove();
-  setTimeout(() => t.remove(), o.dauer || (art === 'fehler' || art === 'warnung' ? 9000 : 6000));
+  setTimeout(() => { t.classList.add('weg'); setTimeout(() => t.remove(), 290); }, o.dauer || (art === 'fehler' || art === 'warnung' ? 9000 : 6000));
 }
 export const fehler = (text) => toast(text, 'fehler', { symbol: 'warnung' });
 

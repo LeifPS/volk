@@ -4,8 +4,7 @@ import { el, symbol, fenster, toast, fehler, frageJaNein } from './basis.js';
 import { T } from '../texte.js';
 import { Z, du, eigeneStaedte, eigeneEinheiten, an } from '../kern/zustand.js';
 import { befehl, abmelden } from '../kern/netz.js';
-import { optionen, neuZeichnen, zentriereAuf, shaderSetzen } from '../karte/render.js';
-import { setzeEffekte } from '../karte/animation.js';
+import { optionen, zentriereAuf, grafikSetzen } from '../karte/render.js';
 import { einstellungenSetzen, ton } from '../audio.js';
 import { EINHEIT } from '../../shared/daten/index.js';
 import { waehle } from './hud.js';
@@ -15,21 +14,11 @@ const SCHLUESSEL = 'volk_einstellungen';
 const HANDY = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const STANDARD = { ton: true, musik: true, lautstaerke: 0.6, tagnacht: true, wetter: true, effekte: 'voll', shader: !HANDY };
 
-const CSS = `
-.einst-gruppe { margin: 4px 0 14px; }
-.einst-gruppe h3 { color: var(--akzent); margin-bottom: 6px; }
-.einst-zeile { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid #353d52; }
-.einst-zeile > canvas { width: 24px; height: 24px; flex: none; }
-.einst-zeile .txt { flex: 1; min-width: 0; }
-.einst-zeile .txt b { display: block; }
-.einst-schalter { min-width: 76px; }
-.einst-schalter.an { background: #3c7a2c; box-shadow: inset 2px 2px 0 #62aa48, inset -2px -2px 0 #24501a; }
-.einst-regler { width: 180px; max-width: 40vw; accent-color: var(--akzent); height: 32px; }
-.einst-info { font-size: 13px; color: var(--text2); line-height: 1.5; }
-.einst-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }`;
-function stil() { if (!document.getElementById('einst-stil')) document.head.append(el('style#einst-stil', { text: CSS })); }
 
-an('shader_aus', () => toast(E.shaderAus, 'info'));
+/** Grafik-Stufen: Auflösung und Schatten. Bleiben auf diesem Gerät gespeichert. */
+const GRAFIK = { hoch: { schatten: 'hoch', aufloesung: 1 }, mittel: { schatten: 'hoch', aufloesung: .8 }, niedrig: { schatten: 'niedrig', aufloesung: .62 }, sparsam: { schatten: 'aus', aufloesung: .5 } }, G_SCHLUESSEL = 'volk_grafik';
+export function grafikWerte() { try { return { stufe: 'hoch', raster: true, grenzen: true, ...(JSON.parse(localStorage.getItem(G_SCHLUESSEL) || '{}') || {}) }; } catch { return { stufe: 'hoch', raster: true, grenzen: true }; } }
+export function grafikAnwenden(neu = null) { const g = { ...grafikWerte(), ...(neu || {}) }; if (neu) try { localStorage.setItem(G_SCHLUESSEL, JSON.stringify(g)); } catch { /* egal */ } grafikSetzen({ ...(GRAFIK[g.stufe] || GRAFIK.hoch), raster: g.raster, grenzen: g.grenzen }); return g; }
 
 function lokalLesen() { try { return JSON.parse(localStorage.getItem(SCHLUESSEL) || '{}') || {}; } catch { return {}; } }
 function lokalSchreiben(w) { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(w)); } catch { /* egal */ } }
@@ -41,9 +30,6 @@ export function werte() { return { ...STANDARD, ...lokalLesen(), ...(du()?.einst
 export function anwenden(w = werte()) {
   optionen.tagnacht = w.tagnacht !== false;
   optionen.wetter = w.wetter !== false;
-  setzeEffekte(w.effekte);
-  shaderSetzen(w.shader !== false);
-  neuZeichnen();
   try { einstellungenSetzen(w); } catch (e) { console.error(e); }
 }
 
@@ -60,13 +46,14 @@ function setzen(neu) {
   return w;
 }
 
-/** Auswahl aus mehreren Werten als Knopfreihe (z. B. Effekte: Voll / Reduziert / Aus). */
-function auswahl(sym, titel, text, key, werteListe, namen) {
-  const reihe = el('div.einst-knoepfe', { role: 'radiogroup', 'aria-label': titel });
-  const zeichne = () => { for (const k of reihe.children) { const an = k.dataset.w === werte()[key]; k.classList.toggle('gold', an); k.setAttribute('aria-checked', an ? 'true' : 'false'); } };
-  for (const w of werteListe) reihe.append(el('button.knopf.klein', { role: 'radio', 'data-w': w, onclick: () => { setzen({ [key]: w }); zeichne(); ton('klick'); } }, namen[w]));
-  zeichne();
-  return el('div.einst-zeile', symbol('ui', sym), el('div.txt', el('b', { text: titel }), el('span.klein', { text })), reihe);
+function grafikZeile() {
+  const namen = { hoch: 'Hoch', mittel: 'Mittel', niedrig: 'Niedrig', sparsam: 'Sparsam' }, reihe = el('div.einst-knoepfe', { role: 'radiogroup', 'aria-label': 'Grafik' }), zeichne = () => { for (const k of reihe.children) { const an = k.dataset.w === grafikWerte().stufe; k.classList.toggle('gold', an); k.setAttribute('aria-checked', an ? 'true' : 'false'); } };
+  for (const w of Object.keys(namen)) reihe.append(el('button.knopf.klein', { role: 'radio', 'data-w': w, onclick: () => { grafikAnwenden({ stufe: w }); zeichne(); ton('klick'); } }, namen[w])); zeichne();
+  return el('div.einst-zeile', symbol('ui', 'wunder'), el('div.txt', el('b', { text: 'Grafik' }), el('span.klein', { text: 'Ruckelt es, nimm eine kleinere Stufe. Gilt nur für dieses Gerät.' })), reihe);
+}
+function grafikSchalter(sym, titel, text, key) {
+  const k = el('button.knopf.einst-schalter', { onclick: () => { zeichne(grafikAnwenden({ [key]: !grafikWerte()[key] })[key]); ton('klick'); } }), zeichne = (an) => { k.classList.toggle('an', !!an); k.textContent = an ? E.an : E.aus; k.setAttribute('aria-pressed', an ? 'true' : 'false'); };
+  zeichne(grafikWerte()[key]); return el('div.einst-zeile', symbol('ui', sym), el('div.txt', el('b', { text: titel }), el('span.klein', { text })), k);
 }
 
 function schalter(sym, titel, text, key) {
@@ -77,7 +64,6 @@ function schalter(sym, titel, text, key) {
 }
 
 export function oeffneEinstellungen() {
-  stil();
   const w = werte();
   return fenster(E.titel, (i, f) => {
     // Klang
@@ -93,8 +79,9 @@ export function oeffneEinstellungen() {
     i.append(el('div.einst-gruppe', el('h3', { text: E.darstellung }),
       schalter('nacht', E.tagnacht, E.tagnachtText, 'tagnacht'),
       schalter('regen', E.wetter, E.wetterText, 'wetter'),
-      auswahl('wunder', E.effekte, E.effekteText, 'effekte', ['voll', 'reduziert', 'aus'], E.effekteWerte),
-      schalter('stern_voll', E.shader, E.shaderText, 'shader')));
+      grafikZeile(),
+      grafikSchalter('karte', 'Sechseck-Raster', 'Feine Linien um jedes Feld.', 'raster'),
+      grafikSchalter('gruenden', 'Landesgrenzen', 'Farbige Linien um jedes Reich.', 'grenzen')));
     // Konto
     const d = du();
     const kannNeu = !!d && !eigeneStaedte().length && !eigeneEinheiten().some((e) => e.typ === 'siedler' || EINHEIT[e.typ]?.faehigkeiten?.includes('gruenden'));

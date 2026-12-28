@@ -12,24 +12,10 @@ function el(tag, attr, ...kinder) {
   if (attr && (attr instanceof Node || typeof attr === 'string' || Array.isArray(attr))) { kinder.unshift(attr); attr = {}; }
   return basisEl(tag, attr || {}, ...kinder.flat().filter((k) => k != null && k !== false));
 }
-let cssDa = false;
-function css() {
-  if (cssDa) return; cssDa = true;
-  document.head.append(el('style', { text: `
-.rl-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
-.rl-karte { border: 2px solid #556; background: #262b3d; padding: 6px; cursor: pointer; min-height: 54px; }
-.rl-karte.gewaehlt { border-color: #ffe066; background: #3a3524; }
-.rl-karte.vergeben { opacity: 0.4; cursor: default; }
-.rl-karte b { display: block; font-size: 12px; }
-.rl-religion { border-left: 6px solid; padding: 6px 8px; background: #1d2130; margin-bottom: 6px; }
-` }));
-}
-
 const glaubeJetzt = () => { const d = du(); return (d?.glaube || 0) + (d?.raten?.glaube || 0) * Math.max(0, serverJetzt() - (d?.stand_um || serverJetzt())) / 3600000; };
 
 let offen = null;
 export function oeffneReligion() {
-  css();
   if (offen) { offen.zeichne(); return; }
   const z = { wahl: {} };
   const f = fenster(RT().titel, (i) => { z.inhalt = i; }, { breite: 'voll', symbol: symbol('ui', 'religion', { px: 24 }), fuss: true });

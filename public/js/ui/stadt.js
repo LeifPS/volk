@@ -9,8 +9,9 @@ import { karte } from '../../shared/karte.js';
 import { abstand, umkreis, xVon, yVon } from '../../shared/hex.js';
 import * as REGELN from '../../shared/regeln.js';
 import { ERTRAG_RATE as F, WIRTSCHAFT_TEMPO, STD, bauTempo, zufriedenheitsFaktor, stadtUnzufriedenheit, freierGebaeudeUnterhalt, STADT_RADIUS_ARBEIT, ABBRUCH_ERSTATTUNG } from '../../shared/regeln.js';
-import { sprite } from '../grafik/sprites.js';
 import { ton } from '../audio.js';
+import { kamera, overlay, neuZeichnen, zentriereAuf } from '../karte/render.js';
+import { glyphPfad, symbolFarbe } from '../grafik/bilder.js';
 import { abklingSekunden } from '../../shared/abklingzeit.js';
 
 /** el() mit zusammengeführtem class-Attribut (sonst würde es die Klassen aus dem Tag überschreiben). */
@@ -107,77 +108,15 @@ function zentrumErtrag(s) {
 }
 
 // ---------- Stil ----------
-let stilDa = false;
-function stil() {
-  if (stilDa) return; stilDa = true;
-  document.head.append(el('style', { text: `
-.st-kopf { display: flex; gap: 4px; align-items: center; }
-.st-sub { font-size: 12px; color: var(--text2); font-family: var(--schrift); margin-left: 6px; }
-.st-reiter .knopf { min-width: 110px; }
-.st-raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px; align-items: start; }
-.st-box { background: var(--panel2); border: 2px solid var(--rand); padding: 8px 10px; }
-.st-box > h2 { font-size: 14px; display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
-.st-box.breit { grid-column: 1 / -1; }
-.st-zeile { display: flex; gap: 6px; align-items: center; margin: 3px 0; }
-.st-zeile .r { margin-left: auto; font-family: var(--kopf); font-size: 13px; }
-.st-tab td.z, .st-tab th.z { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.st-tab th { cursor: default; }
-.st-tab td.summe { font-weight: 700; font-size: 16px; }
-.st-tab tr.fuss td { border-top: 2px solid #4a5470; }
-.st-warn { background: #4a1f1a; border: 2px solid #6a1f12; padding: 8px 10px; margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
-.st-hinweis { background: #3a3220; border: 2px solid #6a5420; padding: 6px 8px; display: flex; gap: 8px; align-items: center; margin: 6px 0; }
-.st-bau { display: grid; grid-template-columns: minmax(280px, 360px) 1fr; gap: 12px; align-items: start; }
-@media (max-width: 1000px) { .st-bau { grid-template-columns: 1fr; } }
-.st-platz { display: flex; gap: 8px; align-items: center; padding: 6px; background: var(--panel2); border: 2px solid var(--rand); margin-bottom: 6px; }
-.st-platz.frei { border-style: dashed; color: var(--text2); justify-content: center; min-height: 54px; }
-.st-platz .mitte { flex: 1; min-width: 0; }
-.st-platz .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.st-nr { font-family: var(--kopf); color: var(--text2); width: 16px; text-align: center; }
-.st-hoch canvas { transform: rotate(90deg); }
-.st-steuer { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
-.st-steuer select { background: #0e1119; color: var(--text); border: 2px solid var(--rand); padding: 6px; min-height: 38px; }
-.st-chk { display: inline-flex; gap: 6px; align-items: center; min-height: 38px; cursor: pointer; }
-.st-chk input { width: 20px; height: 20px; }
-.st-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; margin-bottom: 12px; }
-.st-eintrag { min-height: 74px; }
-.st-eintrag .mitte { flex: 1; min-width: 0; }
-.st-eintrag .kopfz { display: flex; gap: 6px; align-items: baseline; }
-.st-eintrag .kopfz b { flex: 1; }
-.st-eintrag.fehlt { border-color: #6a5420; }
-.st-eintrag.wunder { background: #2a2540; }
-.st-kosten { display: flex; flex-wrap: wrap; gap: 2px 9px; font-size: 13px; margin-top: 3px; }
-.st-kosten > span { display: inline-flex; align-items: center; gap: 3px; }
-.st-gruppe { display: flex; align-items: center; gap: 8px; margin: 8px 0 6px; }
-.st-gruppe h3 { margin: 0; }
-.st-gruppe::after { content: ''; flex: 1; border-bottom: 2px solid #353d52; }
-.st-geb { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; margin-bottom: 10px; }
-.st-geb .eintrag { cursor: default; }
-.st-geb ul { margin: 3px 0 0; padding-left: 16px; font-size: 13px; }
-.st-felder { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
-.st-karte { position: relative; flex: none; background: #0b0d14; border: 3px solid var(--rand); }
-.st-karte canvas { display: block; }
-.st-hex { position: absolute; background: transparent; border: 0; padding: 0; margin: 0; cursor: pointer; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-.st-hex:hover { background: rgba(255,255,255,.18); }
-.st-hex.gewaehlt { background: rgba(255,240,160,.25); }
-.st-hex.tot { cursor: default; }
-.st-hex.tot:hover { background: transparent; }
-.st-seite { flex: 1; min-width: 260px; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
-.st-legende { display: grid; grid-template-columns: 22px 1fr; gap: 4px 8px; align-items: center; font-size: 13px; }
-.st-legende i { width: 18px; height: 18px; display: inline-block; border: 2px solid var(--rand); }
-.st-ertr { display: inline-flex; gap: 8px; flex-wrap: wrap; }
-.st-ertr span { display: inline-flex; gap: 3px; align-items: center; }
-` }));
-}
 
 // ---------- Fenster ----------
 let offen = null;
 
 export function oeffneStadt(id, reiter) {
-  stil();
   if (reiter === 'bau') reiter = 'bauen';
   const s = stadtVon(id);
   if (!s || s.volk !== Z.volk) { fehler(S().nichtDeine); return; }
-  if (offen) { offen.id = id; if (reiter) offen.reiter = reiter; offen.liste = null; offen.feld = null; zeichne(); return; }
+  if (offen) { offen.id = id; if (reiter) offen.reiter = reiter; offen.liste = null; offen.feld = null; karteZurStadt(stadtVon(id)); zeichne(); return; }
   const z = { id, reiter: REITER.includes(reiter) ? reiter : 'uebersicht', liste: null, listeFuer: null, listeZeit: 0, filter: 'alle', sort: 'standard', alle: false, feld: null, schl: '', live: [] };
   offen = z;
   z.symbolEl = el('span');
@@ -189,9 +128,17 @@ export function oeffneStadt(id, reiter) {
   );
   const ab = an('aenderung', (x) => aenderung(x));
   const uhr = setInterval(() => { for (const fn of z.live) { try { fn(); } catch { /* egal */ } } }, 1000);
-  z.f = fenster(s.name, null, { breite: 'voll', kopf, symbol: z.symbolEl, beiSchliessen: () => { ab(); clearInterval(uhr); offen = null; } });
+  z.f = fenster(s.name, null, { seite: true, kopf, symbol: z.symbolEl, beiSchliessen: () => { ab(); clearInterval(uhr); offen = null; karteZurueck(); } });
+  karteZurStadt(s, true);
   zeichne();
 }
+
+/** Die Karte fährt zur Stadt und rückt sie in die freie Fläche links neben dem Fenster. */
+function karteZurStadt(s, neu) {
+  const b = Math.min(innerWidth, Math.max(560, Math.min(700, innerWidth * .42))); document.documentElement.style.setProperty('--seitenbreite', Math.round(b) + 'px');
+  if (neu) offen.weite = kamera.zweite; kamera.zversatz = innerWidth > 900 ? b / innerWidth : 0; zentriereAuf(s.feld, true, Math.min(kamera.zweite, 19));
+}
+function karteZurueck() { kamera.zversatz = 0; overlay.felder = null; overlay.feldKlick = null; neuZeichnen(); }
 
 function blaettern(r) {
   const l = eigeneStaedte().sort((a, b) => a.id - b.id || String(a.id).localeCompare(String(b.id)));
@@ -199,6 +146,7 @@ function blaettern(r) {
   const i = l.findIndex((s) => s.id === offen.id);
   offen.id = l[(i + r + l.length) % l.length].id;
   offen.liste = null; offen.feld = null;
+  karteZurStadt(stadtVon(offen.id));
   zeichne();
 }
 
@@ -230,6 +178,7 @@ function zeichne() {
   const koerper = el('div');
   f.inhalt.replaceChildren(reiter, koerper);
   if (s.zerstoert_bis > serverJetzt()) koerper.append(el('div.st-warn', symbol('ui', 'warnung', { px: 24 }), el('div', el('b', { text: S().zerstoert }), el('div.klein', { text: S().zerstoertText(dauerText(s.zerstoert_bis - serverJetzt()), uhrzeit(s.zerstoert_bis)) }))));
+  if (z.reiter !== 'felder') { overlay.felder = null; overlay.feldKlick = null; }
   if (z.reiter === 'uebersicht') uebersicht(s, koerper);
   else if (z.reiter === 'bauen') bauen(s, koerper);
   else if (z.reiter === 'distrikte') distrikteReiter(s, koerper);
@@ -750,20 +699,7 @@ function gebaeude(s, k) {
   k.append(el('p.klein', { text: S().gebaeudeHinweis }));
 }
 
-// ---------- Felder ----------
-const RH = 28, WH = Math.sqrt(3) * RH;
-function hexFuellen(ctx, cx, cy, R, farbe) {
-  ctx.fillStyle = farbe;
-  const hw = Math.sqrt(3) / 2 * R;
-  for (let dy = -R; dy < R; dy++) {
-    const a = Math.abs(dy + 0.5);
-    const w = a <= R / 2 ? hw : hw * (R - a) / (R / 2);
-    const x0 = Math.round(cx - w), x1 = Math.round(cx + w);
-    if (x1 > x0) ctx.fillRect(x0, cy + dy, x1 - x0, 1);
-  }
-}
-function zeichneSprite(ctx, kat, id, x, y, o = {}) { const c = sprite(kat, id, o); if (c) ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2)); return c; }
-
+// ---------- Felder (Bürger direkt auf der Karte einteilen) ----------
 function ertragZeile(e) {
   return el('span.st-ertr', ERTRAEGE.filter((x) => e[x] || x === 'n' || x === 'p' || x === 'g').map((x) => el('span', symbol('ui', ERTRAG_SYM[x]), z1(e[x] * FAK[x]))), Object.entries(e.material || {}).filter(([, y]) => y).map(([g, y]) => el('span', symbol('ui', g), z1(y * F))));
 }
@@ -788,141 +724,45 @@ function feldInfoEl(s, i) {
   );
 }
 
+const ertragSVG = (e) => ERTRAEGE.filter((x) => Math.round(e[x] * 10) > 0).map((x) => `<span>${String(Math.round(e[x] * 10) / 10).replace('.', ',')}<svg viewBox="0 0 512 512"><path fill="${symbolFarbe(ERTRAG_SYM[x])}" d="${glyphPfad('ui', ERTRAG_SYM[x])}"/></svg></span>`).join('');
+
+/** Reiter Felder: Auf der Karte steht über jedem Feld der Stadt ein Bürger (arbeitet / frei) und sein Ertrag; lila sind mögliche Ziele der Grenze. */
 function felder(s, k) {
-  const z = offen;
-  const kk = karte();
-  const gebiet = new Set(s.gebiet || []);
-  const arbeit = new Set(s.arbeit || []);
-  const kandidaten = new Set(s.grenzKandidaten || []);
-  let rad = STADT_RADIUS_ARBEIT; for (const i of gebiet) rad = Math.max(rad, abstand(s.feld, i)); for (const i of kandidaten) rad = Math.max(rad, abstand(s.feld, i)); rad = Math.min(rad, 6);
-  const liste = umkreis(s.feld, rad);
-  const pos = (i) => [WH * (xVon(i) + 0.5 * (yVon(i) & 1)), 1.5 * RH * yVon(i)];
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const i of liste) { const [x, y] = pos(i); minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
-  const rand = 4;
-  const cw = Math.ceil(maxX - minX + WH + 2 * rand), ch = Math.ceil(maxY - minY + 2 * RH + 2 * rand);
-  const mitte = (i) => { const [x, y] = pos(i); return [Math.round(x - minX + WH / 2 + rand), Math.round(y - minY + RH + rand)]; };
-  const cv = el('canvas', { width: cw, height: ch });
-  const ctx = cv.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
-  const jetzt = serverJetzt();
-  // Gelände
-  for (const i of liste) {
-    const [cx, cy] = mitte(i);
-    if (!erkundet(i)) { hexFuellen(ctx, cx, cy, RH - 1, '#05060a'); continue; }
-    const g = GELAENDE[kk.gelaende[i]];
-    hexFuellen(ctx, cx, cy, RH - 1, g.seite || '#000');
-    hexFuellen(ctx, cx, cy, RH - 3, g.farben[i % g.farben.length]);
+  const z = offen, kk = karte(), gebiet = new Set(s.gebiet || []), arbeit = new Set(s.arbeit || []), kandidaten = new Set(s.grenzKandidaten || []), felderM = new Map();
+  const info = el('div.st-box'), zeigeInfo = (i) => info.replaceChildren(el('h2', symbol('ui', 'karte'), S().feldInfo), feldInfoEl(s, i));
+  for (const i of umkreis(s.feld, Math.max(STADT_RADIUS_ARBEIT, 6))) {
+    if (i === s.feld || !erkundet(i)) continue; const nah = abstand(s.feld, i) <= STADT_RADIUS_ARBEIT, art = kandidaten.has(i) ? (s.grenzZiel === i ? 'ziel' : 'grenze') : gebiet.has(i) && nah ? (arbeit.has(i) ? 'arbeit' : 'frei') : null;
+    if (art) felderM.set(i, { art, ertrag: ertragSVG(feldErtrag(i)), name: GELAENDE[kk.gelaende[i]].name, tip: () => feldInfoEl(s, i) });
   }
-  // Inhalt
-  for (const i of liste) {
-    if (!erkundet(i)) continue;
-    const [cx, cy] = mitte(i);
-    const g = GELAENDE[kk.gelaende[i]];
-    const f = feldInfo(i) || {};
-    if (i === s.feld) { zeichneSprite(ctx, 'stadt', 'stadt', cx, cy - 4, { farbe: du()?.farbe, zeitalter: s.zeitalter || 0, groesse: s.bev >= 12 ? 3 : s.bev >= 6 ? 2 : 1 }); continue; }
-    if (f.v && !(f.pl > jetzt)) zeichneSprite(ctx, 'verbesserung', f.v, cx, cy + 2, { farbe: du()?.farbe });
-    else zeichneSprite(ctx, 'deko', g.id, cx, cy, { variante: i % 4 });
-    if (kk.fluss[i] && !g.wasser) { ctx.fillStyle = '#58a6e0'; ctx.fillRect(cx - 14, cy + RH - 8, 28, 2); }
-    const r = rohstoffAuf(i);
-    if (r) { ctx.fillStyle = 'rgba(11,13,20,.75)'; ctx.fillRect(cx + 4, cy + 4, 18, 18); zeichneSprite(ctx, 'rohstoff', r.id, cx + 13, cy + 13); }
-  }
-  // Abdunkeln außerhalb, Rahmen für bewirtschaftete Felder
-  for (const i of liste) {
-    const [cx, cy] = mitte(i);
-    if (!gebiet.has(i) && i !== s.feld) { ctx.globalAlpha = 0.6; hexFuellen(ctx, cx, cy, RH - 1, '#05060a'); ctx.globalAlpha = 1; }
-    else if (abstand(s.feld, i) > STADT_RADIUS_ARBEIT) { ctx.globalAlpha = 0.3; hexFuellen(ctx, cx, cy, RH - 1, '#05060a'); ctx.globalAlpha = 1; }
-  }
-  // Mögliche Ziele der Ausbreitung (blau), das gewählte hell hervorgehoben
-  for (const i of kandidaten) {
-    if (!liste.includes(i)) continue;
-    const [cx, cy] = mitte(i);
-    const gewaehlt = s.grenzZiel === i;
-    const tmp = document.createElement('canvas'); tmp.width = cw; tmp.height = ch;
-    const t = tmp.getContext('2d');
-    hexFuellen(t, cx, cy, RH - 1, gewaehlt ? '#7fe8ff' : '#3fa0e0');
-    t.globalCompositeOperation = 'destination-out'; hexFuellen(t, cx, cy, RH - (gewaehlt ? 6 : 4), '#000');
-    ctx.globalAlpha = gewaehlt ? 0.35 : 0.18; hexFuellen(ctx, cx, cy, RH - 1, gewaehlt ? '#7fe8ff' : '#3fa0e0'); ctx.globalAlpha = 1;
-    ctx.drawImage(tmp, 0, 0);
-    if (gewaehlt) { ctx.fillStyle = 'rgba(11,13,20,.8)'; ctx.fillRect(cx - 9, cy - RH + 4, 18, 18); zeichneSprite(ctx, 'ui', 'karte', cx, cy - RH + 13); }
-  }
-  for (const i of arbeit) {
-    if (!liste.includes(i)) continue;
-    const [cx, cy] = mitte(i);
-    // goldener Rahmen: äußerer Ring
-    const tmp = document.createElement('canvas'); tmp.width = cw; tmp.height = ch;
-    const t = tmp.getContext('2d');
-    hexFuellen(t, cx, cy, RH - 1, '#f1c40f');
-    t.globalCompositeOperation = 'destination-out'; hexFuellen(t, cx, cy, RH - 4, '#000');
-    ctx.drawImage(tmp, 0, 0);
-    ctx.fillStyle = 'rgba(11,13,20,.8)'; ctx.fillRect(cx - 9, cy - RH + 4, 18, 18);
-    zeichneSprite(ctx, 'ui', 'bevoelkerung', cx, cy - RH + 13);
-  }
-  // Skalierung passend zum Platz
-  const platzB = Math.max(300, Math.min(window.innerWidth - 60, 1600) - 320), platzH = Math.max(260, window.innerHeight - 200);
-  let sk = 1;
-  for (const v of [2, 1.5, 1.25, 1, 0.85, 0.7, 0.6]) { sk = v; if (cw * v <= platzB && ch * v <= platzH) break; }
-  cv.style.width = Math.round(cw * sk) + 'px'; cv.style.height = Math.round(ch * sk) + 'px';
-  const wrap = el('div.st-karte', cv);
-  const info = el('div.st-box');
-  const zeigeInfo = (i) => info.replaceChildren(el('h2', symbol('ui', 'karte'), S().feldInfo), feldInfoEl(s, i));
-  for (const i of liste) {
-    const [cx, cy] = mitte(i);
-    const nutzbar = gebiet.has(i) && i !== s.feld && abstand(s.feld, i) <= STADT_RADIUS_ARBEIT && erkundet(i);
-    const b = el('button.st-hex' + (nutzbar ? '' : '.tot') + (z.feld === i ? '.gewaehlt' : ''), {
-      style: { left: Math.round((cx - WH / 2) * sk) + 'px', top: Math.round((cy - RH) * sk) + 'px', width: Math.round(WH * sk) + 'px', height: Math.round(2 * RH * sk) + 'px' },
-      'aria-label': GELAENDE[kk.gelaende[i]].name,
-      'data-feld': i,
-      tip: () => feldInfoEl(s, i),
-      onclick: async () => {
-        z.feld = i;
-        wrap.querySelectorAll('.st-hex.gewaehlt').forEach((x) => x.classList.remove('gewaehlt'));
-        b.classList.add('gewaehlt');
-        zeigeInfo(i);
-        if (i === s.feld || !erkundet(i)) return;
-        if (kandidaten.has(i)) {
-          const neuZiel = s.grenzZiel === i ? null : i;
-          const r = await befehl({ art: 'grenzziel', stadt: s.id, feld: neuZiel });
-          if (!r.ok) { fehler(r.fehler); ton('fehler'); } else { ton('klick'); toast(neuZiel == null ? S().grenzAutoGesetzt : S().grenzGesetzt, 'erfolg'); }
-          return;
-        }
-        if (!gebiet.has(i)) { fehler(S().feldNichtImGebiet); return; }
-        if (abstand(s.feld, i) > STADT_RADIUS_ARBEIT) { fehler(S().feldZuWeitFehler(STADT_RADIUS_ARBEIT)); return; }
-        const r = await befehl({ art: 'feld_bewirtschaften', stadt: s.id, feld: i, an: !arbeit.has(i) });
-        if (!r.ok) { fehler(r.fehler); ton('fehler'); } else ton('klick');
-      },
-    });
-    b.addEventListener('pointerenter', (ev) => { if (ev.pointerType === 'mouse') zeigeInfo(i); });
-    wrap.append(b);
-  }
-  wrap.addEventListener('pointerleave', () => zeigeInfo(z.feld ?? s.feld));
-  zeigeInfo(z.feld ?? s.feld);
-  const seite = el('div.st-seite',
-    el('div.st-box',
-      el('h2', symbol('ui', 'bevoelkerung'), S().bewirtschaftung),
-      el('div.st-zeile', el('span', { text: S().arbeiter(arbeit.size, s.bev) })),
-      el('div.klein', { text: s.manuell ? S().manuell : S().automatisch }),
+  overlay.felder = felderM;
+  overlay.feldKlick = async (i) => {
+    z.feld = i; if (erkundet(i)) zeigeInfo(i);
+    if (i === s.feld || !erkundet(i)) return;
+    if (kandidaten.has(i)) {
+      const neuZiel = s.grenzZiel === i ? null : i, r = await befehl({ art: 'grenzziel', stadt: s.id, feld: neuZiel });
+      if (!r.ok) { fehler(r.fehler); ton('fehler'); } else { ton('klick'); toast(neuZiel == null ? S().grenzAutoGesetzt : S().grenzGesetzt, 'erfolg'); }
+      return;
+    }
+    if (!gebiet.has(i)) { fehler(S().feldNichtImGebiet); return; }
+    if (abstand(s.feld, i) > STADT_RADIUS_ARBEIT) { fehler(S().feldZuWeitFehler(STADT_RADIUS_ARBEIT)); return; }
+    const r = await befehl({ art: 'feld_bewirtschaften', stadt: s.id, feld: i, an: !arbeit.has(i) });
+    if (!r.ok) { fehler(r.fehler); ton('fehler'); } else ton('klick');
+  };
+  neuZeichnen(); zeigeInfo(z.feld ?? s.feld);
+  const knopfZeichen = (art, name) => { const e = el('span', { style: { position: 'relative', width: '30px', height: '30px', display: 'block' } }); e.innerHTML = `<span class="sch-feld ${art}" style="left:15px;top:15px;transform:scale(.72)"><span class="sch-buerger" style="pointer-events:none"><svg viewBox="0 0 512 512"><path d="${glyphPfad('ui', name)}"/></svg></span></span>`; return e; };
+  k.append(el('div.st-felder',
+    el('div.st-box', el('h2', symbol('ui', 'bevoelkerung'), S().bewirtschaftung),
+      el('div.st-zeile', el('b', { text: S().arbeiter(arbeit.size, s.bev) }), el('span.klein.r', { text: s.manuell ? S().manuell : S().automatisch })),
       el('p.klein', { text: S().felderHilfe(STADT_RADIUS_ARBEIT) }),
-      el('button.knopf' + (s.manuell ? '.gold' : ''), { onclick: async () => { const r = await befehl({ art: 'auto_bewirtschaften', stadt: s.id }); if (!r.ok) fehler(r.fehler); else { ton('klick'); toast(S().autoGesetzt, 'erfolg'); } }, tip: S().autoTip }, symbol('ui', 'haken'), S().auto),
-    ),
-    el('div.st-box',
-      el('h2', symbol('ui', 'karte'), S().grenzTitel),
-      el('div.klein', { text: s.grenzZiel != null ? S().grenzGewaehlt : S().grenzAuto }),
-      el('p.klein', { text: S().grenzHilfe }),
-      s.grenzZiel != null ? el('button.knopf', { onclick: async () => { const r = await befehl({ art: 'grenzziel', stadt: s.id, feld: null }); if (!r.ok) fehler(r.fehler); else { ton('klick'); toast(S().grenzAutoGesetzt, 'erfolg'); } } }, symbol('ui', 'haken'), S().grenzZuruecksetzen) : null,
-    ),
+      el('button.knopf' + (s.manuell ? '.gold' : ''), { onclick: async () => { const r = await befehl({ art: 'auto_bewirtschaften', stadt: s.id }); if (!r.ok) fehler(r.fehler); else { ton('klick'); toast(S().autoGesetzt, 'erfolg'); } }, tip: S().autoTip }, symbol('ui', 'haken'), S().auto)),
     info,
+    el('div.st-box', el('h2', symbol('ui', 'karte'), S().grenzTitel),
+      el('div.klein', { text: s.grenzZiel != null ? S().grenzGewaehlt : S().grenzAuto }), el('p.klein', { text: S().grenzHilfe }),
+      s.grenzZiel != null ? el('button.knopf', { onclick: async () => { const r = await befehl({ art: 'grenzziel', stadt: s.id, feld: null }); if (!r.ok) fehler(r.fehler); else { ton('klick'); toast(S().grenzAutoGesetzt, 'erfolg'); } } }, symbol('ui', 'haken'), S().grenzZuruecksetzen) : null),
     el('div.st-box', el('h2', symbol('ui', 'hilfe'), S().legende), el('div.st-legende',
-      el('i', { style: { borderColor: '#7fe8ff', background: 'transparent' } }), el('span', { text: S().legGrenzZiel }),
-      el('i', { style: { borderColor: '#3fa0e0', background: 'transparent' } }), el('span', { text: S().legGrenzMoeglich }),
-      el('i', { style: { borderColor: '#f1c40f', background: 'transparent' } }), el('span', { text: S().legBewirtschaftet }),
-      el('i', { style: { background: '#4a8c44' } }), el('span', { text: S().legNutzbar }),
-      el('i', { style: { background: '#2e4a2c' } }), el('span', { text: S().legZuWeit(STADT_RADIUS_ARBEIT) }),
-      el('i', { style: { background: '#1a2218' } }), el('span', { text: S().legAussen }),
-      symbol('rohstoff', 'weizen'), el('span', { text: S().legRohstoff }),
-    )),
-  );
-  k.append(el('div.st-felder', wrap, seite));
+      knopfZeichen('arbeit', 'bevoelkerung'), el('span', { text: S().legBewirtschaftet }), knopfZeichen('frei', 'bevoelkerung'), el('span', { text: S().legNutzbar }),
+      knopfZeichen('grenze', 'plus'), el('span', { text: S().legGrenzMoeglich }), knopfZeichen('grenze ziel', 'karte'), el('span', { text: S().legGrenzZiel }))),
+  ));
 }
 
 // ---------- Umbenennen ----------

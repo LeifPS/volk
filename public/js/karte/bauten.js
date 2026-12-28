@@ -30,6 +30,12 @@ const setz = (l, R, name, x, y, z, w = 0, gr = 1, farbe = null, misch = .5, bau 
 const farbeVon = (st) => volkRGB(volk(st?.volk)?.farbe || '#9a9a9a');
 const zuStadt = (dx, dz) => Math.atan2(-dx, -dz);
 
+// Fertiges Wunder wächst beim Einweihungsfilm noch einmal aus dem Gerüst
+const feiern = new Map(); const FEIER = 5200;
+let baustaub = null; export const baustaubSetzen = (f) => { baustaub = f; };
+export function wunderFeier(i) { feiern.set(i, performance.now()); }
+const feierStand = (i) => { const t0 = feiern.get(i); if (t0 == null) return 1; const p = (performance.now() - t0 - 500) / FEIER; if (p >= 1) { return 1; } const q = Math.max(0, p); return .04 + .96 * (q * q * (3 - 2 * q)); };
+
 // ---------- Städte ----------
 const HOCH_ZUERST = { 4: [2, 0, 3, 1, 4], 5: [1, 0, 2, 3, 4], 6: [2, 0, 3, 1, 4], 7: [2, 0, 4, 1, 3], 8: [2, 1, 4, 0, 3], 9: [0, 2, 4, 1, 3], 10: [0, 2, 1, 4, 3] };
 function stadtBauen(l, R, st, i) {
@@ -71,7 +77,7 @@ function feldBauen(l, R, T, i) {
     if (f.d) { const raum = /kuppel|bergbau/.test(id); setz(l, R, `d_${id}_${raum ? 4 : gr}`, mx, y, mz, w, 1, F, pl); if (f.pl) setz(l, R, 'ruine0', mx + .3, y, mz + .3, 1, .7); } else setz(l, R, 'baustelle_' + gr, mx, y, mz, w, 1.1, F); return;
   }
   if (f && (f.wu || f.wb)) {
-    const id = f.wu || f.wb; if (f.wu) setz(l, R, 'w_' + id, mx, y, mz, 0, 1, F, pl); else { let q = .35; for (const s of Object.values(a.staedte)) for (const b of s.bau || []) if (b.art === 'wunder' && b.id === id && b.fertig_um) q = Math.max(.12, Math.min(1, (serverJetzt() - b.start) / Math.max(1, b.fertig_um - b.start))); if (bereitstellen('w_' + id)) setz(l, R, 'w_' + id, mx, y, mz, 0, 1, F, .5, Math.max(.06, MODELL.get('w_' + id).grenzen[4] * q)); setz(l, R, 'baustelle_' + gr, mx - .34, y, mz + .30, .3, .62, F); setz(l, R, 'baustelle_' + gr, mx + .40, y, mz - .18, 1.9, .5, F); } return;
+    const id = f.wu || f.wb; if (f.wu) { const q = feierStand(i); if (q < 1 && bereitstellen('w_' + id)) { const g = MODELL.get('w_' + id).grenzen[4]; setz(l, R, 'w_' + id, mx, y, mz, 0, 1, F, .5, Math.max(.03, g * q)); if (q < .8) { setz(l, R, 'baustelle_' + gr, mx - .34, y, mz + .30, .3, .62, F); setz(l, R, 'baustelle_' + gr, mx + .40, y, mz - .18, 1.9, .5, F); } } else setz(l, R, 'w_' + id, mx, y, mz, 0, 1, F, pl); } else { let q = .35; for (const s of Object.values(a.staedte)) for (const b of s.bau || []) if (b.art === 'wunder' && b.id === id && b.fertig_um) q = Math.max(.12, Math.min(1, (serverJetzt() - b.start) / Math.max(1, b.fertig_um - b.start))); if (bereitstellen('w_' + id)) setz(l, R, 'w_' + id, mx, y, mz, 0, 1, F, .5, Math.max(.06, MODELL.get('w_' + id).grenzen[4] * q)); setz(l, R, 'baustelle_' + gr, mx - .34, y, mz + .30, .3, .62, F); setz(l, R, 'baustelle_' + gr, mx + .40, y, mz - .18, 1.9, .5, F); } return;
   }
   const rs = rohstoffAuf(i), v = f?.v, V = v ? VERBESSERUNG[v] : null;
   if (v && V?.kette !== 'strasse') {
@@ -119,6 +125,7 @@ export const bauten = {
   schritt({ t, e, boden, nacht }) {
     uNachtW.value = nacht; if (abgleichNoetig) { abgleichNoetig = false; const b = abgleichen(); if (b) bodenRuf?.(b.maler, ersterLauf ? null : b.bereich); ersterLauf = false; } if (grenzNoetig) { grenzNoetig = false; grenzenSetzen(e); }
     if (t - bauZeit > 20000) { bauZeit = t; const a = Z.ansicht; for (const [i, f] of Object.entries(a.felder)) if (f.wb) { const E = EBENEN[e], j = +i - E.start; if (j >= 0 && j < E.anzahl) schmutz.add(fachVon(e, j % E.breite, (j / E.breite) | 0)); } }
+    for (const [i, t0] of feiern) { const E = EBENEN[e], j = i - E.start; if (j >= 0 && j < E.anzahl) schmutz.add(fachVon(e, j % E.breite, (j / E.breite) | 0)); if (performance.now() - t0 > FEIER + 900) feiern.delete(i); else if (Math.random() < .35) { const [x, z] = mitte(i), w = Math.random() * 6.28, r = .3 + Math.random() * .45; baustaub?.(x + Math.cos(w) * r, hoeheBei(x, z), z + Math.sin(w) * r); } }
     const F = sichtbareFaecher(e, boden.rechteck), E = EBENEN[e]; let budget = 10;
     for (const k of F) { if (gebaut.has(k) && !schmutz.has(k)) continue; if (budget-- <= 0) break; schmutz.delete(k); gebaut.add(k); const j = Math.floor((k - e * 100000) / 200), i = (k - e * 100000) % 200, l = new Map(), R = [], T = [];
       for (let z = j * FACH; z < Math.min(E.hoehe, (j + 1) * FACH); z++) for (let s = i * FACH; s < Math.min(E.breite, (i + 1) * FACH); s++) { const f = idxE(e, s, z); if (erkundet(f)) feldBauen(l, R, T, f); }

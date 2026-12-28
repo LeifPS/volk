@@ -21,7 +21,7 @@ const FORM = {
 /** Uniforms, die sich alle Karten-Materialien teilen. */
 export const HU = {
   uFelder: { value: new THREE.Vector2() }, uGroesse: { value: new THREE.Vector2() },
-  tForm: { value: null }, tStoff: { value: null }, tHoehe: { value: null }, tMulde: { value: null }, tBelag: { value: null }, tBerg: { value: null },
+  tForm: { value: null }, tStoff: { value: null }, tHoehe: { value: null }, tMulde: { value: null }, tBelag: { value: null }, tBerg: { value: null }, tNeigung: { value: null },
 };
 const STAND = [null, null];   // je Ebene: { texel, hoehe, mulde, belag, klein, daten }
 let gl = null, bergTex = null, aktiv = 0;
@@ -36,8 +36,10 @@ export async function hoeheInit(renderer, dichte = 14) {
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bild, 0, 0);
   const d = x.getImageData(0, 0, c.width, c.height).data, f = new Float32Array(c.width * c.height);
   for (let i = 0; i < f.length; i++) f[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 65535;
-  bergTex = new THREE.DataTexture(f, c.width, c.height, THREE.RedFormat, THREE.FloatType);
-  bergTex.wrapS = bergTex.wrapT = THREE.RepeatWrapping; bergTex.magFilter = THREE.LinearFilter; bergTex.minFilter = THREE.LinearFilter; bergTex.needsUpdate = true;
+  // Höhe und Neigung je Bildpunkt; die Neigung liefert im Gelände-Shader die scharfen Grate, die das Netz nicht darstellen kann
+  const B = c.width, H = c.height, g = new Float32Array(B * H * 4), st = B / 12 / 2; for (let y = 0; y < H; y++) for (let x = 0; x < B; x++) { const o = y * B + x; g[o * 4] = f[o]; g[o * 4 + 1] = (f[y * B + (x + 1) % B] - f[y * B + (x + B - 1) % B]) * st; g[o * 4 + 2] = (f[((y + 1) % H) * B + x] - f[((y + H - 1) % H) * B + x]) * st; g[o * 4 + 3] = 1; }
+  bergTex = new THREE.DataTexture(g, B, H, THREE.RGBAFormat, THREE.FloatType); bergTex.flipY = false;
+  bergTex.wrapS = bergTex.wrapT = THREE.RepeatWrapping; bergTex.magFilter = THREE.LinearFilter; bergTex.minFilter = THREE.LinearMipmapLinearFilter; bergTex.generateMipmaps = true; bergTex.anisotropy = 4; bergTex.needsUpdate = true;
   HU.tBerg.value = bergTex;
 }
 
@@ -84,8 +86,8 @@ float hoehe(vec2 p){
   float k1=rausch(p*1.15+11.), k2=rausch(p*2.7+5.);
   float kuppe=smoothstep(.18,.9,k1*.72+k2*.28);
   float hh=smoothstep(.06,.8,hil)*(.05+.44*kuppe)+.02*(k2-.5);
-  float m=smoothstep(.10,.66,ber); float er=texture(tBerg,p/12.).r;
-  float mh=m*(.10+er*(.62+1.45*max(gip,0.))+.24*max(gip,0.)*max(gip,.25));
+  float m=smoothstep(.10,.66,ber); float er=textureLod(tBerg,p/12.,0.).r;
+  float ek=er*(.66+.46*er); float gk=max(gip,0.); gk=gk*(1.35-.42*gk); float mh=m*(.08+ek*(.70+1.22*gk)+.14*gk);
   float flach=bel.g;
   float lh=bas+(hh*(1.-m*.5)*(1.-flach*.78)+mh*(1.-flach*.7))*(1.-.82*tal);
   lh=max(lh,bas+vul*(1.-flach*.6));
@@ -105,6 +107,8 @@ const matMulde = durchgang({ ...HU }, `uniform sampler2D tHoehe; uniform vec2 uG
  for(int i=0;i<8;i++){ float w=float(i)*.7854; vec2 d=vec2(cos(w),sin(w)); a+=texture(tHoehe,(p+d*.13)/uGroesse).r; b+=texture(tHoehe,(p+d*.42)/uGroesse).r; }
  for(int r=1;r<=4;r++)for(int i=0;i<8;i++){ float w=float(i)*.7854+float(r)*.3; u+=step(0.,texture(tHoehe,(p+vec2(cos(w),sin(w))*float(r)*.22)/uGroesse).r); }
  aus=vec4(clamp(.5+(a/8.-h)*2.4,0.,1.),clamp(.5+(b/8.-h)*1.1,0.,1.),u/32.,1.); }`);
+/** Neigung der Höhenkarte (genaue Differenzen der Nachbarpunkte), damit glatter Schnee keine Höhenlinien zeigt; dritter Wert: wie bergig */
+const matNeigung = durchgang({ ...HU, uRaum: { value: 0 } }, `uniform sampler2D tHoehe; uniform vec2 uGroesse; float t(ivec2 p,ivec2 g){ return texelFetch(tHoehe,clamp(p,ivec2(0),g-1),0).r; } void main(){ ivec2 g=textureSize(tHoehe,0),p=ivec2(gl_FragCoord.xy); vec2 s=vec2(g)/uGroesse; float a=t(p+ivec2(1,1),g),b=t(p+ivec2(-1,1),g),c=t(p+ivec2(1,-1),g),d=t(p+ivec2(-1,-1),g); vec2 n=vec2((t(p+ivec2(1,0),g)-t(p+ivec2(-1,0),g))*2.+a-b+c-d,(t(p+ivec2(0,1),g)-t(p+ivec2(0,-1),g))*2.+a+b-c-d)*s/8.; aus=vec4(n,0.,1.); }`);
 const matPack = durchgang({ ...HU }, `uniform sampler2D tHoehe; void main(){ float v=clamp((texture(tHoehe,vUv).r-(${HMIN.toFixed(1)}))/${HSP.toFixed(1)},0.,.999999); vec3 e=fract(v*vec3(1.,255.,65025.)); e-=e.yzz*vec3(1./255.,1./255.,0.); aus=vec4(e,1.); }`);
 
 // ---------- Belag: Flüsse (R), geebnet (G), Erde (B), Pflaster (A), von oben gemalt ----------
@@ -175,14 +179,14 @@ export function hoehenBerechnen(e, zusatz = null, bereich = null) {
   if (!S) {
     const b = Math.floor(m.b * DICHTE), h = Math.floor(m.h * DICHTE), kb = Math.floor(m.b * KLEIN), kh = Math.floor(m.h * KLEIN);
     const T = felderTexturen(e);
-    S = STAND[e] = { ...T, b, h, kb, kh, belag: ziel(b, h, THREE.RGBAFormat, THREE.UnsignedByteType), hoehe: ziel(b, h, THREE.RedFormat, THREE.FloatType), mulde: ziel(b >> 1, h >> 1, THREE.RGBAFormat, THREE.UnsignedByteType), klein: ziel(kb, kh, THREE.RGBAFormat, THREE.UnsignedByteType, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }) };
+    S = STAND[e] = { ...T, b, h, kb, kh, belag: ziel(b, h, THREE.RGBAFormat, THREE.UnsignedByteType), hoehe: ziel(b, h, THREE.RedFormat, THREE.FloatType), neigung: ziel(b, h, THREE.RGFormat, THREE.HalfFloatType), mulde: ziel(b >> 1, h >> 1, THREE.RGBAFormat, THREE.UnsignedByteType), klein: ziel(kb, kh, THREE.RGBAFormat, THREE.UnsignedByteType, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }) };
   }
   const teil = (t) => { if (!bereich) { t.scissorTest = false; return [0, 0, t.width, t.height]; } const fx = t.width / m.b, fz = t.height / m.h, x = Math.max(0, Math.floor(bereich[0] * fx)), y = Math.max(0, Math.floor(bereich[1] * fz)), w = Math.min(t.width, Math.ceil(bereich[2] * fx)) - x, h = Math.min(t.height, Math.ceil(bereich[3] * fz)) - y; t.scissorTest = true; t.scissor.set(x, y, Math.max(1, w), Math.max(1, h)); return [x, y, Math.max(1, w), Math.max(1, h)]; };
   uniformsSetzen(e);
-  teil(S.belag); teil(S.hoehe); teil(S.mulde); const [kx, ky, kw, kh2] = teil(S.klein);
+  teil(S.belag); teil(S.hoehe); teil(S.neigung); teil(S.mulde); const [kx, ky, kw, kh2] = teil(S.klein);
   belagMalen(e, zusatz);
   matHoehe.uniforms.uRaum.value = e;
-  HU.tHoehe.value = null; vollbild(gl, matHoehe, S.hoehe); HU.tHoehe.value = S.hoehe.texture;
+  HU.tHoehe.value = null; vollbild(gl, matHoehe, S.hoehe); HU.tHoehe.value = S.hoehe.texture; HU.tNeigung.value = null; vollbild(gl, matNeigung, S.neigung); HU.tNeigung.value = S.neigung.texture;
   HU.tMulde.value = null; vollbild(gl, matMulde, S.mulde); HU.tMulde.value = S.mulde.texture;
   vollbild(gl, matPack, S.klein);
   const px = new Uint8Array(kw * kh2 * 4); gl.readRenderTargetPixels(S.klein, kx, ky, kw, kh2, px);
@@ -193,7 +197,7 @@ export function hoehenBerechnen(e, zusatz = null, bereich = null) {
 export function uniformsSetzen(e) {
   const S = STAND[e], m = masse(e); aktiv = e; if (!S) return;
   HU.uFelder.value.set(EBENEN[e].breite, EBENEN[e].hoehe); HU.uGroesse.value.set(m.b, m.h);
-  HU.tForm.value = S.form; HU.tStoff.value = S.stoff; HU.tHoehe.value = S.hoehe.texture; HU.tMulde.value = S.mulde.texture; HU.tBelag.value = S.belag.texture;
+  HU.tForm.value = S.form; HU.tStoff.value = S.stoff; HU.tHoehe.value = S.hoehe.texture; HU.tNeigung.value = S.neigung.texture; HU.tMulde.value = S.mulde.texture; HU.tBelag.value = S.belag.texture;
 }
 /** Bodenhöhe an einem Weltpunkt der aktiven Ebene (geglättet). */
 export function hoeheBei(x, z) {

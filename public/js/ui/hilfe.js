@@ -11,25 +11,6 @@ import * as F from './fenster.js';
 const H = T.hilfe;
 const ZIVIL = new Set(['zivil', 'spaeher', 'haendler', 'see_zivil', 'sanitaeter']);
 
-const CSS = `
-.hilfe-tipps { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; }
-.hilfe-tipp { display: flex; gap: 12px; align-items: center; background: var(--panel2); border: 2px solid var(--rand); padding: 8px 10px; cursor: pointer; text-align: left; color: var(--text); font-family: var(--schrift); font-size: 15px; width: 100%; }
-.hilfe-tipp:hover { background: #283048; }
-.hilfe-tipp.wichtig { border-color: #8a6420; box-shadow: inset 3px 0 0 var(--gold); }
-.hilfe-tipp .sym { flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; background: #161a26; border: 2px solid var(--rand); }
-.hilfe-tipp .sym canvas { width: 36px; height: 36px; object-fit: contain; }
-.hilfe-tipp .txt { flex: 1; min-width: 0; }
-.hilfe-tipp .txt b { display: block; margin-bottom: 2px; font-size: 16px; }
-.hilfe-tipp .txt span { font-size: 13px; color: var(--text2); line-height: 1.35; display: block; }
-.hilfe-tipp .los { flex: none; white-space: nowrap; }
-.hilfe-tasten { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
-.hilfe-tasten > div { min-width: 0; }
-.hilfe-tasten table { width: 100%; border-collapse: collapse; }
-.hilfe-tasten table td { padding: 5px 6px; border-bottom: 1px solid #353d52; vertical-align: middle; }
-.hilfe-tasten table td:first-child { width: 42%; }
-.hilfe-tasten kbd { display: inline-block; font-family: var(--kopf); font-size: 11px; background: #3a4561; border: 2px solid var(--rand); box-shadow: inset 1px 1px 0 #56638a; padding: 3px 6px; line-height: 1.3; }
-@media (max-width: 560px) { .hilfe-tipp .los { display: none; } }`;
-function stil() { if (!document.getElementById('hilfe-stil')) document.head.append(el('style#hilfe-stil', { text: CSS })); }
 
 /** Wählt eine Einheit aus und springt zu ihr. */
 function zuEinheit(e) { alleFensterZu(); waehle({ art: 'einheit', id: e.id }); springe(aktuellesFeld(e)); }
@@ -144,7 +125,6 @@ function tippKnopf(t) {
 }
 
 export function oeffneHilfe() {
-  stil();
   let liste = tippsSammeln();
   const dringend = liste.filter((t) => t.prio >= 40);
   const anzahl = Math.max(3, Math.min(6, dringend.length));
@@ -163,7 +143,6 @@ export function oeffneHilfe() {
 }
 
 export function tastenFenster() {
-  stil();
   const tab = (titel, l) => el('div', el('h3', { text: titel }), el('table', l.map(([k, t]) => el('tr', el('td', el('kbd', { text: k })), el('td', { text: t })))));
   fenster(H.tastenTitel, (i) => i.append(el('div.hilfe-tasten', tab(H.tastatur, H.tastenListe), tab(H.maus, H.mausListe), tab(H.touch, H.touchListe))), { breite: 'mittel', symbol: symbol('ui', 'menue', { px: 24 }) });
 }

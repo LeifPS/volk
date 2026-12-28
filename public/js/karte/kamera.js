@@ -3,9 +3,9 @@ import { THREE, mitte, masse, feldBei, ebeneVon } from './welt.js';
 import { hoeheBei } from './hoehe.js';
 import { EB, aktiveEbene, setzeEbene, beiEbenenwechsel } from './ebene.js';
 
-export const kam3d = new THREE.PerspectiveCamera(30, 1, 1, 400);
+export const kam3d = new THREE.PerspectiveCamera(30, 1, 1, 400); kam3d.rotation.order = 'YXZ';
 /** x, z: Blickpunkt am Boden; weite: Abstand der Kamera. ziel*: wohin sie gerade gleitet. zoom: grobes Maß für ältere Aufrufer. */
-export const kamera = { x: 160, z: 90, weite: 24, zx: 160, zz: 90, zweite: 24, versatz: 0, get zoom() { return 30 / this.weite; }, get y() { return this.z; } };
+export const kamera = { x: 160, z: 90, weite: 24, zx: 160, zz: 90, zweite: 24, versatz: 0, zversatz: 0, film: null, get zoom() { return 30 / this.weite; }, get y() { return this.z; } };
 export const WEITE_MIN = 6.5, WEITE_MAX = 74;
 const strahl = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
 let bildB = 1, bildH = 1;
@@ -17,15 +17,20 @@ let bodenY = 0;
 /** Einen Zeitschritt weitergleiten und die 3D-Kamera setzen; liefert true, solange sie sich bewegt. */
 export function kameraSchritt(dt) {
   const k = 1 - Math.exp(-dt * 11), kz = 1 - Math.exp(-dt * 9), dx = kamera.zx - kamera.x, dz = kamera.zz - kamera.z, dw = kamera.zweite - kamera.weite;
-  kamera.x += dx * k; kamera.z += dz * k; kamera.weite += dw * kz;
+  kamera.x += dx * k; kamera.z += dz * k; kamera.weite += dw * kz; kamera.versatz += (kamera.zversatz - kamera.versatz) * (1 - Math.exp(-dt * 6));
   const w = kamera.weite, a = neigung(w); const hy = Math.max(0, hoeheBei(kamera.x, kamera.z)); bodenY += (hy * .6 - bodenY) * Math.min(1, dt * 3);
   // seitlicher Versatz, wenn rechts ein Menü offen ist (Blickpunkt rückt in die freie Fläche)
   const vh = 2 * w * Math.tan(kam3d.fov * Math.PI / 360) * kam3d.aspect * kamera.versatz * .5;
-  kam3d.position.set(kamera.x + vh, bodenY + Math.sin(a) * w, kamera.z + Math.cos(a) * w); kam3d.rotation.set(-a, 0, 0);
+  const f = kamera.film, m = f ? Math.max(0, Math.min(1, f.m)) : 0;
+  if (m > 0) { // freie Filmkamera: flacher Blick, Drehung um den Blickpunkt, weich aus der normalen Ansicht überblendet
+    const q = m * m * (3 - 2 * m), an = a + (f.neigung - a) * q, d = (f.dreh || 0) * q, l = w + (f.weite - w) * q, x = kamera.x + (f.x - kamera.x) * q, y = bodenY + (f.y - bodenY) * q, z = kamera.z + (f.z - kamera.z) * q;
+    kam3d.position.set(x + Math.sin(d) * Math.cos(an) * l, y + Math.sin(an) * l, z + Math.cos(d) * Math.cos(an) * l); kam3d.rotation.set(-an, d, 0);
+  } else { kam3d.position.set(kamera.x + vh, bodenY + Math.sin(a) * w, kamera.z + Math.cos(a) * w); kam3d.rotation.set(-a, 0, 0); }
   kam3d.near = Math.max(.5, w * .25); kam3d.far = w * 5 + 30; kam3d.updateProjectionMatrix(); kam3d.updateMatrixWorld();
-  return Math.abs(dx) + Math.abs(dz) + Math.abs(dw) > .002;
+  return Math.abs(dx) + Math.abs(dz) + Math.abs(dw) + Math.abs(kamera.zversatz - kamera.versatz) > .002;
 }
-export function kameraSofort() { kamera.x = kamera.zx; kamera.z = kamera.zz; kamera.weite = kamera.zweite; bodenY = Math.max(0, hoeheBei(kamera.x, kamera.z)) * .6; kameraSchritt(0); }
+export const filmLaeuft = () => !!kamera.film;
+export function kameraSofort() { kamera.x = kamera.zx; kamera.z = kamera.zz; kamera.weite = kamera.zweite; kamera.versatz = kamera.zversatz; bodenY = Math.max(0, hoeheBei(kamera.x, kamera.z)) * .6; kameraSchritt(0); }
 
 /** Schnitt des Sehstrahls mit der Höhe y (sx, sy in CSS-Pixeln). */
 export function strahlEbene(sx, sy, y = 0) {

@@ -11,9 +11,10 @@ import { karte } from '../../shared/karte.js';
 import { WIRTSCHAFT_TEMPO, FUNKTIONEN } from '../../shared/regeln.js';
 import { BREITE, HOEHE, idx, idxE, xVon, yVon, ebeneVon, abstand, umkreis, feldMitte } from '../../shared/hex.js';
 import { EB, aktiveEbene, setzeEbene, beiEbenenwechsel } from '../karte/ebene.js';
-import { weltB, weltH } from '../karte/gelaende.js';
-import { kamera, zentriereAuf, neuZeichnen, overlay, volkFarbe } from '../karte/render.js';
-import { R, WELT_B, WELT_H } from '../karte/gelaende.js';
+import { zentriereAuf, neuZeichnen, overlay, volkFarbe, grafikSetzen, optionen } from '../karte/render.js';
+import { sichtbarerBoden } from '../karte/kamera.js';
+import { masse } from '../karte/welt.js';
+import { wappenSVG } from './wappen.js';
 import { ton } from '../audio.js';
 import * as fenster_ from './fenster.js';
 import { istSpion, einheitTitel, formationName, formationKnoepfe, spionZeilen, spionAktionen, horchpostenZeilen } from './spionage.js';
@@ -27,50 +28,53 @@ const SEE = new Set(['see_zivil', 'see_nah', 'see_fern', 'u_boot', 'traeger', 't
 let kulturEl;
 let leiste, ressourcen, forschungsEl, auswahlEl, aktionenEl, miniEl, miniCv, naechsteEl;
 
+const rund = (sym, text, f, id = null) => el('button.rund' + (id ? '#' + id : ''), { onclick: () => { ton('klick'); f(); }, tip: text, 'aria-label': text }, symbol('ui', sym, { px: 30 }));
+const leistenknopf = (sym, text, f, id = null) => el('button.leistenknopf' + (id ? '#' + id : ''), { onclick: () => { ton('klick'); f(); }, tip: text, 'aria-label': text }, symbol('ui', sym, { px: 23 }));
+let zeitalterEl, meldungKnopf, voelkerEl, feldEl;
+
 export function aufbauen() {
-  leiste = el('div#leiste');
-  ressourcen = el('div#ressourcen.pix');
-  const menue = el('div#menue.pix',
-    knopf('forschung', T.menue.forschung, () => fenster_.forschung()),
-    FUNKTIONEN.civics ? knopf('kultur', T.menue.kultur, () => fenster_.kultur()) : null,
-    FUNKTIONEN.civics ? knopf('krone', T.menue.regierung, () => fenster_.regierung()) : null,
-    FUNKTIONEN.religion ? knopf('religion', T.menue.religion, () => fenster_.religion()) : null,
-    knopf('sicht', T.spionage.menue, () => fenster_.spionage()),
-    knopf('stadt', T.menue.staedte, () => fenster_.reich()),
-    knopf('diplomatie', T.menue.diplomatie, () => fenster_.diplomatie()),
-    knopf('rangliste', T.menue.rangliste, () => fenster_.rangliste()),
-    knopf('lexikon', T.menue.lexikon, () => fenster_.lexikon()),
-    knopf('meldung', T.menue.meldungen, () => meldungsListe()),
-    knopf('hilfe', T.menue.hilfe, () => fenster_.hilfe()),
-    knopf('einstellungen', T.menue.einstellungen, () => fenster_.einstellungen()),
+  leiste = el('div#leiste'); ressourcen = el('div#ressourcen');
+  zeitalterEl = el('div#zeitalterchip', { tip: () => ZEITALTER[du()?.zeitalter || 0].beschreibung });
+  meldungKnopf = leistenknopf('meldung', T.menue.meldungen, () => meldungsListe(), 'meldungsknopf');
+  leiste.append(ressourcen, el('div#leiste-rechts', zeitalterEl, meldungKnopf, leistenknopf('lexikon', T.menue.lexikon, () => fenster_.lexikon()), leistenknopf('hilfe', T.menue.hilfe, () => fenster_.hilfe()), leistenknopf('einstellungen', T.menue.einstellungen, () => fenster_.einstellungen())));
+  const menue = el('div#menue',
+    rund('forschung', T.menue.forschung, () => fenster_.forschung()),
+    FUNKTIONEN.civics ? rund('kultur', T.menue.kultur, () => fenster_.kultur()) : null,
+    FUNKTIONEN.civics ? rund('krone', T.menue.regierung, () => fenster_.regierung()) : null,
+    FUNKTIONEN.religion ? rund('religion', T.menue.religion, () => fenster_.religion()) : null,
+    rund('stadt', T.menue.staedte, () => fenster_.reich()),
+    rund('diplomatie', T.menue.diplomatie, () => fenster_.diplomatie(), 'diplomatieknopf'),
+    rund('sicht', T.spionage.menue, () => fenster_.spionage()),
+    rund('rangliste', T.menue.rangliste, () => fenster_.rangliste()),
   );
-  leiste.append(ressourcen, menue);
   forschungsEl = el('div#forschungsanzeige.pix', { onclick: () => fenster_.forschung() });
   kulturEl = el('div#kulturanzeige.pix', { onclick: () => fenster_.kultur() });
+  voelkerEl = el('div#voelkerband');
   auswahlEl = el('div#auswahl.pix.versteckt');
   aktionenEl = el('div#aktionen');
-  miniCv = el('canvas', { width: BREITE, height: HOEHE });
-  ebenenKnopf = el('button#ebenenknopf.knopf.klein', { onclick: () => ebeneUmschalten(), tip: T.ebene.tip, 'aria-label': T.ebene.tip });
-  linsenKnopf = el('button#linsenknopf.knopf.klein', { onclick: () => { overlay.linse = overlay.linse === 'religion' ? null : 'religion'; linsenKnopf.classList.toggle('gold', overlay.linse === 'religion'); neuZeichnen(); ton('klick'); }, tip: T.linseTip, 'aria-label': T.linseTip }, symbol('ui', 'religion', { px: 16 }));
-  miniEl = el('div#minikarte.pix', miniCv, ebenenKnopf, FUNKTIONEN.religion ? linsenKnopf : null);
+  feldEl = el('div#einheitenfeld', aktionenEl, auswahlEl);
+  miniCv = el('canvas', { width: BREITE * 3 + 2, height: HOEHE * 3 });
+  ebenenKnopf = el('button#ebenenknopf.mk.weit', { onclick: () => ebeneUmschalten(), tip: T.ebene.tip, 'aria-label': T.ebene.tip });
+  linsenKnopf = el('button#linsenknopf.mk', { onclick: () => { overlay.linse = overlay.linse === 'religion' ? null : 'religion'; linsenKnopf.classList.toggle('aus', overlay.linse !== 'religion'); ton('klick'); }, tip: T.linseTip, 'aria-label': T.linseTip }, symbol('ui', 'religion', { px: 20 }));
+  const schalter = (sym, text, feld) => { const k = el('button.mk' + (optionen[feld] === false ? '.aus' : ''), { tip: text, 'aria-label': text, onclick: () => { grafikSetzen({ [feld]: optionen[feld] === false }); k.classList.toggle('aus', optionen[feld] === false); ton('klick'); } }, symbol('ui', sym, { px: 20 })); return k; };
+  miniEl = el('div#minikarte.pix', el('div.mk-knoepfe', schalter('karte', 'Sechseck-Raster ein- oder ausblenden', 'raster'), schalter('gruenden', 'Landesgrenzen ein- oder ausblenden', 'grenzen'), FUNKTIONEN.religion ? linsenKnopf : null, ebenenKnopf), miniCv);
   beiEbenenwechsel(() => { minikarteZeichnen(); ebenenKnopfZeichnen(); });
-  naechsteEl = el('button#naechste.knopf.gold', { onclick: naechsteAktion, tip: T.naechsteTip }, symbol('ui', 'pfeil_rechts'), T.naechste);
-  document.body.append(leiste, forschungsEl, kulturEl, auswahlEl, aktionenEl, miniEl, naechsteEl, el('div#meldungsleiste'));
-  if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => rechtsStapeln()); ro.observe(forschungsEl); ro.observe(kulturEl); }
-  window.addEventListener('resize', () => rechtsStapeln());
+  naechsteEl = el('button#naechste', { onclick: naechsteAktion, tip: T.naechsteTip });
+  document.body.append(leiste, menue, el('div#links', forschungsEl, kulturEl), voelkerEl, feldEl, miniEl, naechsteEl, el('div#meldungsleiste'));
   minikarteEingabe();
   an('aenderung', (x) => { aktualisieren(); if (!x.gruppen || x.gruppen.has('nebel') || x.gruppen.has('felder') || x.gruppen.has('staedte') || x.voll) minikarteZeichnen(); });
+  an('schild', (o) => { ton('klick'); if (Z.zielmodus) { const x = o.art === 'stadt' ? stadt(o.id)?.feld : aktuellesFeld(einheit(o.id) || {}); if (x != null) zielGewaehlt(x); return; } if (o.art === 'einheit' && Z.auswahl?.art === 'einheit' && Z.auswahl.id === o.id) { const e = einheit(o.id); if (e) zentriereAuf(aktuellesFeld(e), true); return; } waehle(o); });
+  an('schild_doppelt', (o) => { if (stadt(o.id)?.volk === Z.volk) fenster_.stadt(o.id); });
+  an('schild_rechts', (f) => { if (f != null) { if (Z.zielmodus) zielGewaehlt(f); else befehlAufFeld(f); } });
   an('meldungen', (l) => { for (const m of l) { toast(m.text, m.art === 'warnung' || m.art === 'krieg' ? 'warnung' : m.art === 'eureka' ? 'erfolg' : 'info', { onclick: m.feld != null ? () => springe(m.feld) : null }); if (m.art !== 'zeitalter') ton(m.art === 'forschung' || m.art === 'eureka' ? 'forschung' : m.art === 'bau' ? 'bau' : m.art === 'kampf' || m.art === 'krieg' ? 'warnung' : m.art === 'stadt' ? 'gruendung' : 'meldung'); } });
-  setInterval(() => { if (Z.ansicht) { leisteZeichnen(); forschungZeichnen(); if (Z.auswahl) auswahlZeichnen(false); } }, 1000);
-  setInterval(() => { if (Z.ansicht) minikarteRahmen(); }, 300);
+  setInterval(() => { if (Z.ansicht) { leisteZeichnen(); forschungZeichnen(); naechsteZeichnen(); if (Z.auswahl) auswahlZeichnen(false); } }, 1000);
+  setInterval(() => { if (Z.ansicht) minikarteRahmen(); }, 90);
   minikarteZeichnen();
 }
 
-function knopf(sym, text, f) { return el('button.knopf.klein', { onclick: f, tip: text, 'aria-label': text }, symbol('ui', sym, { px: 20 })); }
-
 export function aktualisieren() {
   if (!Z.ansicht) return;
-  leisteZeichnen(); forschungZeichnen(); auswahlZeichnen(true);
+  leisteZeichnen(); forschungZeichnen(); voelkerZeichnen(); naechsteZeichnen(); auswahlZeichnen(true);
 }
 
 // ---------- Leiste ----------
@@ -78,7 +82,7 @@ function leisteZeichnen() {
   const d = du(); if (!d) return;
   const r = d.raten;
   const teile = [];
-  const res = (sym, wert, rate, tipText, farbe, onclick) => el('span.res', { tip: tipText, onclick }, symbol('ui', sym), el('span', { class: farbe || '', text: wert }), rate != null ? el('span.rate.' + (rate >= 0 ? 'gruen-t' : 'rot-t'), { text: '(' + vorzeichen(rate, Math.abs(rate) < 10 ? 1 : 0) + ')' }) : null);
+  const res = (sym, wert, rate, tipText, farbe, onclick) => el('span.res', { tip: tipText, onclick }, symbol('ui', sym, { px: 22 }), el('span', { class: farbe || '', text: wert }), rate != null ? el('span.rate.' + (rate >= 0 ? 'gruen-t' : 'rot-t'), { text: vorzeichen(rate, Math.abs(rate) < 10 ? 1 : 0) }) : null);
   teile.push(res('gold', zahl(aktuellesGold()), r.gold, () => einkommenTip(), 'gold-t', () => einkommenFenster()));
   teile.push(res('wissenschaft', zahl(r.wissenschaft, 0), null, T.wissenschaftTip, 'blau-t', () => fenster_.forschung()));
   teile.push(res('kultur', zahl(r.kultur, 0) + '/h', null, T.kulturTip, 'lila-t'));
@@ -88,12 +92,13 @@ function leisteZeichnen() {
     const z = Math.round(staedte.reduce((a, s) => a + (s.raten?.zufriedenheit || 0), 0) / staedte.length);
     teile.push(res(z >= 0 ? 'zufriedenheit' : 'unzufrieden', String(z), null, 'Durchschnittliche Zufriedenheit deiner Städte. Luxusgüter, Tempel und Theater heben sie. Unter 0 wachsen Städte langsamer.', z >= 0 ? 'gruen-t' : 'rot-t', () => fenster_.reich()));
   }
+  teile.push(el('span.res-trenner'));
   for (const gut of LAGERGUETER) {
     const menge = aktuellesLager(gut), rate = r.material[gut] || 0;
     if (!menge && !rate && !['holz', 'stein'].includes(gut)) continue;
     teile.push(res(gut, zahl(Math.floor(menge)), rate ? rate : null, T.lagerTip(LAGER_NAMEN[gut], r.kapazitaet[gut]), menge >= r.kapazitaet[gut] - 0.5 ? 'gold-t' : ''));
   }
-  teile.push(el('span.res', { tip: ZEITALTER[d.zeitalter].beschreibung }, symbol('ui', 'zeitalter'), ZEITALTER[d.zeitalter].name));
+  { const n = ZEITALTER[d.zeitalter].name; if (zeitalterEl.dataset.n !== n) { zeitalterEl.dataset.n = n; zeitalterEl.replaceChildren(symbol('ui', 'zeitalter', { px: 20 }), n); } const neu = (d.meldungen || []).filter((m) => !m.gelesen && m.id > (d.meldungen_gelesen || 0)).length, alt = meldungKnopf.querySelector('.zahlmarke'); if (neu && d.meldungen_gelesen != null) { if (alt) alt.textContent = Math.min(99, neu); else meldungKnopf.append(el('span.zahlmarke', { text: String(Math.min(99, neu)) })); } else alt?.remove(); }
   if (d.schutz_bis > serverJetzt()) teile.push(el('span.res', { tip: T.neulingsschutz(dauerText(d.schutz_bis - serverJetzt())) }, symbol('ui', 'schild'), el('span.blau-t', { text: dauerText(d.schutz_bis - serverJetzt()) })));
   if (!Z.verbunden && !Z.demo) teile.push(el('span.res.rot-t', { text: '⚠ offline' }));
   ressourcen.replaceChildren(...teile);
@@ -128,35 +133,40 @@ function eurekaZeile(art, id, daten) {
   const erfuellt = !!e?.erfuellt?.[art + ':' + id], st = e?.stand?.[art]?.[id];
   const anzahl = Object.keys(e?.erfuellt || {}).filter((k) => k.startsWith(art + ':')).length;
   const text = erfuellt ? T.eurekaErfuellt : eu.text + (st && st[1] > 1 ? ` (${st[0]}/${st[1]})` : '');
-  return el('div.klein.eureka-zeile' + (erfuellt ? '.erfuellt' : ''), { tip: `${art === 'f' ? T.baum.eurekaTitel : T.kultur.baum.eurekaTitel}: ${eu.text} · ${T.eurekaZaehler(anzahl)}` },
-    symbol('ui', 'eureka', { px: 14 }), el('span', { text }));
+  return el('div.eureka-zeile' + (erfuellt ? '.erfuellt' : ''), { tip: `${art === 'f' ? T.baum.eurekaTitel : T.kultur.baum.eurekaTitel}: ${eu.text} · ${T.eurekaZaehler(anzahl)}` }, symbol('ui', 'eureka', { px: 16 }), el('span', { text }));
+}
+/** Ring um ein Symbol, der sich mit dem Fortschritt füllt */
+export function ring(p, bild, farbe = '') { const r = el('div.ring' + (farbe ? '.' + farbe : ''), { html: '<svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="27.5"/><circle class="w" cx="31" cy="31" r="27.5" pathLength="100"/></svg>' }); r.append(bild); r.querySelector('.w').style.strokeDasharray = Math.max(0, Math.min(100, p * 100)) + ' 200'; return r; }
+/** Anzeige links: nur Zahlen ändern, solange dieselbe Forschung läuft (damit nichts flackert) */
+function fortschrittsTafel(ziel, schluessel, bauen, p, rest) {
+  if (ziel.dataset.k !== schluessel) { ziel.dataset.k = schluessel; ziel.replaceChildren(...bauen()); }
+  const w = ziel.querySelector('.ring .w'); if (w) w.style.strokeDasharray = Math.max(0, Math.min(100, p * 100)) + ' 200'; const a = ziel.querySelectorAll('.fo-rest span'); if (a.length) { a[0].textContent = Math.floor(p * 100) + ' %'; a[1].textContent = rest; }
 }
 /** Kultur-Anzeige unter der Forschung: aktive Civic mit Fortschritt und Restzeit (aus den Kulturpunkten pro Stunde). */
 function kulturZeichnen() {
-  const c = du()?.civics; if (!kulturEl) return;
-  if (!c) { kulturEl.classList.add('versteckt'); return; }
-  kulturEl.classList.remove('versteckt');
-  if (!c.aktiv) { kulturEl.replaceChildren(el('div.zeile', symbol('ui', 'kultur', { px: 24 }), el('b.gold-t', { text: T.kultur.keine }))); kulturEl.classList.add('blink'); return; }
-  kulturEl.classList.remove('blink');
-  const civ = CIVIC[c.aktiv]; if (!civ) return;
-  const seit = Math.max(0, serverJetzt() - (du().stand_um || serverJetzt()));
-  const p = Math.min(1, ((c.punkte || 0) + (c.rate || 0) * seit / 3600000) / civ.kosten);
-  const rest = c.fertig_um ? c.fertig_um - serverJetzt() : null;
-  kulturEl.replaceChildren(el('div.zeile', symbol('ui', 'kultur', { px: 24 }), el('div', { style: { flex: 1, minWidth: 0 } }, el('div', { style: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, el('b', { text: civ.name })), balken(p, 'lila'), el('div.klein', { text: `${Math.floor(p * 100)} % · ${rest != null ? 'fertig in ' + dauerText(rest) : T.kultur.keineKultur}` }), eurekaZeile('c', c.aktiv, civ))));
+  const c = du()?.civics; if (!kulturEl) return; if (!c) { kulturEl.classList.add('versteckt'); return; } kulturEl.classList.remove('versteckt');
+  const civ = c.aktiv ? CIVIC[c.aktiv] : null; kulturEl.classList.toggle('blink', !civ); if (!civ) { fortschrittsTafel(kulturEl, 'leer', () => [el('div.fo-zeile', symbol('ui', 'kultur', { px: 48 }), el('div.fo-text', el('div.fo-name', { text: T.kultur.keine })))], 0, ''); return; }
+  const seit = Math.max(0, serverJetzt() - (du().stand_um || serverJetzt())), p = Math.min(1, ((c.punkte || 0) + (c.rate || 0) * seit / 3600000) / civ.kosten), rest = c.fertig_um ? c.fertig_um - serverJetzt() : null;
+  fortschrittsTafel(kulturEl, c.aktiv + JSON.stringify(du()?.eurekas?.stand?.c?.[c.aktiv] || 0) + !!du()?.eurekas?.erfuellt?.['c:' + c.aktiv], () => [el('div.fo-zeile', ring(p, symbol('ui', 'kultur', { px: 48 }), 'lila'), el('div.fo-text', el('div.fo-name', { text: civ.name }), el('div.fo-rest', el('span'), el('span')), eurekaZeile('c', c.aktiv, civ)))], p, rest != null ? dauerText(rest) : T.kultur.keineKultur);
 }
-
 function forschungZeichnen() {
-  kulturZeichnen();
-  const f = du()?.forschung; if (!f) return;
-  if (!f.aktiv) { forschungsEl.replaceChildren(el('div.zeile', symbol('ui', 'forschung', { px: 24 }), el('b.gold-t', { text: T.keineForschung }))); forschungsEl.classList.add('blink'); return; }
-  const fo = FORSCHUNG[f.aktiv];
-  const p = forschungsFortschritt();
-  const rest = f.fertig_um ? f.fertig_um - serverJetzt() : null;
-  forschungsEl.replaceChildren(el('div.zeile', symbol('ui', 'forschung', { px: 24 }), el('div', { style: { flex: 1, minWidth: 0 } }, el('div', { style: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, el('b', { text: fo.name })), balken(p, 'blau'), el('div.klein', { text: `${Math.floor(p * 100)} % · fertig in ${dauerText(rest)}` }), eurekaZeile('f', f.aktiv, fo))));
+  kulturZeichnen(); const f = du()?.forschung; if (!f) return; const fo = f.aktiv ? FORSCHUNG[f.aktiv] : null; forschungsEl.classList.toggle('blink', !fo);
+  if (!fo) { fortschrittsTafel(forschungsEl, 'leer', () => [el('div.fo-zeile', symbol('ui', 'forschung', { px: 48 }), el('div.fo-text', el('div.fo-name', { text: T.keineForschung })))], 0, ''); return; }
+  const p = forschungsFortschritt(), rest = f.fertig_um ? f.fertig_um - serverJetzt() : null;
+  fortschrittsTafel(forschungsEl, f.aktiv + JSON.stringify(du()?.eurekas?.stand?.f?.[f.aktiv] || 0) + !!du()?.eurekas?.erfuellt?.['f:' + f.aktiv], () => [el('div.fo-zeile', ring(p, symbol('forschung', f.aktiv, { px: 48 })), el('div.fo-text', el('div.fo-name', { text: fo.name }), el('div.fo-rest', el('span'), el('span')), eurekaZeile('f', f.aktiv, fo)))], p, dauerText(rest));
+}
+// ---------- Bekannte Völker ----------
+let voelkerSig = '';
+function voelkerZeichnen() {
+  const a = Z.ansicht, l = Object.values(a.voelker || {}).filter((o) => o.id !== Z.volk && o.bekannt && ['spieler', 'ki'].includes(o.art)).sort((x, y) => (x.art === 'spieler' ? 0 : 1) - (y.art === 'spieler' ? 0 : 1) || x.name.localeCompare(y.name, 'de')), offen = Object.values(a.angebote || {}).filter((x) => x.an === Z.volk || (x.auto && !x.zustimmung?.[Z.volk]));
+  const s = JSON.stringify([l.map((o) => { const d = a.diplomatie[o.id] || {}; return [o.id, o.farbe, o.online, !!d.krieg, !!d.buendnis, !!d.offene_grenzen]; }), offen.map((x) => x.von)]); if (s === voelkerSig) return; voelkerSig = s;
+  voelkerEl.replaceChildren(...l.slice(0, 12).map((o) => { const d = a.diplomatie[o.id] || {}, lage = d.krieg ? 'krieg' : d.buendnis ? 'buendnis' : d.offene_grenzen ? 'offene_grenzen' : null, m = el('button.volkmarke', { onclick: () => { ton('klick'); fenster_.diplomatie(o.id); }, tip: o.name + (d.krieg ? ' · im Krieg' : d.buendnis ? ' · verbündet' : d.offene_grenzen ? ' · offene Grenzen' : ' · Frieden') + (o.online ? ' · online' : ''), 'aria-label': o.name, html: wappenSVG(o) }); if (lage) m.append(symbol('ui', lage, { px: 22, klasse: 'lage' })); if (o.online) m.append(el('i.online')); if (offen.some((x) => x.von === o.id)) m.append(el('span.zahlmarke', { style: { position: 'absolute', right: '-4px', top: '-3px' }, text: '!' })); return m; }));
+  const k = document.getElementById('diplomatieknopf'); if (k) { k.querySelector('.zahlmarke')?.remove(); if (offen.length) k.append(el('span.zahlmarke', { text: String(offen.length) })); }
 }
 
 // ---------- Auswahl ----------
 export function waehle(a) {
+  if (a && (a.art !== Z.auswahl?.art || a.id !== Z.auswahl?.id)) { feldEl?.classList.remove('neu'); void feldEl?.offsetWidth; feldEl?.classList.add('neu'); setTimeout(() => feldEl?.classList.remove('neu'), 700); }
   Z.auswahl = a;
   Z.zielmodus = null;
   overlay.reichweite = null; overlay.ziele = null; overlay.pfad = null;
@@ -193,23 +203,25 @@ function auswahlZeichnen(voll) {
   auswahlEl.classList.remove('versteckt');
 }
 
-function zeile(sym, text, tipText) { return el('div', { tip: tipText, style: { display: 'flex', gap: '6px', alignItems: 'center', margin: '2px 0' } }, sym ? symbol('ui', sym) : null, el('span', { text })); }
+function zeile(sym, text, tipText) { return el('div.ap-zeile', { tip: tipText }, sym ? symbol('ui', sym) : null, el('span', { text })); }
+const wert = (sym, text, tipText, plus) => el('div.ap-wert', { tip: tipText }, symbol('ui', sym, { px: 22 }), el('span', { text: String(text) }), plus ? el('small', { text: plus }) : null);
+const bildRund = (kat, id, farbe, o = {}) => el('div.ap-bild' + (o.eckig ? '.rechteckig' : ''), { style: farbe ? '--vf:' + farbe : null }, symbol(kat, id, { farbe, px: 78, ...o }));
 
 function einheitPanel(e) {
   const d = EINHEIT[e.typ] || { name: e.tier || '?', staerke: 16 };
   const v = volk(e.volk);
   const eigen = e.volk === Z.volk;
   const hp = aktuelleHp(e);
+  const bonus = FORMATION.stufen[e.formation || 0]?.bonus || 0, fText = e.formation ? ` Als ${formationName(e)} aus ${1 + e.formation} Einheiten +${bonus}.` : '';
   const kinder = [
-    el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, symbol(e.tier ? 'tier' : 'einheit', e.tier || e.typ, { farbe: v?.farbe, px: 48 }), el('div', el('h2', { text: e.tier ? { wolf: 'Wolfsrudel', baer: 'Bär', tiger: 'Tiger', jaguar: 'Jaguar', krokodil: 'Krokodil', schneeleopard: 'Schneeleopard' }[e.tier] || 'Raubtier' : einheitTitel(e), style: { margin: 0 } }), el('div.klein', { text: (v?.name || '') + (eigen ? '' : v?.art === 'spieler' ? ' (Spieler)' : '') }))),
-    el('div', { style: { margin: '6px 0' } }, balken(hp / 100, hp > 60 ? '' : hp > 30 ? 'gold' : 'rot'), el('div.klein', { text: `Lebenspunkte ${Math.round(hp)}/100` + (eigen && e.heilrate && hp < 100 ? ` · heilt ${Math.round(e.heilrate)}/h` : '') })),
-    el('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 8px' } },
-      zeile('staerke', 'Stärke ' + (d.staerke + (FORMATION.stufen[e.formation || 0]?.bonus || 0)) + (e.formation ? ` (${formationName(e)} +${FORMATION.stufen[e.formation].bonus})` : ''), 'Kampfstärke: gilt im Nahkampf und bei der Verteidigung.' + (e.formation ? ` Als ${formationName(e)} aus ${1 + e.formation} Einheiten +${FORMATION.stufen[e.formation].bonus}.` : '')),
-      d.fern ? zeile('fernkampf', 'Fern ' + (d.fern + (FORMATION.stufen[e.formation || 0]?.bonus || 0)) + (e.formation ? ` (${formationName(e)} +${FORMATION.stufen[e.formation].bonus})` : ''), 'Fernkampfstärke: nur beim Fernangriff.' + (e.formation ? ' Der Bonus des Korps/der Armee zählt auch hier.' : '')) : null,
-      d.reichweite ? zeile('reichweite', 'Reichweite ' + d.reichweite, 'So viele Felder weit kann die Einheit angreifen.') : null,
-      d.tempo ? zeile('tempo', 'Tempo ' + d.tempo, 'Bewegungspunkte: je höher, desto schneller marschiert sie.') : null,
-      zeile('sicht', 'Sicht ' + (e.sicht || d.sicht || 2), 'So viele Felder deckt die Einheit auf.'),
-    ),
+    el('div.ap-kopf', bildRund(e.tier ? 'tier' : 'einheit', e.tier || e.typ, v?.farbe), el('div', { style: { flex: 1, minWidth: 0 } }, el('h2', { text: e.tier ? { wolf: 'Wolfsrudel', baer: 'Bär', tiger: 'Tiger', jaguar: 'Jaguar', krokodil: 'Krokodil', schneeleopard: 'Schneeleopard' }[e.tier] || 'Raubtier' : einheitTitel(e) }), el('div.klein', { text: (v?.name || (e.tier ? 'Wildtier' : '?')) + (d.zeitalter != null ? ' · ' + (ZEITALTER[d.zeitalter]?.name || '') : '') }),
+      el('div.ap-hp', { tip: `Lebenspunkte ${Math.round(hp)}/100` + (eigen && e.heilrate && hp < 100 ? ` · heilt ${Math.round(e.heilrate)}/h` : '') }, balken(hp / 100, hp > 60 ? '' : hp > 30 ? 'gold' : 'rot'), el('b', { text: Math.round(hp) + ' / 100' })))),
+    el('div.ap-werte',
+      wert('staerke', d.staerke + bonus, 'Kampfstärke: gilt im Nahkampf und bei der Verteidigung.' + fText, bonus ? '+' + bonus : null),
+      d.fern ? wert('fernkampf', d.fern + bonus, 'Fernkampfstärke: nur beim Fernangriff.' + fText, bonus ? '+' + bonus : null) : null,
+      d.reichweite ? wert('reichweite', d.reichweite, 'Reichweite: So viele Felder weit kann die Einheit angreifen.') : null,
+      d.tempo ? wert('tempo', d.tempo, 'Tempo: je höher, desto schneller marschiert sie.') : null,
+      wert('sicht', e.sicht || d.sicht || 2, 'Sicht: So viele Felder deckt die Einheit auf.')),
   ];
   if (eigen && istSpion(e)) kinder.push(...spionZeilen(e, zeile));
   if (eigen) {
@@ -239,12 +251,12 @@ function einheitPanel(e) {
     }
   }
   if (eigen && e.in && Z.ansicht.einheiten[e.in]) { const tr = Z.ansicht.einheiten[e.in]; kinder.push(el('div.gold-t.klein', { text: LUFT.has(EINHEIT[tr.typ]?.klasse) ? `Sitzt im ${EINHEIT[tr.typ]?.name}. Flieg mit dem Flugzeug und spring mit „Abspringen“ ab.` : `An Bord von ${EINHEIT[tr.typ]?.name}. Rechtsklick an Land zum Aussteigen.` })); }
-  kinder.push(el('div.klein', { style: { marginTop: '4px' } }, d.beschreibung || ''));
+  if (d.beschreibung) kinder.push(el('div.ap-text', { text: d.beschreibung }));
   auswahlEl.replaceChildren(...kinder);
 }
 
 function aktKnopf(sym, text, f, o = {}) {
-  return el('button.knopf' + (o.gold ? '.gold' : '') + (o.rot ? '.rot' : ''), { onclick: f, tip: o.tip || text, disabled: o.aus || null }, symbol('ui', sym), el('span', { text }));
+  return el('button.knopf' + (o.gold ? '.gold' : '') + (o.rot ? '.rot' : ''), { onclick: f, tip: o.tip || text, disabled: o.aus || null }, symbol('ui', sym, { px: 30 }), el('span', { text }));
 }
 
 async function ausfuehren(b, erfolgText) {
@@ -398,17 +410,17 @@ function befoerderungWaehlen(e) {
 function stadtPanel(s) {
   const v = volk(s.volk);
   const eigen = s.volk === Z.volk;
-  const k = [el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, symbol('stadt', v?.art === 'stadtstaat' ? 'stadtstaat' : 'stadt', { farbe: v?.farbe, zeitalter: s.zeitalter || 0, groesse: 1, px: 56 }), el('div', el('h2', { text: s.name, style: { margin: 0 } }), el('div.klein', { text: (v?.name || '') + ' · ' + s.bev + ' Einwohner' })))];
-  if (s.hp != null) k.push(el('div', balken(s.hp / s.maxhp, s.hp / s.maxhp > 0.5 ? '' : 'rot'), el('div.klein', { text: `Stadt-Lebenspunkte ${s.hp}/${s.maxhp}` + (s.staerke ? ` · Stärke ${s.staerke}` : '') })));
+  const k = [el('div.ap-kopf', bildRund('stadt', v?.art === 'stadtstaat' ? 'stadtstaat' : 'stadt', v?.farbe), el('div', { style: { flex: 1, minWidth: 0 } }, el('h2', { text: s.name }), el('div.klein', { text: (v?.name || '') + ' · ' + s.bev + ' Einwohner' }),
+    s.hp != null ? el('div.ap-hp', { tip: `Stadt-Lebenspunkte ${s.hp}/${s.maxhp}` + (s.staerke ? ` · Stärke ${s.staerke}` : '') }, balken(s.hp / s.maxhp, s.hp / s.maxhp > 0.5 ? '' : 'rot'), el('b', { text: Math.round(s.hp) + ' / ' + s.maxhp })) : null))];
   if (eigen) {
     const r = s.raten || {};
-    k.push(el('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 8px' } },
-      zeile('nahrung', `${vorzeichen(r.ueberschuss || 0, 1)}/h`, 'Nahrungsüberschuss: lässt die Stadt wachsen.'),
-      zeile('produktion', `${zahl(r.p || 0, 1)}`, 'Produktion: beschleunigt alle Bauaufträge dieser Stadt (je Punkt +4 %).'),
-      zeile('gold', `+${zahl(r.g || 0, 1)}/h`, 'Gold dieser Stadt pro Stunde.'),
-      zeile('wissenschaft', `${zahl(r.w || 0, 1)}`, 'Wissenschaft dieser Stadt.'),
-      zeile(r.zufriedenheit >= 0 ? 'zufriedenheit' : 'unzufrieden', `${r.zufriedenheit}`, 'Zufriedenheit dieser Stadt.'),
-      zeile('kultur', `${zahl(r.k || 0, 1)}/h`, 'Kultur: lässt die Grenzen wachsen.'),
+    k.push(el('div.ap-werte', { style: { gridTemplateColumns: 'repeat(3, 1fr)' } },
+      wert('nahrung', vorzeichen(r.ueberschuss || 0, 1), 'Nahrungsüberschuss pro Stunde: lässt die Stadt wachsen.'),
+      wert('produktion', zahl(r.p || 0, 1), 'Produktion: beschleunigt alle Bauaufträge dieser Stadt (je Punkt +4 %).'),
+      wert('gold', '+' + zahl(r.g || 0, 1), 'Gold dieser Stadt pro Stunde.'),
+      wert('wissenschaft', zahl(r.w || 0, 1), 'Wissenschaft dieser Stadt.'),
+      wert('kultur', zahl(r.k || 0, 1), 'Kultur pro Stunde: lässt die Grenzen wachsen.'),
+      wert(r.zufriedenheit >= 0 ? 'zufriedenheit' : 'unzufrieden', String(r.zufriedenheit), 'Zufriedenheit dieser Stadt.'),
     ));
     if (s.wachstum_um) k.push(el('div.klein', { class: (s.raten?.ueberschuss || 0) < 0 ? 'rot-t' : '', text: ((s.raten?.ueberschuss || 0) < 0 ? 'Hunger! Schrumpft in ' : 'Wächst in ') + dauerText(s.wachstum_um - serverJetzt()) }));
     for (const b of s.bau || []) k.push(el('div', el('div.klein', { text: 'Baut: ' + bauName(b) + ' · noch ' + dauerText(b.fertig_um - serverJetzt()) }), balken((serverJetzt() - b.start) / (b.fertig_um - b.start), 'gold')));
@@ -452,12 +464,12 @@ function feldPanel(i) {
   const sichtbarR = r && (!r.sichtbar_durch || du().forschung.erforscht[r.sichtbar_durch]);
   const bes = besitzerVon(i);
   const kinder = [
-    el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, symbol('deko', g.id, { px: 48 }), el('div', el('h2', { text: g.name, style: { margin: 0 } }), el('div.klein', { text: bes ? 'Gebiet von ' + (volk(bes)?.name || '?') : 'Niemandsland' }))),
+    el('div.ap-kopf', symbol('deko', g.id, { px: 62 }), el('div', el('h2', { text: g.name }), el('div.klein', { text: bes ? 'Gebiet von ' + (volk(bes)?.name || '?') : 'Niemandsland' }))),
+    el('div.ap-werte', wert('nahrung', g.ertrag.n, 'Nahrung dieses Feldes'), wert('produktion', g.ertrag.p, 'Produktion dieses Feldes'), wert('gold', g.ertrag.g + (k.fluss[i] && !g.wasser ? 1 : 0), 'Gold dieses Feldes')),
     el('div.klein', { text: g.beschreibung }),
-    el('div', { style: { display: 'flex', gap: '10px', margin: '4px 0' } }, zeile('nahrung', String(g.ertrag.n)), zeile('produktion', String(g.ertrag.p)), zeile('gold', String(g.ertrag.g + (k.fluss[i] && !g.wasser ? 1 : 0)))),
     el('div.klein', { text: `Bewegung ×${g.bewegung}` + (g.verteidigung ? ` · Verteidigung ${g.verteidigung > 0 ? '+' : ''}${g.verteidigung}` : '') + (k.fluss[i] ? ' · Fluss' : '') }),
   ];
-  if (sichtbarR) kinder.push(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', marginTop: '4px' } }, symbol('rohstoff', r.id), el('div', el('b', { text: r.name }), el('div.klein', { text: r.zweck }))));
+  if (sichtbarR) kinder.push(el('div', { style: { display: 'flex', gap: '6px', alignItems: 'center', marginTop: '4px' } }, symbol('rohstoff', r.id, { px: 42 }), el('div', el('b', { text: r.name }), el('div.klein', { text: r.zweck }))));
   if (f?.v) kinder.push(zeile('arbeiten', VERBESSERUNG[f.v]?.name + (f.pl > serverJetzt() ? ' (geplündert)' : '')));
   if (f?.w) kinder.push(zeile('bewegen', VERBESSERUNG[f.w]?.name));
   auswahlEl.replaceChildren(...kinder);
@@ -564,7 +576,7 @@ async function angriffMitVorschau(e, feld) {
 
 // ---------- Nächste Aktion ----------
 let naechsteIndex = 0;
-export function naechsteAktion() {
+function wartende() {
   const kand = [];
   for (const s of eigeneStaedte()) if (!(s.bau || []).length && !(s.schlange || []).length) kand.push({ art: 'stadt', id: s.id, feld: s.feld });
   for (const e of eigeneEinheiten()) {
@@ -572,7 +584,16 @@ export function naechsteAktion() {
     if (['schlafen', 'befestigt', 'erkunden', 'auto_arbeit'].includes(e.modus) && !e.befoerderbar) continue;
     kand.push({ art: 'einheit', id: e.id, feld: e.feld });
   }
+  return kand;
+}
+/** Runder Knopf unten rechts: zeigt, was als Nächstes auf dich wartet */
+function naechsteZeichnen() {
+  if (!naechsteEl) return; const l = wartende(), [sym, text] = !du()?.forschung?.aktiv ? ['forschung', 'Forschung wählen'] : l.some((x) => x.art === 'stadt') ? ['bau', 'Stadt braucht Auftrag'] : l.length ? ['einheit', l.length === 1 ? 'Einheit wartet' : l.length + ' Einheiten warten'] : ['haken', 'Alles läuft'];
+  const k = sym + text; if (naechsteEl.dataset.k === k) return; naechsteEl.dataset.k = k; naechsteEl.classList.toggle('wichtig', sym !== 'haken'); naechsteEl.replaceChildren(symbol('ui', sym, { px: 44 }), el('span', { text }));
+}
+export function naechsteAktion() {
   if (!du()?.forschung?.aktiv) { fenster_.forschung(); return; }
+  const kand = wartende();
   if (!kand.length) { toast('Alles hat zu tun. Schau später wieder vorbei – oder sieh dir die Hilfe an (H).', 'info', { symbol: 'haken' }); return; }
   naechsteIndex = (naechsteIndex + 1) % kand.length;
   const k = kand[naechsteIndex];
@@ -604,7 +625,7 @@ function ebenenKnopfZeichnen() {
   if (!ebenenKnopf) return;
   const sichtbar = weltraumBekannt() || aktiveEbene() === 1;
   ebenenKnopf.classList.toggle('versteckt', !sichtbar);
-  ebenenKnopf.replaceChildren(symbol('ui', aktiveEbene() === 1 ? 'karte' : 'stern_voll', { px: 16 }), el('span', { text: aktiveEbene() === 1 ? T.ebene.erde : T.ebene.weltraum }));
+  ebenenKnopf.replaceChildren(symbol('ui', aktiveEbene() === 1 ? 'karte' : 'stern_voll', { px: 20 }), el('span', { text: aktiveEbene() === 1 ? T.ebene.erde : T.ebene.weltraum }));
 }
 export function ebeneUmschalten() {
   if (aktiveEbene() === 0 && !weltraumBekannt()) return;
@@ -614,46 +635,35 @@ export function ebeneUmschalten() {
 
 // ---------- Minikarte ----------
 let miniBasis = null;
+const MK = { grasland: '#6f9a48', ebene: '#b0a05c', wald: '#3f6f38', dschungel: '#2f6a3a', savanne: '#bfa05a', huegel: '#8f9150', gebirge: '#8a8078', wueste: '#dcc083', tundra: '#8f9486', schnee: '#e6edf2', sumpf: '#5b7a56', kueste: '#4d9fb4', meer: '#2f7698', tiefsee: '#1f5274', see: '#4d9fb4', oase: '#5fae7a', vulkan: '#5c4840', korallenriff: '#5fb8b4', mangroven: '#4f7d58', salzebene: '#e2ddcc', kristallgebirge: '#8a8ab8', irrlichtmoor: '#5a7668', pilzwald: '#7a6a88', orbit: '#070b16', erdorbit: '#1d4a78', mondboden: '#9a9a9e', mondkrater: '#7e7e84', marsboden: '#b8663f', marsgebirge: '#8f4a30', eisboden: '#c4dcea', asteroiden: '#5c5650' };
+const hexRGB = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+/** Weltkarte im Kleinen: je Feld 3 x 3 Bildpunkte, jede zweite Reihe versetzt, Unbekanntes wie altes Papier */
 function minikarteZeichnen() {
-  if (!Z.ansicht) return;
-  ebenenKnopfZeichnen();
-  const k = karte();
-  const E = EB();
-  if (miniCv.width !== E.breite) { miniCv.width = E.breite; miniCv.height = E.hoehe; }
-  const ctx = miniCv.getContext('2d');
-  const img = ctx.createImageData(E.breite, E.hoehe);
-  const farben = GELAENDE.map((g) => { const n = parseInt(g.farben[0].slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; });
-  const besitz = {};
-  for (const [i, f] of Object.entries(Z.ansicht.felder)) if (f.s) { const s = Z.ansicht.staedte[f.s]; if (s) besitz[i] = volkFarbe(s.volk); }
-  for (let j = 0; j < E.anzahl; j++) {
-    const i = E.start + j, o = j * 4;
-    if (!erkundet(i)) { img.data[o] = 11; img.data[o + 1] = 13; img.data[o + 2] = 20; img.data[o + 3] = 255; continue; }
-    let c = farben[k.gelaende[i]];
-    if (besitz[i]) { const n = parseInt(besitz[i].slice(1), 16); c = [(c[0] + ((n >> 16) & 255) * 2) / 3, (c[1] + ((n >> 8) & 255) * 2) / 3, (c[2] + (n & 255) * 2) / 3]; }
-    img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
-  }
-  for (const s of Object.values(Z.ansicht.staedte)) { if (!erkundet(s.feld) || ebeneVon(s.feld) !== E.nr) continue; const o = (s.feld - E.start) * 4; img.data[o] = 255; img.data[o + 1] = 255; img.data[o + 2] = 255; }
-  miniBasis = img;
+  if (!Z.ansicht) return; ebenenKnopfZeichnen(); const k = karte(), E = EB(), W = E.breite * 3 + 2, H = E.hoehe * 3;
+  const img = new ImageData(W, H), d = img.data, raum = E.nr === 1, farben = GELAENDE.map((g) => hexRGB(MK[g.id] || g.farben[0])), besitz = new Map();
+  for (const [i, f] of Object.entries(Z.ansicht.felder)) if (f.s) { const s = Z.ansicht.staedte[f.s]; if (s) besitz.set(+i, hexRGB(volkFarbe(s.volk))); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 4, r = ((x * 7919 + y * 104729) % 17) - 8; if (raum) { d[o] = 8; d[o + 1] = 12; d[o + 2] = 24; } else { d[o] = 176 + r; d[o + 1] = 156 + r; d[o + 2] = 118 + r; } d[o + 3] = 255; }
+  for (let j = 0; j < E.anzahl; j++) { const i = E.start + j; if (!erkundet(i)) continue; const ze = (j / E.breite) | 0, sp = j % E.breite; let c = farben[k.gelaende[i]]; const b = besitz.get(i); if (b) c = [c[0] * .42 + b[0] * .58, c[1] * .42 + b[1] * .58, c[2] * .42 + b[2] * .58]; const x0 = sp * 3 + (ze & 1 ? 1 : 0), y0 = ze * 3; for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) { const o = ((y0 + y) * W + x0 + x) * 4, h = 1 + (((sp * 31 + ze * 17) % 7) - 3) * .012; d[o] = c[0] * h; d[o + 1] = c[1] * h; d[o + 2] = c[2] * h; } }
+  miniBasis ||= document.createElement('canvas'); miniBasis.width = W; miniBasis.height = H; miniBasis.getContext('2d').putImageData(img, 0, 0);
+  // Ausschnitt: der erkundete Teil der Welt mit Rand, mindestens ein Drittel der Karte
+  let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let j = 0; j < E.anzahl; j++) if (erkundet(E.start + j)) { const y = (j / E.breite) | 0, x = j % E.breite; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) { x0 = y0 = 0; x1 = E.breite; y1 = E.hoehe; } const v = E.breite / E.hoehe, b = Math.min(E.breite, Math.max(E.breite * .34, x1 - x0 + 14, (y1 - y0 + 12) * v)), h = b / v; mini.z = { x: Math.max(0, Math.min(E.breite - b, (x0 + x1) / 2 - b / 2)), y: Math.max(0, Math.min(E.hoehe - h, (y0 + y1) / 2 - h / 2)), b }; if (!mini.a || mini.e !== E.nr) { mini.a = { ...mini.z }; mini.e = E.nr; }
   minikarteRahmen();
 }
+const mini = { a: null, z: null, e: -1 };
 function minikarteRahmen() {
-  if (!miniBasis) return;
-  const ctx = miniCv.getContext('2d');
-  ctx.putImageData(miniBasis, 0, 0);
-  // eigene Einheiten
-  const E = EB();
-  for (const e of eigeneEinheiten()) { const f = aktuellesFeld(e); if (ebeneVon(f) !== E.nr) continue; ctx.fillStyle = '#ffe066'; ctx.fillRect(xVon(f), yVon(f), 1, 1); }
-  const sx = E.breite / weltB(), sy = E.hoehe / weltH();
-  const bw = innerWidth / kamera.zoom * sx, bh = innerHeight / kamera.zoom * sy;
-  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1;
-  ctx.strokeRect(Math.round(kamera.x * sx - bw / 2) + 0.5, Math.round(kamera.y * sy - bh / 2) + 0.5, Math.round(bw), Math.round(bh));
+  if (!miniBasis || !mini.a) return; const E = EB(), M = masse(E.nr), B = 504, H = Math.round(B * E.hoehe / E.breite); if (miniCv.width !== B || miniCv.height !== H) { miniCv.width = B; miniCv.height = H; } for (const k of ['x', 'y', 'b']) mini.a[k] += (mini.z[k] - mini.a[k]) * .22;
+  const ctx = miniCv.getContext('2d'), A = mini.a, m = B / A.b, g = Math.max(1, Math.min(2.2, m / 4.2)); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(miniBasis, A.x * 3, A.y * 3, A.b * 3, A.b * E.hoehe / E.breite * 3, 0, 0, B, H); const ort = (f) => [(xVon(f) + (yVon(f) & 1 ? .33 : 0) + .5 - A.x) * m, (yVon(f) - Math.floor(yVon(f) / E.hoehe) * E.hoehe + .5 - A.y) * m];
+  for (const s of Object.values(Z.ansicht.staedte)) { if (!erkundet(s.feld) || ebeneVon(s.feld) !== E.nr) continue; const [x, y] = ort(s.feld), r = (s.hauptstadt ? 5.5 : 4.2) * g; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.fillStyle = '#0a1220'; ctx.fillRect(-r - 1.5, -r - 1.5, r * 2 + 3, r * 2 + 3); ctx.fillStyle = s.volk === Z.volk ? '#fff6dc' : volkFarbe(s.volk); ctx.fillRect(-r + .5, -r + .5, r * 2 - 1, r * 2 - 1); ctx.restore(); }
+  for (const e of Object.values(Z.ansicht.einheiten)) { if (e.in) continue; const f = aktuellesFeld(e); if (ebeneVon(f) !== E.nr || !erkundet(f) || Z.ansicht.felder[f]?.s && Object.values(Z.ansicht.staedte).some((s) => s.feld === f)) continue; const [x, y] = ort(f); ctx.fillStyle = '#0a1220'; ctx.beginPath(); ctx.arc(x, y, 4 * g, 0, 7); ctx.fill(); ctx.fillStyle = e.volk === Z.volk ? '#ffe27a' : volkFarbe(e.volk); ctx.beginPath(); ctx.arc(x, y, 2.6 * g, 0, 7); ctx.fill(); }
+  const P = sichtbarerBoden(0).ecken, sx = E.breite / M.b, sy = E.hoehe / M.h; ctx.beginPath(); P.forEach((p, n) => ctx[n ? 'lineTo' : 'moveTo']((p.x * sx - A.x) * m, (p.z * sy - A.y) * m)); ctx.closePath(); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(6,12,22,.7)'; ctx.stroke(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffe9ae'; ctx.stroke();
 }
 function minikarteEingabe() {
   let ziehen = false;
   const gehe = (ev) => {
     const r = miniCv.getBoundingClientRect();
     const E = EB();
-    const fx = (ev.clientX - r.left) / r.width * E.breite, fy = (ev.clientY - r.top) / r.height * E.hoehe;
+    const A = mini.a, fx = A.x + (ev.clientX - r.left) / r.width * A.b, fy = A.y + (ev.clientY - r.top) / r.height * A.b * E.hoehe / E.breite;
     const i = idxE(E.nr, Math.max(0, Math.min(E.breite - 1, Math.floor(fx))), Math.max(0, Math.min(E.hoehe - 1, Math.floor(fy))));
     zentriereAuf(i);
   };

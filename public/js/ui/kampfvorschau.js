@@ -1,11 +1,11 @@
 // Kampfvorschau im Stil eines Duell-Banners: links dein Angreifer, rechts das Ziel, in der Mitte das erwartete Ergebnis.
-// Große Porträts (Pixel-Sprites), Kampfstärke als große Zahl, Lebenspunkte vorher/nachher als Balken, Boni als kurze Listen.
+// Große Porträts (gerenderte Modelle), Kampfstärke als große Zahl, Lebenspunkte vorher/nachher als Balken, Boni als kurze Listen.
 import { el, symbol, fenster } from './basis.js';
 import { T } from '../texte.js';
 import { Z, volk, stadtAuf } from '../kern/zustand.js';
 import { EINHEIT } from '../../shared/daten/index.js';
 import { volkFarbe } from '../karte/render.js';
-import { sprite } from '../grafik/sprites.js';
+import { sprite } from '../grafik/bilder.js';
 
 /** Einschätzung des Ausgangs aus erwartetem Schaden. */
 function urteil(v) {
@@ -34,31 +34,13 @@ function boni(liste) {
   return el('div.kv-boni', l.map((m) => el('div', el('span', { class: m.wert >= 0 ? 'gruen-t' : 'rot-t', text: (m.wert > 0 ? '+' : '') + m.wert }), el('span', { text: m.text }))));
 }
 
-/** Porträt ohne Rahmen, nie abgeschnitten, scharf (ganzzahlig vergrößert). Korps/Armee: weitere Figuren dahinter
- *  (wie auf der Karte) und goldene Winkel darüber. */
-function portraet(kat, id, o, formation = 0, max = 132) {
-  const s = sprite(kat, id, o);
-  const c = document.createElement('canvas');
-  if (!s) { c.width = c.height = 1; return c; }
-  const ex = formation ? 14 : 0, oben = formation ? 4 + formation * 3 : 0;
-  c.width = s.width + ex; c.height = s.height + oben;
-  const g = c.getContext('2d');
-  for (let n = formation; n >= 1; n--) { g.save(); g.filter = 'brightness(0.72)'; g.drawImage(s, ex / 2 + (n === 1 ? -6 : 6), oben - 3); g.restore(); }
-  g.drawImage(s, ex / 2, oben);
-  for (let i = 0; i < formation; i++) { // goldene Winkel (Rangabzeichen)
-    const cx = Math.floor(c.width / 2), cy = 1 + i * 3;
-    for (let d = -3; d <= 3; d++) { g.fillStyle = '#0b0d14'; g.fillRect(cx + d - 1, cy + Math.abs(d) - 1, 3, 3); }
-    for (let d = -3; d <= 3; d++) { g.fillStyle = Math.abs(d) === 3 ? '#a8801c' : '#ffd23a'; g.fillRect(cx + d, cy + Math.abs(d), 1, 1); }
-  }
-  // leeren Rand abschneiden, damit die Figur groß werden kann (ohne etwas von ihr abzuschneiden)
-  const d = g.getImageData(0, 0, c.width, c.height).data;
-  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
-  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  let aus = c;
-  if (x1 >= x0) { aus = document.createElement('canvas'); aus.width = x1 - x0 + 3; aus.height = y1 - y0 + 3; aus.getContext('2d').drawImage(c, x0 - 1, y0 - 1, aus.width, aus.height, 0, 0, aus.width, aus.height); }
-  const k = Math.max(1, Math.floor(max / Math.max(aus.width, aus.height)));
-  aus.style.width = aus.width * k + 'px'; aus.style.height = aus.height * k + 'px';
-  return aus;
+/** Porträt; Korps und Armee: weitere Figuren dahinter und goldene Winkel darüber. */
+function portraet(kat, id, o, formation = 0) {
+  const s = sprite(kat, id, o), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 256; if (!s) return c; g.imageSmoothingQuality = 'high';
+  for (let n = formation; n >= 1; n--) { g.save(); g.filter = 'brightness(.6)'; g.drawImage(s, n === 1 ? -34 : 74, 24, 216, 216); g.restore(); }
+  g.drawImage(s, 0, 0, 256, 256); g.lineCap = g.lineJoin = 'round';
+  for (let i = 0; i < formation; i++) for (const [w, f] of [[17, '#0a1322'], [9, '#ffd873']]) { g.lineWidth = w; g.strokeStyle = f; g.beginPath(); g.moveTo(98, 238 - i * 22); g.lineTo(128, 222 - i * 22); g.lineTo(158, 238 - i * 22); g.stroke(); }
+  return c;
 }
 
 export function zeigeKampfvorschau(v, e, feld, angreifen) {
@@ -67,14 +49,14 @@ export function zeigeKampfvorschau(v, e, feld, angreifen) {
   const za = (vid) => volk(vid)?.zeitalter ?? 0;
   const bildA = portraet('einheit', e.typ, { farbe: eigeneFarbe, zeitalter: za(Z.volk) }, e.formation || 0);
   const zielStadt = v.stadt ? stadtAuf(feld) : null;
-  const bildZ = v.stadt ? portraet('stadt', 'stadt', { farbe: fremdFarbe, zeitalter: zielStadt?.zeitalter ?? za(v.zielVolk), groesse: 1 }, 0, 140)
+  const bildZ = v.stadt ? portraet('stadt', 'stadt', { farbe: fremdFarbe, zeitalter: zielStadt?.zeitalter ?? za(v.zielVolk), groesse: 1 })
     : portraet('einheit', v.zielTyp, { farbe: fremdFarbe, zeitalter: za(v.zielVolk) }, v.zielFormation || 0);
   const u = urteil(v);
-  const seite = (kl, titel, unter, bild, wert, hp, max, schaden, liste, farbe) => el('div.kv-seite.' + kl,
-    el('div.kv-kopf', { style: { '--vf': farbe } }, el('b', { text: titel }), el('span', { text: unter })),
+  const seite = (kl, titel, unter, bild, wert, hp, max, schaden, liste, farbe) => { const x = el('div.kv-seite.' + kl,
+    el('div.kv-kopf', el('b', { text: titel }), el('span', { text: unter })),
     el('div.kv-mitte-zeile', el('div.kv-portrait', bild), el('div.kv-staerke', symbol('ui', v.fern && kl === 'links' ? 'fernkampf' : 'staerke'), el('b', { text: String(wert) }))),
     lpBalken(hp, max, schaden),
-    boni(liste));
+    boni(liste)); x.style.setProperty('--vf', farbe); return x; };
   const f = fenster(T.kampfvorschau, (i) => {
     i.append(el('div.kv',
       el('div.kv-urteil.' + u.klasse, el('span.kv-ende.l'), el('div.kv-band-urteil', { text: u.text }), el('span.kv-ende.r')),

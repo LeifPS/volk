@@ -32,102 +32,19 @@ export function uiGroesseAnwenden(g = lokal().ui_groesse) {
   document.body.classList.toggle('ui-gezoomt', z !== 1);
 }
 
-// ------------------------------------------------------------------ Pixel-Hintergrund (eigene Zeichnung)
-// Abendlandschaft 256×144: Himmel in Farbstufen mit Raster-Übergängen, Sterne, Mond mit Krater, drei Bergketten,
-// Fluss im Tal, Hügel mit kleiner Siedlung, Fahne und Rauch. Alles mit fillRect gezeichnet; Sterne und Rauch bewegen sich.
-const BW = 256, BH = 144;
-function zufall(s) { let a = s >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-function zeichneLandschaft(c, t, bewegt) {
-  const p = (x, y, w, h, f) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
-  const HIMMEL = ['#141a33', '#1b2242', '#252b52', '#36305e', '#4a3463', '#683a62', '#8d4560', '#b5585a', '#d77a55', '#eea65c'];
-  const band = 9;
-  for (let i = 0; i < HIMMEL.length; i++) {
-    p(0, i * band, BW, band, HIMMEL[i]);
-    if (i + 1 < HIMMEL.length) for (let x = (i & 1); x < BW; x += 2) { c.fillStyle = HIMMEL[i + 1]; c.fillRect(x, i * band + band - 1, 1, 1); if (x % 4 === 0) c.fillRect(x + 1, i * band + band - 2, 1, 1); }
-  }
-  // Sterne (funkeln)
-  const r = zufall(77);
-  for (let i = 0; i < 46; i++) {
-    const x = (r() * BW) | 0, y = (r() * 42) | 0, ph = r() * 6.28, hell = Math.sin(t / 700 + ph);
-    if (!bewegt || hell > -0.3) p(x, y, 1, 1, hell > 0.7 && bewegt ? '#ffffff' : '#c9cfee');
-    if (i % 9 === 0 && (!bewegt || hell > 0.5)) { p(x - 1, y, 3, 1, '#8f97c8'); p(x, y - 1, 1, 3, '#8f97c8'); p(x, y, 1, 1, '#ffffff'); }
-  }
-  // Mond
-  const mx = 206, my = 22;
-  for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) if (x * x + y * y <= 49) p(mx + x, my + y, 1, 1, x + y > 5 ? '#c9c2a8' : '#efe8cc');
-  p(mx - 3, my - 2, 2, 2, '#d3cbb0'); p(mx + 2, my + 2, 3, 2, '#d3cbb0'); p(mx - 1, my + 4, 1, 1, '#d3cbb0');
-  // Berge: drei Ketten, jede mit eigener Linie aus Zufallshöhen
-  const kette = (seed, basis, amp, farbe, licht, schritt) => {
-    const rr = zufall(seed); let h = basis, ziel = basis;
-    for (let x = 0; x < BW; x++) {
-      if (x % schritt === 0) ziel = basis - rr() * amp;
-      h += (ziel - h) * 0.18;
-      const y = Math.round(h);
-      p(x, y, 1, BH - y, farbe);
-      if (licht && x % schritt < schritt / 2 && y < basis - amp * 0.55) p(x, y, 1, 2, licht);
-    }
-  };
-  kette(11, 84, 34, '#3b2f57', '#6a5a86', 14);
-  kette(23, 96, 22, '#2b3150', '#4b5279', 10);
-  kette(37, 108, 14, '#22304a', null, 8);
-  // Fluss im Tal
-  for (let y = 112; y < BH; y++) {
-    const m = 128 + Math.round(Math.sin(y / 6) * 6 + (y - 112) * 0.9);
-    const b = 2 + ((y - 112) / 3 | 0);
-    p(m - b, y, b * 2, 1, '#3a5f8f');
-    if ((y + ((t / 220) | 0)) % 5 === 0) p(m - b + 2, y, 2, 1, '#9ab8d8');
-  }
-  // Wiesen links und rechts
-  for (let x = 0; x < BW; x++) {
-    const yl = 114 + Math.round(Math.sin(x / 19) * 3 + Math.sin(x / 7) * 1);
-    const ist = (y) => { const m = 128 + Math.round(Math.sin(y / 6) * 6 + (y - 112) * 0.9); return Math.abs(x - m) < 2 + ((y - 112) / 3 | 0); };
-    for (let y = yl; y < BH; y++) if (!ist(y)) { c.fillStyle = y === yl ? '#5f8a3a' : (x * 7 + y * 3) % 11 === 0 ? '#2e5a2a' : '#3b6b30'; c.fillRect(x, y, 1, 1); }
-  }
-  // Hügel mit Siedlung (links)
-  for (let x = 20; x < 96; x++) { const y = 104 + Math.round(((x - 58) * (x - 58)) / 110); for (let yy = y; yy < 118; yy++) p(x, yy, 1, 1, yy === y ? '#6f9a45' : '#45753a'); }
-  const haus = (x, y, w, h, dach, wand) => { p(x, y, w, h, wand); for (let i = 0; i <= w / 2; i++) p(x - 1 + i, y - 1 - i, w + 2 - 2 * i, 1, dach); p(x + (w >> 1), y + h - 3, 2, 3, '#2a1d14'); };
-  haus(44, 98, 8, 6, '#8e3b2e', '#c9a87a');
-  haus(56, 96, 10, 8, '#7a3328', '#d8b98a');
-  haus(68, 99, 7, 5, '#8e3b2e', '#bf9d70');
-  // Fenster leuchten
-  p(58, 99, 2, 2, '#ffd27a'); p(62, 99, 2, 2, '#ffd27a'); p(46, 100, 2, 1, '#ffc35e');
-  // Turm mit Fahne (die Fahne weht)
-  p(36, 86, 6, 18, '#8d8a85'); p(35, 85, 8, 2, '#a8a49d');
-  for (let i = 0; i < 4; i++) p(35 + i * 2, 83, 1, 2, '#a8a49d');
-  p(38, 92, 2, 3, '#ffd27a');
-  p(39, 70, 1, 14, '#3a2a1c');
-  const welle = bewegt ? Math.round(Math.sin(t / 260)) : 0;
-  for (let i = 0; i < 9; i++) { const dy = bewegt ? Math.round(Math.sin(t / 260 + i * 0.7)) : 0; p(40 + i, 70 + dy, 1, 5, i < 3 ? '#e8b440' : '#d9443a'); }
-  void welle;
-  // Rauch aus dem Schornstein
-  p(63, 91, 2, 4, '#5b3a2a');
-  for (let i = 0; i < 5; i++) {
-    const s = bewegt ? ((t / 90 + i * 9) % 45) : i * 9;
-    const x = 64 + Math.round(Math.sin((s + i) / 6) * 2 + s / 6), y = 90 - Math.round(s / 1.4);
-    if (y > 50) p(x, y, 2 + (s > 20 ? 1 : 0), 2, s > 30 ? 'rgba(200,190,200,0.35)' : 'rgba(210,200,210,0.6)');
-  }
-  // Bäume (jede Krone anders)
-  const baum = (x, y, h, f1, f2) => { p(x, y, 1, 3, '#3a2a1c'); for (let i = 0; i < h; i++) { const b = Math.max(1, Math.round((i + 1) * 0.8)); p(x - b + 1, y - h + i, b * 2 - 1, 1, i % 2 ? f1 : f2); } };
-  baum(14, 116, 7, '#2f5f34', '#3d7540'); baum(100, 112, 9, '#2a5534', '#376c3e'); baum(108, 115, 6, '#356a3a', '#447f47');
-  baum(178, 117, 8, '#2c5a36', '#3a7042'); baum(190, 114, 10, '#27502f', '#336439'); baum(236, 118, 7, '#2f5f34', '#3f7a43');
-  // Wolke zieht
-  const wx = bewegt ? ((t / 120) % (BW + 60)) - 50 : 120;
-  for (const [dx, dy, w] of [[0, 2, 26], [5, 0, 14], [14, -1, 10], [3, 4, 22]]) p(Math.round(wx + dx), 50 + dy, w, 2, 'rgba(240,190,170,0.55)');
-}
-
+// ------------------------------------------------------------------ Hintergrund: Bild aus dem Spiel, langsame Fahrt, Lichtstaub und Vögel
 function hintergrundStarten() {
   if (hintergrund) return hintergrund;
-  const cv = el('canvas#menue-bild', { width: BW, height: BH, 'aria-hidden': 'true' });
-  const c = cv.getContext('2d');
-  const bewegt = () => (lokal().effekte || 'voll') !== 'aus' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let lauf = true, letzte = 0;
+  const cv = el('canvas#menue-funken', { 'aria-hidden': 'true' }), c = cv.getContext('2d'), z = Math.random;
+  const staub = Array.from({ length: 64 }, () => ({ x: z(), y: z(), g: .5 + z() * 1.9, v: .004 + z() * .012, p: z() * 6.28 })), voegel = Array.from({ length: 9 }, (_, i) => ({ x: -.1 - i * .012 - z() * .03, y: .17 + Math.abs(i - 4) * .011 + z() * .008, p: z() * 6.28 }));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let lauf = true, alt = 0;
   const schritt = (t) => {
-    if (!lauf) return;
-    if (t - letzte > 80) { letzte = t; zeichneLandschaft(c, t, bewegt()); }
-    if (bewegt()) requestAnimationFrame(schritt);
+    if (!lauf) return; requestAnimationFrame(schritt); const dt = Math.min(.05, (t - alt) / 1000); alt = t; const d = Math.min(1.5, devicePixelRatio || 1), B = innerWidth * d, H = innerHeight * d; if (cv.width !== Math.round(B) || cv.height !== Math.round(H)) { cv.width = B; cv.height = H; } c.clearRect(0, 0, B, H);
+    c.globalCompositeOperation = 'lighter'; for (const s of staub) { s.y -= s.v * dt * 2; s.x += Math.sin(t / 2600 + s.p) * dt * .006 + dt * .004; if (s.y < -.02) { s.y = 1.02; s.x = z(); } if (s.x > 1.02) s.x = -.02; const a = .10 + .28 * Math.max(0, Math.sin(t / 1300 + s.p)), r = s.g * 3.2 * d, g = c.createRadialGradient(s.x * B, s.y * H, 0, s.x * B, s.y * H, r); g.addColorStop(0, `rgba(255,226,160,${a})`); g.addColorStop(1, 'rgba(255,200,110,0)'); c.fillStyle = g; c.fillRect(s.x * B - r, s.y * H - r, r * 2, r * 2); }
+    c.globalCompositeOperation = 'source-over'; c.strokeStyle = 'rgba(28,30,40,.75)'; c.lineWidth = 1.6 * d; c.lineCap = 'round'; for (const v of voegel) { v.x += dt * .017; if (v.x > 1.12) v.x = -.14; const s = Math.sin(t / 150 + v.p) * 4.500 * d, x = v.x * B, y = (v.y + Math.sin(t / 3000 + v.p) * .006) * H, w = 7 * d; c.beginPath(); c.moveTo(x - w, y - s); c.quadraticCurveTo(x - w * .4, y - s * .3 - 2 * d, x, y); c.quadraticCurveTo(x + w * .4, y - s * .3 - 2 * d, x + w, y - s); c.stroke(); }
   };
-  requestAnimationFrame(schritt);
-  hintergrund = { cv, stop: () => { lauf = false; }, neu: () => { lauf = true; requestAnimationFrame(schritt); } };
+  if (!still) requestAnimationFrame(schritt);
+  hintergrund = { cv, stop: () => { lauf = false; }, neu: () => { if (!lauf && !still) { lauf = true; requestAnimationFrame(schritt); } } };
   return hintergrund;
 }
 
@@ -157,7 +74,7 @@ export async function zeigeHauptmenue(o = {}) {
   const angemeldet = !!(info && info.ok);
   const zuletzt = angemeldet ? info.zuletzt_welt : null;
 
-  const knopf = (sym, text, klick, o2 = {}) => el('button.menue-knopf' + (o2.gold ? '.gold' : ''), { onclick: () => { tonStarten(); ton('klick'); klick(); }, disabled: o2.aus || null }, symbol('ui', sym, { px: 24 }), el('span', { text }), o2.klein ? el('small', { text: o2.klein }) : null);
+  const knopf = (sym, text, klick, o2 = {}) => el('button.menue-knopf' + (o2.gold ? '.gold' : ''), { onclick: () => { tonStarten(); ton('klick'); klick(); }, disabled: o2.aus || null }, symbol('ui', sym, { px: 34 }), el('span', { text }), o2.klein ? el('small', { text: o2.klein }) : null);
   const mitAnmeldung = (f) => () => { if (angemeldet) f(); else o.anmelden?.('anmelden', () => zeigeHauptmenue(o)); };
 
   const knoepfe = el('nav.menue-liste',
@@ -172,7 +89,7 @@ export async function zeigeHauptmenue(o = {}) {
   const konto = el('div.menue-konto', angemeldet
     ? [el('span', { text: M.angemeldetAls + ' ' }), el('b', { text: info.name }), ' · ', el('a', { href: '#', text: M.abmelden, onclick: async (e) => { e.preventDefault(); if (await frageJaNein(M.abmelden, M.abmeldenFrage, M.abmelden)) { netz.abmelden(); zeigeHauptmenue(o); } } })]
     : [el('a', { href: '#', text: M.anmelden, onclick: (e) => { e.preventDefault(); o.anmelden?.('anmelden', () => zeigeHauptmenue(o)); } }), ' · ', el('a', { href: '#', text: M.registrieren, onclick: (e) => { e.preventDefault(); o.anmelden?.('registrieren', () => zeigeHauptmenue(o)); } }), ' · ', el('a', { href: '?demo=1', text: T.demo })]);
-  wurzel.replaceChildren(bg.cv,
+  wurzel.replaceChildren(el('div#menue-bild'), el('div.menue-schleier'), bg.cv,
     el('div.menue-mitte',
       el('h1.menue-titel', { text: T.spielname }),
       el('p.menue-unter', { text: T.untertitel }),
@@ -210,7 +127,7 @@ async function weltenFenster() {
       f.schliessen(); weltenFenster();
     } }, M.loeschen) : null;
     return el('div.welt-zeile' + (w.haupt ? '.haupt' : ''),
-      el('div.welt-sym', symbol('ui', w.haupt ? 'stern_voll' : w.privat ? 'auge_zu' : 'karte', { px: 32 })),
+      el('div.welt-sym', symbol('ui', w.haupt ? 'stern_voll' : w.privat ? 'auge_zu' : 'karte', { px: 42 })),
       el('div.welt-txt',
         el('b', { text: w.name }), w.privat ? el('span.welt-marke', { text: M.privat }) : null, w.mitglied ? el('span.welt-marke.gruen', { text: M.duSpielst }) : null,
         el('div.klein', { text: [w.haupt ? M.hauptweltText : M.erstelltVon(w.ersteller, datum(w.erstellt)), M.spielerZahl(w.spieler), r.groessen?.[w.groesse]?.name + ' · ' + M.stadtstaatenZahl(w.stadtstaaten)].join(' · ') }),
@@ -278,7 +195,6 @@ function optionenFenster() {
         regler('eureka', M.effekteLautstaerke, 'effekte_laut', w.effekte_laut ?? 1),
         regler('ton_an', M.gesamt, 'lautstaerke', w.lautstaerke ?? 0.6)),
       el('div.einst-gruppe', el('h3', { text: M.grafik }),
-        wahl('wunder', M.animationen, M.animationenText, 'effekte', ['voll', 'reduziert', 'aus'], [M.voll, M.reduziert, M.aus]),
         schalter('tag', M.tagnacht, M.tagnachtText, 'tagnacht'),
         schalter('regen', M.wetter, M.wetterText, 'wetter'),
         wahl('plus', M.uiGroesse, M.uiGroesseText, 'ui_groesse', [0.9, 1, 1.15, 1.3], ['90 %', '100 %', '115 %', '130 %'])),

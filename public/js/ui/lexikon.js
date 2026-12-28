@@ -32,69 +32,7 @@ const RELIGION_EINTRAG = Object.fromEntries([
 function civicFuer(art, id) { return CIVICS.find((c) => c.freischaltet.some((x) => x.art === art && x.id === id))?.id; }
 const KAT_SYM = { civic: ['ui', 'kultur'], regierung: ['ui', 'krone'], politikkarte: ['ui', 'karte'], distrikt: ['distrikt', 'campus'], naturwunder: ['naturwunder', NATURWUNDER[0].id], religion: ['ui', 'religion'], regel: ['ui', 'lexikon'], einheit: ['einheit', 'krieger'], gebaeude: ['gebaeude', 'bibliothek'], wunder: ['ui', 'wunder'], forschung: ['ui', 'forschung'], rohstoff: ['rohstoff', 'eisen'], gelaende: ['deko', 'wald'], verbesserung: ['verbesserung', 'farm'], befoerderung: ['ui', 'befoerderung'], zeitalter: ['ui', 'zeitalter'], akteur: ['ui', 'diplomatie'] };
 
-const CSS = `
-.lex-fenster > .inhalt { padding: 0 !important; overflow: hidden !important; display: flex; }
-.lex { display: grid; grid-template-columns: 236px 1fr; flex: 1; min-height: 0; width: 100%; }
-.lex-seite { background: var(--panel2); border-right: 3px solid var(--rand); display: flex; flex-direction: column; min-height: 0; }
-.lex-suche { margin: 8px; background: #0e1119; color: var(--text); border: 2px solid var(--rand); box-shadow: inset 2px 2px 0 #000; padding: 9px; min-height: 40px; }
-.lex-kats { overflow: auto; flex: 1; padding: 0 6px 8px; display: flex; flex-direction: column; gap: 3px; }
-.lex-kat { display: flex; align-items: center; gap: 8px; padding: 6px 8px; min-height: 40px; cursor: pointer; border: 2px solid transparent; background: none; color: var(--text); text-align: left; font-family: var(--schrift); font-size: 15px; }
-.lex-kat:hover { background: #283048; }
-.lex-kat.an { background: #3a4561; border-color: var(--rand); box-shadow: inset 2px 2px 0 #56638a; }
-.lex-kat .n { margin-left: auto; font-size: 11px; color: var(--text2); }
-.lex-kat canvas { width: 24px; height: 24px; object-fit: contain; flex: none; }
-.lex-haupt { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.lex-leiste { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 2px solid var(--rand); min-height: 48px; }
-.lex-pfad { font-size: 13px; color: var(--text2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.lex-pfad a { color: var(--blau); cursor: pointer; }
-.lex-inhalt { overflow: auto; padding: 12px 16px 24px; flex: 1; -webkit-user-select: text; user-select: text; }
-.lex-ref { color: #8cc4ff; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(140,196,255,.4); text-underline-offset: 2px; }
-.lex-ref:hover { color: #c2e0ff; }
-.lex-kopf { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 12px; flex-wrap: wrap; }
-.lex-kopf h2 { overflow-wrap: anywhere; }
-.lex-bild { flex: none; width: 152px; height: 152px; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 60%, #2e3a52, #161a26); border: 3px solid var(--rand); box-shadow: inset 2px 2px 0 var(--hell), inset -2px -2px 0 #10131c; }
-.lex-bild canvas { image-rendering: pixelated; }
-.lex-kopf h2 { font-size: 24px; margin: 0 0 4px; }
-.lex-kopf .unter { color: var(--text2); font-size: 13px; margin-bottom: 8px; }
-.lex-kopf .beschr { font-size: 16px; line-height: 1.45; max-width: 640px; }
-.lex-werte { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
-.lex-wert { background: var(--panel2); border: 2px solid var(--rand); padding: 6px 10px; display: flex; gap: 8px; align-items: center; min-width: 108px; }
-.lex-wert canvas { width: 20px; height: 20px; }
-.lex-wert b { font-family: var(--kopf); font-size: 16px; }
-.lex-wert .klein { display: block; }
-.lex-abschnitt { margin: 14px 0 6px; }
-.lex-abschnitt h3 { margin: 0 0 6px; font-size: 13px; color: var(--akzent); text-transform: uppercase; }
-.lex-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.lex-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--panel2); border: 2px solid var(--rand); padding: 3px 8px 3px 4px; min-height: 34px; cursor: pointer; color: var(--text); font-size: 14px; }
-.lex-chip:hover { background: #2c3550; }
-.lex-chip.aktuell { border-color: var(--akzent); }
-.lex-chip canvas { width: 24px; height: 24px; object-fit: contain; }
-.lex-chip.text { cursor: default; padding-left: 8px; }
-.lex-pfeil { color: var(--text2); align-self: center; }
-.lex-liste { margin: 0; padding-left: 20px; line-height: 1.6; }
-.lex-absatz { font-size: 16px; line-height: 1.55; margin: 0 0 12px; max-width: 760px; }
-.lex-gruppe { margin: 14px 0 6px; color: var(--akzent); font-family: var(--kopf); font-size: 13px; text-transform: uppercase; }
-.lex-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
-.lex-karten .eintrag { align-items: center; min-height: 54px; }
-.lex-karten .eintrag canvas { width: 40px; height: 40px; object-fit: contain; }
-.lex-karten .eintrag .klein { margin-top: 2px; }
-.lex-start-kats { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin: 12px 0; }
-.lex-start-kats .eintrag { flex-direction: column; align-items: center; text-align: center; padding: 12px 8px; }
-.lex-start-kats canvas { width: 48px; height: 48px; object-fit: contain; }
-.lex-status { display: inline-block; padding: 3px 8px; border: 2px solid var(--rand); font-size: 13px; margin: 0 0 8px; }
-.lex-farbe { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--rand); vertical-align: -2px; margin-right: 6px; }
-.lex-tab td { padding: 4px 8px 4px 0; vertical-align: top; }
-.lex-tab td:first-child { color: var(--text2); white-space: nowrap; }
-@media (max-width: 760px) {
-  .lex { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .lex-seite { border-right: 0; border-bottom: 3px solid var(--rand); }
-  .lex-kats { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; }
-  .lex-kat { flex: none; }
-  .lex-kat .n { display: none; }
-  .lex-bild { width: 112px; height: 112px; }
-}`;
 
-function stil() { if (!document.getElementById('lex-stil')) document.head.append(el('style#lex-stil', { text: CSS })); }
 
 // ---------- kleine Helfer ----------
 const farbe = () => du()?.farbe || '#3a7bd5';
@@ -626,7 +564,6 @@ function zeichne() {
 }
 
 export function oeffneLexikon(art, id) {
-  stil();
   if (art === 'kategorie') { art = id; id = null; }
   if (art && !REIHENFOLGE.includes(art)) art = null;
   if (fensterObj) { gehe(art || null, id ?? null); return fensterObj; }

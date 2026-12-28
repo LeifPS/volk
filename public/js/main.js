@@ -6,7 +6,8 @@ import { T } from './texte.js';
 import { karte, setzeKarte } from '../shared/karte.js';
 import { zeigeHauptmenue, hauptmenueWeg, uiGroesseAnwenden } from './ui/hauptmenue.js';
 import { FARB_VORSCHLAEGE, farbAbstand, volksnameFehler } from '../shared/namen.js';
-import './grafik/alle.js';
+import { bilderLaden } from './grafik/bilder.js';
+import { grafikAnwenden } from './ui/einstellungen.js';
 import * as render from './karte/render.js';
 import * as eingabe from './eingabe.js';
 import * as hud from './ui/hud.js';
@@ -20,14 +21,21 @@ let spielAufgebaut = false;
 
 const laden = (text, anteil) => window.volkLaden?.status(text, anteil);
 
+/** Grafik und Bilder laden (Texturen, Modelle, Symbole) und die Karte vorbereiten */
+async function karteStarten(von, bis) {
+  bilderLaden();
+  await render.init(document.getElementById('karte'), (text, p) => laden(text, von + (bis - von) * (p || 0)));
+  grafikAnwenden();
+  await bilderLaden();
+}
+
 async function start() {
   uiGroesseAnwenden();
   if (params.get('demo')) {
     laden('Die Welt wird geformt …', 0.12);
     await new Promise((r) => setTimeout(r, 30)); // Ladebildschirm einmal zeichnen lassen
     karte();
-    render.init(document.getElementById('karte'));
-    laden(null, 0.3);
+    await karteStarten(0.15, 0.6);
     const demo = await import('./demo.js'); await demo.starteDemo(params); return;
   }
   const weltId = params.get('welt');
@@ -57,8 +65,8 @@ async function weltStarten(weltId, token) {
   document.title = w.haupt ? T.spielname : `${w.name} · ${T.spielname}`;
   await new Promise((r) => setTimeout(r, 30));
   karte(); // Karte der Welt einmal erzeugen (deterministisch aus Seed und Größe)
-  render.init(document.getElementById('karte'));
-  laden('Verbinde mit der Welt …', 0.4);
+  await karteStarten(0.15, 0.55);
+  laden('Verbinde mit der Welt …', 0.6);
   try { await verbindenMit(token, weltId); }
   catch (e) { if (/Sitzung/.test(e.message)) netz.tokenSpeichern(null); throw e; }
 }
@@ -141,7 +149,7 @@ function volkMaske(belegt, fehlertext = '') {
 }
 
 function warteAufAnsicht(neu = false) {
-  laden('Lade Spielstand …', 0.55);
+  laden('Lade Spielstand …', 0.65);
   if (Z.ansicht && Z.ansicht.du) return spielAufbauen(neu);
   const weg = an('aenderung', () => { if (Z.ansicht?.du) { weg(); spielAufbauen(neu); } });
   netz.vollAnfordern();

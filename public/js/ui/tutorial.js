@@ -1,4 +1,4 @@
-// Geführtes, interaktives Tutorial: kleine, nicht-modale Pixel-Sprechblase am unteren Rand mit Markierung des
+// Geführtes, interaktives Tutorial: kleine, nicht-modale Sprechblase am unteren Rand mit Markierung des
 // relevanten Bedienelements. Erkennt Fortschritt über Zustandsänderungen und Ereignisse, ist jederzeit überspringbar
 // und speichert den Stand auf dem Server (befehl 'tutorial'). Blockiert das Spiel nie.
 import { el, symbol, toast, fensterOffen, dauerText } from './basis.js';
@@ -14,31 +14,6 @@ import * as F from './fenster.js';
 
 const TT = T.tut, S = T.tut.schritte;
 
-const CSS = `
-#tut-blase { position: fixed; z-index: 46; left: 50%; transform: translateX(-50%); bottom: calc(112px + var(--sicher-unten)); width: min(400px, calc(100vw - 24px)); padding: 10px 12px 10px; pointer-events: auto; animation: tut-rein .3s ease-out; }
-#tut-blase.fenster-offen { left: calc(8px + var(--sicher-links)); transform: none; bottom: calc(8px + var(--sicher-unten)); width: min(330px, calc(100vw - 24px)); }
-#tut-blase.klein { width: auto; padding: 4px; }
-#tut-blase .kopf { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-#tut-blase .kopf h2 { flex: 1; margin: 0; font-size: 15px; color: var(--akzent); }
-#tut-blase .zaehler { font-size: 11px; color: var(--text2); font-family: var(--kopf); }
-#tut-blase .text { font-size: 15px; line-height: 1.45; margin: 0 0 10px; }
-#tut-blase .knoepfe { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-#tut-blase .knoepfe .links { margin-right: auto; }
-#tut-blase .geschafft { color: var(--gruen); font-family: var(--kopf); font-size: 14px; margin: 0 0 8px; }
-#tut-blase .punkte { display: flex; gap: 3px; margin: -2px 0 8px; }
-#tut-blase .punkte i { width: 10px; height: 4px; background: #0b0d14; display: block; }
-#tut-blase .punkte i.an { background: var(--akzent); }
-#tut-rahmen { position: fixed; z-index: 44; pointer-events: none; border: 3px solid var(--gold); box-shadow: 0 0 0 3px rgba(0,0,0,.6), 0 0 14px 4px rgba(241,196,15,.7); animation: tut-puls 1s ease-in-out infinite; }
-#tut-pfeil { position: fixed; z-index: 45; pointer-events: none; width: 44px; height: 40px; image-rendering: pixelated; }
-#tut-pfeil.unten { animation: tut-hoch 0.8s ease-in-out infinite; }
-#tut-pfeil.oben { animation: tut-runter 0.8s ease-in-out infinite; transform: rotate(180deg); }
-@keyframes tut-puls { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
-@keyframes tut-hoch { 0%,100% { margin-top: 0; } 50% { margin-top: -8px; } }
-@keyframes tut-runter { 0%,100% { margin-top: 0; } 50% { margin-top: 8px; } }
-@keyframes tut-rein { from { opacity: 0; margin-bottom: -10px; } to { opacity: 1; margin-bottom: 0; } }
-@media (max-width: 900px) { #tut-blase:not(.fenster-offen) { left: auto; right: calc(156px + var(--sicher-rechts)); transform: none; bottom: calc(112px + var(--sicher-unten)); width: min(360px, calc(100vw - 180px)); } }`;
-function stil() { if (!document.getElementById('tut-stil')) document.head.append(el('style#tut-stil', { text: CSS })); }
-
 // ---------- Hilfsfunktionen für die Schritte ----------
 const aktKnopf = (text) => [...document.querySelectorAll('#aktionen button')].find((b) => b.textContent.trim() === text) || null;
 const menueKnopf = (text) => document.querySelector(`#menue button[aria-label="${CSS_ESC(text)}"]`);
@@ -51,12 +26,12 @@ function zeigeEinheit(pruef) { const e = eigeneEinheiten().find(pruef); if (!e) 
 function zeigeStadt() { const s = eigeneStaedte().find((x) => x.hauptstadt) || eigeneStaedte()[0]; if (!s) return; waehle({ art: 'stadt', id: s.id }); springe(s.feld); }
 
 let kamStart = null;
-const kameraBewegt = () => kamStart && (Math.hypot(kamera.x - kamStart.x, kamera.y - kamStart.y) > 120 || Math.abs(kamera.zoom - kamStart.zoom) > 0.01);
+const kameraBewegt = () => kamStart && (Math.hypot(kamera.zx - kamStart.x, kamera.zz - kamStart.y) > 3 || Math.abs(kamera.zweite - kamStart.w) > 1);
 
 /** Die Schritte. inhalt() liefert {titel, text, knopf?, aktion?}, ziel() das zu markierende Element, fertig() ob erledigt. */
 const SCHRITTE = [
   { id: 'willkommen', inhalt: () => S.willkommen },
-  { id: 'karte', start: () => { kamStart = { x: kamera.x, y: kamera.y, zoom: kamera.zoom }; }, fertig: kameraBewegt, inhalt: () => S.karte },
+  { id: 'karte', start: () => { kamStart = { x: kamera.zx, y: kamera.zz, w: kamera.zweite }; }, fertig: kameraBewegt, inhalt: () => S.karte },
   { id: 'gruenden', ereignis: 'stadt_gegruendet', fertig: () => eigeneStaedte().length > 0,
     inhalt: () => (aktKnopf(T.befehle.gruenden) ? S.gruendenKnopf : { ...S.gruenden, aktion: eigeneEinheiten().some(istSiedler) ? () => zeigeEinheit(istSiedler) : null }),
     ziel: () => aktKnopf(T.befehle.gruenden) },
@@ -82,18 +57,13 @@ let aktiv = false, nr = 0, erledigt = false, klein = false, blase = null, rahmen
 function speichern(fertig = false) { befehl({ art: 'tutorial', schritt: nr, fertig }).catch?.(() => {}); }
 
 function pfeilCanvas() {
-  const c = document.createElement('canvas'); c.width = 11; c.height = 10; c.id = 'tut-pfeil';
-  const g = c.getContext('2d');
-  const form = ['...XXXXX...', '...XXXXX...', '...XXXXX...', '.XXXXXXXXX.', '..XXXXXXX..', '...XXXXX...', '....XXX....', '.....X.....'];
-  const male = (dx, dy, farbe) => { g.fillStyle = farbe; form.forEach((z, y) => [...z].forEach((p, x) => { if (p === 'X') g.fillRect(x + dx, y + dy + 1, 1, 1); })); };
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) male(dx, dy, '#0b0d14');
-  male(0, 0, '#f1c40f');
-  g.fillStyle = '#fff3a0'; g.fillRect(4, 1, 1, 3);
+  const c = document.createElement('canvas'); c.width = 88; c.height = 80; c.id = 'tut-pfeil';
+  const g = c.getContext('2d'), v = g.createLinearGradient(0, 4, 0, 76); v.addColorStop(0, '#fff3c8'); v.addColorStop(.5, '#f0c659'); v.addColorStop(1, '#b07a1c');
+  g.beginPath(); for (const [x, y] of [[33, 6], [55, 6], [55, 38], [78, 38], [44, 74], [10, 38], [33, 38]]) g.lineTo(x, y); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = '#0d1a2d'; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#fbeec4'; g.fillStyle = v; g.fill(); g.stroke();
   return c;
 }
 
 function aufbauen() {
-  stil();
   if (!blase) { blase = el('div#tut-blase.pix', { role: 'dialog', 'aria-label': TT.titel }); document.body.append(blase); }
   if (!rahmen) { rahmen = el('div#tut-rahmen.versteckt'); document.body.append(rahmen); }
   if (!pfeil) { pfeil = pfeilCanvas(); pfeil.classList.add('versteckt'); document.body.append(pfeil); }

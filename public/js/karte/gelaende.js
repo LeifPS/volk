@@ -42,16 +42,17 @@ export async function gelaendeLaden(melden) {
 
 const L = Object.fromEntries(BOEDEN.map((b, i) => [b, i + '.']));
 const FRAG = GLSL + MARKEN_GLSL + /* glsl */`
-uniform sampler2D tHoehe, tMulde, tBelag, tStoff, tRausch; uniform vec2 uGroesse; uniform highp sampler2DArray tBoden, tBodenN; uniform float uRaster, uNah, uRaum, uJahr, uZeit;
+uniform sampler2D tHoehe, tNeigung, tBerg, tMulde, tBelag, tStoff, tRausch; uniform vec2 uGroesse; uniform highp sampler2DArray tBoden, tBodenN; uniform float uRaster, uNah, uRaum, uJahr, uZeit;
 varying vec3 vWelt; varying float vTief;
 vec3 gFarbe; vec3 gNormal; float gRau, gAO, gGlut;
 struct Stoff { vec3 f; vec3 n; };
 Stoff boden(vec2 p, float l, float mass){ vec2 u=p/mass; Stoff s; vec3 a=texture(tBoden,vec3(u,l)).rgb; vec3 mi=textureLod(tBoden,vec3(u,l),9.).rgb; a=mix(mi,a,mix(.42,.66,uNah)); vec3 b=texture(tBoden,vec3(u.yx*vec2(-.37,.37)+.31,l)).rgb; s.f=a*mix(vec3(1.),b/max(vec3(.02),vec3(dot(b,vec3(.33)))),.0)*(.72+.56*smoothstep(.1,.9,dot(b,vec3(.33))/max(.02,dot(textureLod(tBoden,vec3(u,l),9.).rgb,vec3(.33)))*.5)); vec3 n=texture(tBodenN,vec3(u,l)).rgb; s.n=vec3(n.xy*2.-1.,n.z); return s; }
 Stoff misch(Stoff a, Stoff b, float t){ t=smoothstep(.5-.24,.5+.24,t+(b.n.z-a.n.z)*.35*(1.-abs(t*2.-1.))); Stoff s; s.f=mix(a.f,b.f,t); s.n=mix(a.n,b.n,t); return s; }
 void gelaendeFarbe(){
-  vec2 p=vWelt.xz, uv=p/uGroesse; float h=texture(tHoehe,uv).r; float e=.055;
-  float hx=texture(tHoehe,uv+vec2(e,0)/uGroesse).r-texture(tHoehe,uv-vec2(e,0)/uGroesse).r, hz_=texture(tHoehe,uv+vec2(0,e)/uGroesse).r-texture(tHoehe,uv-vec2(0,e)/uGroesse).r;
-  vec3 N=normalize(vec3(-hx,2.*e,-hz_)); float steil=1.-N.y;
+  vec2 p=vWelt.xz, uv=p/uGroesse; float h=texture(tHoehe,uv).r;
+  vec2 ng=texture(tNeigung,uv).rg; float grob=smoothstep(.10,.38,length(ng))*smoothstep(.10,.34,h)*(1.-uRaum*.4);
+  if(grob>.01){ vec2 bu=p/12.; ng+=(texture(tBerg,bu).gb-textureLod(tBerg,bu,3.).gb)*grob*.95; }
+  vec3 N=normalize(vec3(-ng.x,1.,-ng.y)); float steil=1.-N.y;
   vec4 r1=texture(tRausch,p*.043), r2=texture(tRausch,p*.17+.3), r3=texture(tRausch,p*.71);
   vec2 q=p+(r2.xy-.5)*.8+(r3.xy-.5)*.46;
   ivec2 h0=hexVon(q); float w1=0.,w2=0.,l1=0.,l2=0.,W=0.,warm=0.;

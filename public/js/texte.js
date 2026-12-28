@@ -750,7 +750,7 @@ T.stadt = {
   unterhaltHinweis: 'Einheiten-Unterhalt wird für das ganze Reich berechnet (siehe Reichsübersicht).',
   bauKurz: 'Bauaufträge', keinBau: 'Kein Bauauftrag! Wähle im Reiter "Bauen" etwas aus.', inSchlange: (n) => `${n} weitere(r) Auftrag/Aufträge in der Warteschlange`, zumBauen: 'Zum Bauen',
   // Bauen
-  bauplaetze: (b, n) => `Bauplätze (${b} von ${n} belegt)`, platzFrei: 'Freier Bauplatz – wähle rechts etwas aus', platzWartet: 'Frei – wartet auf Material',
+  bauplaetze: (b, n) => `Bauplätze (${b} von ${n} belegt)`, platzFrei: 'Freier Bauplatz – wähle unten etwas aus', platzWartet: 'Frei – wartet auf Material',
   abbrechen: 'Abbrechen', abbrechenTip: 'Auftrag abbrechen (50 % der Kosten zurück)', abbrechenTitel: 'Bauauftrag abbrechen?', abbrechenJa: 'Auftrag abbrechen', weiterbauen: 'Weiterbauen',
   abbrechenFrage: (n, p) => `"${n}" abbrechen? Du bekommst ${p} % der bezahlten Kosten zurück, der Fortschritt geht verloren.`,
   abbruchHinweis: (p) => `Abbrechen eines laufenden Auftrags erstattet ${p} % der Kosten.`,
@@ -792,7 +792,7 @@ T.stadt = {
   // Felder
   bewirtschaftung: 'Bewirtschaftung', arbeiter: (a, b) => `${a} von ${b} Einwohnern arbeiten auf Feldern`,
   manuell: 'Felder von Hand gewählt.', automatisch: 'Felder werden automatisch gewählt.',
-  grenzTitel: 'Nächste Ausbreitung', grenzHilfe: 'Blau umrandete Felder grenzen an dein Gebiet. Tippe eines an, dann wächst die Stadt als Nächstes dorthin. Ohne Wahl nimmt sie automatisch das wertvollste Feld.',
+  grenzTitel: 'Nächste Ausbreitung', grenzHilfe: 'Lila markierte Felder grenzen an dein Gebiet. Tippe eines an, dann wächst die Stadt als Nächstes dorthin. Ohne Wahl nimmt sie automatisch das wertvollste Feld.',
   grenzAuto: 'Automatisch (wertvollstes Feld)', grenzGewaehlt: 'Gewähltes Feld', grenzZuruecksetzen: 'Auf automatisch stellen', grenzGesetzt: 'Die Stadt wächst als Nächstes zu diesem Feld.', grenzAutoGesetzt: 'Die Stadt wählt ihr nächstes Feld wieder selbst.', legGrenzZiel: 'Nächstes Feld der Ausbreitung', legGrenzMoeglich: 'Mögliches Ziel der Ausbreitung',
   felderHilfe: (r) => `Tippe ein Feld im Umkreis von ${r} an, um es zu bewirtschaften oder freizugeben. Jeder Einwohner bearbeitet ein Feld.`,
   auto: 'Automatisch', autoTip: 'Die Stadt wählt selbst die besten Felder (und tut das auch weiterhin, wenn sie wächst).', autoGesetzt: 'Die Stadt wählt ihre Felder jetzt selbst.',
@@ -968,8 +968,8 @@ T.menue_haupt = {
   ],
   mitwirkendeListe: [
     ['Spiel', ['Idee, Spielregeln und Wünsche: die Familie, die Volk spielt', 'Mehrere Welten: Idas Update']],
-    ['Grafik und Musik', ['Alle Bilder sind Pixelart, im Code von Hand gezeichnet – keine KI-Bilder', 'Die Musik wird im Browser aus Noten erzeugt, für jedes Zeitalter eine eigene']],
-    ['Schriften (SIL Open Font License)', ['Pixelify Sans – The Pixelify Sans Project Authors', 'Silkscreen – The Silkscreen Project Authors', 'Jersey 10 – The Soft Type Project Authors']],
+    ['Grafik und Musik', ['Landschaft, Städte, Wunder, Einheiten und Tiere sind eigene 3D-Modelle, gebaut mit Claude in Blender – nichts gekauft, keine KI-Bilder', 'Zeichen der Knöpfe und Fahnen: game-icons.net von Lorc, Delapouite und weiteren (CC BY 3.0, eingefärbt und mit Rand versehen)', '3D-Darstellung: three.js (MIT-Lizenz)', 'Die Musik wird im Browser aus Noten erzeugt, für jedes Zeitalter eine eigene']],
+    ['Schriften (SIL Open Font License)', ['Marcellus – Astigmatic', 'Alegreya Sans – Juan Pablo del Peral, Huerta Tipográfica']],
     ['Technik', ['Läuft auf Cloudflare Workers mit Durable Objects']],
   ],
 };

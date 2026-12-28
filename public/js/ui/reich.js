@@ -25,41 +25,10 @@ const R = () => T.reich;
 const REITER = ['staedte', 'einheiten', 'wirtschaft', 'wunder'];
 const z1 = (x) => zahl(x, Math.abs(x) < 10 && Math.round(x) !== x ? 1 : 0);
 
-let stilDa = false;
-function stil() {
-  if (stilDa) return; stilDa = true;
-  document.head.append(el('style', { text: `
-.re-reiter .knopf { min-width: 120px; }
-.re-tab tr.klick { cursor: pointer; }
-.re-tab tr.klick:hover td { background: #283048; }
-.re-tab th { white-space: nowrap; user-select: none; }
-.re-tab th.an { color: var(--akzent); }
-.re-tab td.z, .re-tab th.z { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.re-tab td .re-n { display: inline-flex; gap: 6px; align-items: center; }
-.re-raster { grid-auto-flow: dense; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 10px; align-items: start; }
-.re-box { background: var(--panel2); border: 2px solid var(--rand); padding: 8px 10px; }
-.re-box > h2 { font-size: 14px; display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
-.re-box.breit { grid-column: 1 / -1; }
-.re-box.doppelt { grid-column: span 2; }
-@media (max-width: 1250px) { .re-box.doppelt { grid-column: auto; } }
-.re-boni { margin: 0; padding-left: 18px; column-width: 280px; column-gap: 24px; }
-.re-boni li { break-inside: avoid; margin: 1px 0; }
-.re-summe { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
-.re-summe span { display: inline-flex; gap: 5px; align-items: center; font-family: var(--kopf); font-size: 13px; }
-.re-wunder { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px; }
-.re-wunder .eintrag { cursor: default; align-items: center; }
-.re-wunder .eintrag.mein { border-color: var(--akzent); background: #2e2a1c; }
-.re-wunder .eintrag.weg { opacity: .8; }
-.re-status { font-family: var(--kopf); font-size: 12px; margin: 3px 0; }
-.re-bar { width: 90px; display: inline-block; vertical-align: middle; }
-.re-leer { color: var(--text2); padding: 10px 0; }
-` }));
-}
 
 let offen = null;
 
 export function oeffneReich(reiter) {
-  stil();
   if (offen) { if (reiter) offen.reiter = reiter; zeichne(); return; }
   const z = { reiter: REITER.includes(reiter) ? reiter : 'staedte', sort: { staedte: { k: 'name', ab: false }, einheiten: { k: 'typ', ab: false } }, live: [], schl: '' };
   offen = z;

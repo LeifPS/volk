@@ -1,4 +1,4 @@
-// Zeitalter-Aufstieg: schlichte Einblendung in der Bildmitte (Name des Zeitalters) mit Trommel-Fanfare, wie in Civilization.
+// Zeitalter-Aufstieg: große Einblendung mit Name und Beschreibung des Zeitalters mit Trommel-Fanfare, wie in Civilization.
 // Wird durch die Meldung { art: 'zeitalter', zeitalter: <neuer Index> } ausgelöst. Klick, Esc oder Enter schließen sofort.
 import { el } from './basis.js';
 import { ZEITALTER } from '../../shared/daten/zeitalter.js';
@@ -32,9 +32,12 @@ function naechste() {
 function abspielen(index, fertig) {
   const za = ZEITALTER[Math.max(0, Math.min(ZEITALTER.length - 1, index))];
   const wurzel = el('div#zeitalter-ani',
+    el('div.za-strahlen'),
     el('div.za-band',
+      el('div.za-sieben', ZEITALTER.map((_, k) => el('i' + (k < index ? '.da' : k === index ? '.da.neu' : '')))),
       el('div.za-label', { text: 'Neues Zeitalter' }),
-      el('div.za-name', { text: za.name })));
+      el('div.za-name', { text: za.name }),
+      za.beschreibung ? el('div.za-text', { text: za.beschreibung }) : null));
   document.body.append(wurzel);
   ton('zeitalter');
   let beendet = false;
@@ -48,5 +51,5 @@ function abspielen(index, fertig) {
   const taste = (e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); schliessen(); } };
   addEventListener('keydown', taste, true);
   wurzel.addEventListener('click', schliessen);
-  const timer = setTimeout(schliessen, 4200);
+  const timer = setTimeout(schliessen, 5200);
 }

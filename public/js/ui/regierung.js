@@ -1,4 +1,4 @@
-// Regierungsfenster (Civ-6-artig, in Pixelart und Echtzeit): drei Reiter "Meine Regierung", "Politik ändern", "Regierung wechseln".
+// Regierungsfenster (Civ-6-artig, in Echtzeit): drei Reiter "Meine Regierung", "Politik ändern", "Regierung wechseln".
 // Links die Regierungskarte (Grundbonus, Spezialeffekt, Plätze), in der Mitte die Kartenplätze nach Kategorie
 // (Militär rot, Wirtschaft gold, Diplomatie grün, Joker violett), rechts der Kartenpool mit Filter und "Alle zuweisen".
 // Bedienung ohne Ziehen: Karte antippen, dann einen Platz antippen (oder umgekehrt). Auf dem Handy stehen die Teile untereinander.
@@ -16,31 +16,6 @@ const KAT_FARBE = { militaer: '#a8402e', wirtschaft: '#b8901e', diplomatie: '#2f
 function el(tag, attr, ...kinder) {
   if (attr && (attr instanceof Node || typeof attr === 'string' || Array.isArray(attr))) { kinder.unshift(attr); attr = {}; }
   return basisEl(tag, attr || {}, ...kinder.flat().filter((k) => k != null && k !== false));
-}
-
-let cssDa = false;
-function css() {
-  if (cssDa) return; cssDa = true;
-  document.head.append(el('style', { text: `
-.rg-raster { display: grid; grid-template-columns: 240px minmax(240px, 1fr) minmax(260px, 1.3fr); gap: 10px; align-items: start; }
-@media (max-width: 900px) { .rg-raster { grid-template-columns: 1fr; } }
-.rg-regierung { background: #23283a; border: 2px solid #c8a84a; padding: 8px; }
-.rg-regierung h2 { margin: 0 0 6px; color: #f1d27a; font-size: 15px; }
-.rg-kat { border: 2px solid; padding: 6px; margin-bottom: 8px; background: #1d2130; }
-.rg-kat h3 { margin: 0 0 6px; font-size: 13px; display: flex; gap: 6px; align-items: center; }
-.rg-plaetze { display: flex; flex-wrap: wrap; gap: 6px; }
-.rg-platz { min-width: 120px; min-height: 64px; flex: 1 1 120px; border: 2px dashed #556; padding: 4px; cursor: pointer; background: #262b3d; }
-.rg-platz.ziel { border-color: #ffe066; background: #3a3524; }
-.rg-karte { border: 2px solid; padding: 5px 6px; background: #2b3044; cursor: pointer; min-height: 60px; }
-.rg-karte b { display: block; font-size: 12px; margin-bottom: 3px; }
-.rg-karte .klein { font-size: 11px; line-height: 1.25; }
-.rg-karte.gewaehlt { outline: 3px solid #ffe066; }
-.rg-karte.belegt { opacity: 0.45; }
-.rg-pool { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; max-height: 60vh; overflow: auto; }
-.rg-filter { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
-.rg-regliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
-.rg-regliste .rg-regierung.aus { opacity: 0.5; border-color: #556; }
-` }));
 }
 
 function kartenEl(c, o = {}) {
@@ -65,7 +40,6 @@ const freiRegierungen = () => { const e = du()?.civics?.erforscht || {}; const i
 
 let offen = null;
 export function oeffneRegierung(reiter = 'meine') {
-  css();
   if (offen) { offen.reiter = reiter; offen.zeichne(); return; }
   const z = { reiter, filter: 'alle', auswahl: null, entwurf: null };
   const f = fenster(RT().titel, (i) => { z.inhalt = i; }, { breite: 'voll', fuss: true, beiSchliessen: () => { offen = null; } });
