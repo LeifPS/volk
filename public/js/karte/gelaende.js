@@ -2,6 +2,7 @@
 // Wege werden je Bildpunkt aus gemalten Texturen gemischt (weiche, unregelmäßige Übergänge statt Sechseck-Kanten).
 import { THREE, GLSL, masse } from './welt.js';
 import { HU, BOEDEN } from './hoehe.js';
+import { XU, MARKEN_GLSL } from './marken.js';
 
 export const GU = { ...HU, tBoden: { value: null }, tBodenN: { value: null }, tRausch: { value: null }, uZeit: { value: 0 }, uRaster: { value: .5 }, uNah: { value: 1 }, uRaum: { value: 0 }, uJahr: { value: 0 }, tNebel: { value: null } };
 
@@ -40,12 +41,12 @@ export async function gelaendeLaden(melden) {
 }
 
 const L = Object.fromEntries(BOEDEN.map((b, i) => [b, i + '.']));
-const FRAG = GLSL + /* glsl */`
+const FRAG = GLSL + MARKEN_GLSL + /* glsl */`
 uniform sampler2D tHoehe, tMulde, tBelag, tStoff, tRausch; uniform vec2 uGroesse; uniform highp sampler2DArray tBoden, tBodenN; uniform float uRaster, uNah, uRaum, uJahr, uZeit;
 varying vec3 vWelt; varying float vTief;
 vec3 gFarbe; vec3 gNormal; float gRau, gAO, gGlut;
 struct Stoff { vec3 f; vec3 n; };
-Stoff boden(vec2 p, float l, float mass){ vec2 u=p/mass; Stoff s; vec3 a=texture(tBoden,vec3(u,l)).rgb; vec3 b=texture(tBoden,vec3(u.yx*vec2(-.37,.37)+.31,l)).rgb; s.f=a*mix(vec3(1.),b/max(vec3(.02),vec3(dot(b,vec3(.33)))),.0)*(.72+.56*smoothstep(.1,.9,dot(b,vec3(.33))/max(.02,dot(textureLod(tBoden,vec3(u,l),9.).rgb,vec3(.33)))*.5)); vec3 n=texture(tBodenN,vec3(u,l)).rgb; s.n=vec3(n.xy*2.-1.,n.z); return s; }
+Stoff boden(vec2 p, float l, float mass){ vec2 u=p/mass; Stoff s; vec3 a=texture(tBoden,vec3(u,l)).rgb; vec3 mi=textureLod(tBoden,vec3(u,l),9.).rgb; a=mix(mi,a,mix(.42,.66,uNah)); vec3 b=texture(tBoden,vec3(u.yx*vec2(-.37,.37)+.31,l)).rgb; s.f=a*mix(vec3(1.),b/max(vec3(.02),vec3(dot(b,vec3(.33)))),.0)*(.72+.56*smoothstep(.1,.9,dot(b,vec3(.33))/max(.02,dot(textureLod(tBoden,vec3(u,l),9.).rgb,vec3(.33)))*.5)); vec3 n=texture(tBodenN,vec3(u,l)).rgb; s.n=vec3(n.xy*2.-1.,n.z); return s; }
 Stoff misch(Stoff a, Stoff b, float t){ t=smoothstep(.5-.24,.5+.24,t+(b.n.z-a.n.z)*.35*(1.-abs(t*2.-1.))); Stoff s; s.f=mix(a.f,b.f,t); s.n=mix(a.n,b.n,t); return s; }
 void gelaendeFarbe(){
   vec2 p=vWelt.xz, uv=p/uGroesse; float h=texture(tHoehe,uv).r; float e=.055;
@@ -87,9 +88,9 @@ void gelaendeFarbe(){
     gGlut=max(see*(.5+.6*r3.z),strom*(.35+.65*r3.y)*.8); s.f=mix(s.f,vec3(.02,.01,.01),clamp(strom*2.,0.,.7)); }
   s.f=mix(vec3(dot(s.f,vec3(.3,.59,.11))),s.f,.80)*vec3(1.05,.99,.96);
   // großräumige Farbunterschiede, damit nichts gekachelt wirkt
-  s.f*=mix(vec3(.88,.93,.86),vec3(1.1,1.05,1.),r1.z)*(.93+.14*r1.w);
+  s.f*=mix(vec3(.80,.90,.80),vec3(1.16,1.07,.98),r1.z)*(.90+.20*r1.w)*(.93+.14*r2.x);
   gFarbe=s.f;
-  vec3 T=normalize(vec3(1.,0.,0.)-N*N.x), Bt=cross(T,N); float dn=mix(.35,1.1,uNah)*mix(.35,1.,smoothstep(.75,1.,rau)); gNormal=normalize(N+(T*s.n.x-Bt*s.n.y)*dn);
+  vec3 T=normalize(vec3(1.,0.,0.)-N*N.x), Bt=cross(T,N); float dn=mix(.35,.95,uNah)*mix(.35,1.,smoothstep(.75,1.,rau))*(l1<4.5||abs(l1-8.)<.5?.55:1.); gNormal=normalize(N+(T*s.n.x-Bt*s.n.y)*dn);
   vec2 mu=texture(tMulde,uv).rg; gAO=clamp(1.-max(0.,mu.r-.5)*2.2-max(0.,mu.g-.5)*1.5,.25,1.)*mix(1.,.72+.5*s.n.z,.6*uNah); gFarbe*=mix(1.,1.16,clamp((.5-mu.r)*3.,0.,1.)); gRau=.95*rau;
   // Raster
   if(uRaster>0.){ vec2 d=p-hexMitte(hexVon(p)); float k=hexRand(d); float b=.012+vTief*.0009; float li=1.-smoothstep(b*.4,b*1.6,k); gFarbe=mix(gFarbe,gFarbe*.42,li*uRaster*.55*step(-.02,h)); }
@@ -101,17 +102,17 @@ const BODEN_VERTEX = `\nfloat bodenHoehe(vec2 p){ vec2 u=p/uGroesse; float h=tex
 export function gelaendeMaterial() {
   const m = new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0 });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, GU);
+    Object.assign(s.uniforms, GU, XU);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 ort; uniform sampler2D tHoehe; uniform vec2 uGroesse; varying vec3 vWelt; varying float vTief;'+BODEN_VERTEX)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
       .replace('#include <begin_vertex>', `vec2 wp=ort.xy+position.xz*ort.z; float hh=bodenHoehe(wp); vec3 transformed=vec3(wp.x,hh-position.y,wp.y); vWelt=transformed;`)
       .replace('#include <project_vertex>', '#include <project_vertex>\nvTief=-mvPosition.z;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG)
-      .replace('#include <map_fragment>', 'gelaendeFarbe(); if(uRaum>.5&&vWelt.y<-.88)discard; diffuseColor.rgb=gFarbe;')
+      .replace('#include <map_fragment>', 'gelaendeFarbe(); if(uRaum>.5&&vWelt.y<-.88)discard; marken(vWelt.xz,vTief); diffuseColor.rgb=mix(gFarbe,gMarke.rgb,gMarke.a);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRau;')
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gNormal,0.)).xyz);')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gAO; reflectedLight.directDiffuse*=mix(1.,gAO,.35);')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gGlut*vec3(3.2,.62,.08)*(.8+.2*sin(uZeit*1.7+vWelt.x*9.));');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gGlut*vec3(3.2,.62,.08)*(.8+.2*sin(uZeit*1.7+vWelt.x*9.))+gMarke.rgb*gMarke.a*.30;');
   };
   return m;
 }

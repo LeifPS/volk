@@ -1,10 +1,11 @@
 // Modell-Bibliothek: lädt die gepackten Modelle, stellt die gemeinsamen Materialien (Holz, Stein, Stoff, Laub ...) und
 // zeichnet jedes Modell beliebig oft in einem Rutsch (Schwarm). Figuren bewegen sich über eine Knochen-Textur.
-import { THREE } from './welt.js';
+import { THREE, GLSL } from './welt.js';
+import { HU } from './hoehe.js';
 import { GU, stapelLaden } from './gelaende.js';
 
 const url = (p) => new URL('../../daten3d/' + p, import.meta.url).href;
-export const MU = { tDetail: { value: null }, tLaub: { value: null }, tKnochen: { value: null }, uKnochenB: { value: 1 }, uZeit: GU.uZeit, uNacht: { value: 0 }, uWind: { value: 1 }, uNah: GU.uNah };
+export const MU = { tDetail: { value: null }, tLaub: { value: null }, tKnochen: { value: null }, uKnochenB: { value: 1 }, uZeit: GU.uZeit, uNacht: { value: 0 }, uWind: { value: 1 }, uNah: GU.uNah, uFelder: HU.uFelder, tFrei: { value: null } };
 /** name -> { form, laub, grenzen [x0,y0,z0,x1,y1,z1], gelenke, daten } */
 export const MODELL = new Map();
 const pakete = new Map();
@@ -46,12 +47,18 @@ void stapelLaden; void paketTeil;
 // ---------- Materialien ----------
 const VERT = /* glsl */`
 attribute vec4 farbe; attribute vec4 stoff; uniform float uZeit, uWind; attribute vec4 iOrt; attribute vec4 iFarbe; attribute vec4 iAnim;
-varying vec4 vFarbe; varying vec3 vOrt; varying vec3 vNo; varying vec3 vVolk; varying float vBau; flat varying vec4 vStoff; varying vec2 vUvL; varying float vMisch;
+varying vec4 vFarbe; varying vec3 vOrt; varying vec3 vNo; varying vec3 vVolk; varying float vBau; flat varying vec4 vStoff; varying vec2 vUvL; varying float vMisch; varying float vBlitz;
 #if !defined(KNOCHEN) && !defined(LAUB)
 attribute vec4 knochen;
 /** Drehende Teile (Windräder, Zahnräder, Radar): knochen = Kennzahl, Drehpunkt */
 void teilDrehen(inout vec3 p, inout vec3 n, float phase){ float k=knochen.x; if(k<.5)return; vec3 o=(knochen.yzw-128.)/80.; float art=k>192.5?k-193.:floor((k-1.)/64.); vec3 a=vec3(0.,1.,0.); if(k<192.5){ float w=mod(k-1.,64.)/64.*6.28319; a=vec3(cos(w),0.,-sin(w)); }
   float w=art<.5?uZeit*.9+phase:art<1.5?uZeit*7.+phase:sin(uZeit*1.5+phase)*.38; float c=cos(w),s=sin(w); vec3 q=p-o; p=o+q*c+cross(a,q)*s+a*dot(a,q)*(1.-c); n=n*c+cross(a,n)*s+a*dot(a,n)*(1.-c); }
+#endif
+#ifdef FREI
+${GLSL}
+uniform sampler2D tFrei;
+/** Pflanzen neben Einheiten machen Platz */
+float platzMachen(vec2 p){ vec4 t=texelFetch(tFrei,clamp(hexVon(p),ivec2(0),ivec2(uFelder)-1),0); return 1.-t.b*.86*(1.-smoothstep(t.a*.75,t.a,distance(p,t.rg-vec2(0.,-.10)))); }
 #endif
 mat3 dreheY(float w){ float c=cos(w),s=sin(w); return mat3(c,0.,-s, 0.,1.,0., s,0.,c); }
 #ifdef KNOCHEN
@@ -63,14 +70,14 @@ mat4 haltung(){ // iTakt: erste Zeile, Bilder, Bilder je Sekunde (negativ = einm
 #endif
 `;
 const FRAG = /* glsl */`
-varying vec4 vFarbe; varying vec3 vOrt; varying vec3 vNo; varying vec3 vVolk; varying float vBau; flat varying vec4 vStoff; varying vec2 vUvL; varying float vMisch;
+varying vec4 vFarbe; varying vec3 vOrt; varying vec3 vNo; varying vec3 vVolk; varying float vBau; flat varying vec4 vStoff; varying vec2 vUvL; varying float vMisch; varying float vBlitz;
 uniform highp sampler2DArray tDetail; uniform sampler2D tLaub; uniform float uNacht, uZeit, uNah;
 float gR, gM, gA; vec3 gN, gE;
 void formFarbe(inout vec3 c){
   gE=vec3(0.); gA=vFarbe.a; float z=vStoff.w; vec3 grund=pow(vFarbe.rgb,vec3(2.2)); if(z>.5&&z<1.5||z>4.5&&z<5.5)grund*=vVolk;
   vec3 n=normalize(vNo); vec3 b=abs(n); float g=GROB; float tech=step(15.5,vStoff.x)*step(vStoff.x,16.5); if(tech>.5)g=min(g,3.2); vec2 u; vec3 T,B; if(b.y>max(b.x,b.z)*1.02){ if(b.x>b.z){ u=vec2(vOrt.z,vOrt.x*-sign(n.x)); T=vec3(0,0,1); B=vec3(-sign(n.x),0,0); } else { u=vec2(vOrt.x,vOrt.z*-sign(n.z+.0001)); T=vec3(1,0,0); B=vec3(0,0,-sign(n.z+.0001)); } } else if(b.x>b.z){ u=vec2(vOrt.z,vOrt.y); T=vec3(0,0,1); B=vec3(0,1,0); } else { u=vec2(vOrt.x,vOrt.y); T=vec3(1,0,0); B=vec3(0,1,0); }
   vec3 d=texture(tDetail,vec3(u*vec2(1.,-1.)*g,vStoff.x)).rgb; c=grund*mix(1.,d.r*1.12,mix(.92,.55,tech)); vec2 dn=(d.gb*2.-1.)*mix(.35,1.,uNah)*(1.-.45*tech); gN=normalize(n+T*dn.x*.9-B*dn.y*.9);
-  gR=vStoff.y/255.; gM=vStoff.z/255.*.6; c*=.96+.10*vMisch;
+  gR=vStoff.y/255.; gM=vStoff.z/255.*.6; c*=vMisch<0.?.22:.96+.10*vMisch;
   if(z>1.5&&z<2.5||z>4.5&&z<5.5)gE=grund*(1.1+1.5*uNacht); else if(z>2.5&&z<3.5){ vec2 zelle=floor(u*g*8.); float an=fract(sin(dot(zelle+floor(vMisch*9.),vec2(12.99,78.2)))*43758.5); float f=vStoff.x>16.5?1.-smoothstep(.45,.62,d.r):vStoff.x>12.5&&vStoff.x<13.5?step(.38,d.r):1.; gE=vec3(1.,.66,.28)*uNacht*step(.45,an)*f*1.15; }
   else if(z>5.5)gE=grund*(.28+.5*uNacht);
 }`;
@@ -80,7 +87,7 @@ function basis(o) {
   if (o.durchsichtig) { m.transparent = true; }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, MU);
-    const kopf = (o.knochen ? '#define KNOCHEN\n' : '') + (o.laub ? '#define LAUB\n' : '') + `#define GROB ${(o.grob || 2.6).toFixed(2)}\n`;
+    const kopf = (o.frei ? '#define FREI\n' : '') + (o.knochen ? '#define KNOCHEN\n' : '') + (o.laub ? '#define LAUB\n' : '') + `#define GROB ${(o.grob || 2.6).toFixed(2)}\n`;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + kopf + VERT)
       .replace('#include <beginnormal_vertex>', VN).replace('#include <begin_vertex>', VP);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + kopf + FRAG)
@@ -88,10 +95,10 @@ function basis(o) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gM;')
       .replace('#include <normal_fragment_maps>', o.laub ? 'normal=normalize((viewMatrix*vec4(normalize(vNo),0.)).xyz);' : 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gA; reflectedLight.indirectSpecular*=gA; reflectedLight.directDiffuse*=mix(1.,gA,.45);' + (o.laub ? ' reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*.085;' : ''))
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gE;');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gE+vec3(1.,.35,.2)*vBlitz*.30;');
     if (o.nachher) o.nachher(s);
   };
-  m.customProgramCacheKey = () => JSON.stringify([!!o.laub, !!o.knochen, o.grob || 0, o.schluessel || '']);
+  m.customProgramCacheKey = () => JSON.stringify([!!o.laub, !!o.knochen, o.grob || 0, !!o.frei]);
   return m;
 }
 const VN = `mat3 dr=dreheY(iOrt.w);
@@ -111,8 +118,12 @@ const VP = `
 #else
  vec3 lp=sp;
 #endif
- vOrt=position*iFarbe.w; vBau=iAnim.z>0.?iAnim.z-position.y:1.; vFarbe=farbe; vStoff=stoff; vVolk=iFarbe.rgb; vMisch=iAnim.x; vNo=objectNormal;
- vec3 transformed=dr*(lp*iFarbe.w)+iOrt.xyz;
+ vOrt=position*iFarbe.w; vBau=iAnim.z>0.?iAnim.z-position.y:1.; vFarbe=farbe; vStoff=stoff; vVolk=iFarbe.rgb; vMisch=iAnim.x; vBlitz=iAnim.y; vNo=objectNormal;
+ float gr_=iFarbe.w;
+#ifdef FREI
+ gr_*=platzMachen(iOrt.xz);
+#endif
+ vec3 transformed=dr*(lp*gr_)+iOrt.xyz;
 #ifdef LAUB
  vUvL=stoff.xy/255.; float wi=stoff.z/255.*uWind; transformed.xz+=wi*vec2(sin(uZeit*1.6+iOrt.x*1.7+iOrt.z+position.y*6.),cos(uZeit*1.3+iOrt.z*1.9))*.016*(.4+position.y*2.); transformed.y+=wi*sin(uZeit*3.1+position.x*20.+iOrt.x*5.)*.004;
 #endif
@@ -120,22 +131,22 @@ const VP = `
 function tiefe(o) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: o.laub ? THREE.DoubleSide : THREE.FrontSide });
   if (o.laub) { m.alphaTest = .5; m.map = null; }
-  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, MU); const kopf = (o.knochen ? '#define KNOCHEN\n' : '') + (o.laub ? '#define LAUB\n' : '');
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, MU); const kopf = (o.frei ? '#define FREI\n' : '') + (o.knochen ? '#define KNOCHEN\n' : '') + (o.laub ? '#define LAUB\n' : '');
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + kopf + VERT).replace('#include <begin_vertex>', VN.replace('mat3(ht)*normal', 'vec3(0.,1.,0.)').replace('sn=normal', 'sn=vec3(0.,1.,0.)') + VP);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBau; varying vec2 vUvL; uniform sampler2D tLaub;').replace('#include <map_fragment>', o.laub ? 'diffuseColor.a=texture2D(tLaub,vUvL).a;' : 'if(vBau<0.)discard;'); };
-  m.customProgramCacheKey = () => 'tiefe' + JSON.stringify([!!o.laub, !!o.knochen]);
+  m.customProgramCacheKey = () => 'tiefe' + JSON.stringify([!!o.laub, !!o.knochen, !!o.frei]);
   return m;
 }
 const MAT = {};
-function material(art) { return MAT[art] ||= ({ form: () => [basis({}), tiefe({})], laub: () => [basis({ laub: true }), tiefe({ laub: true })], figur: () => [basis({ knochen: true, grob: 7 }), tiefe({ knochen: true })] })[art](); }
+function material(art) { return MAT[art] ||= ({ form: () => [basis({}), tiefe({})], laub: () => [basis({ laub: true }), tiefe({ laub: true })], formF: () => [basis({ frei: true }), tiefe({ frei: true })], laubF: () => [basis({ laub: true, frei: true }), tiefe({ laub: true, frei: true })], figur: () => [basis({ knochen: true, grob: 7 }), tiefe({ knochen: true })] })[art](); }
 
 export const WERTE = 12; // Zahlen je Exemplar: Ort x y z, Drehung | Farbe r g b, Größe | Abweichung, frei, Bauhöhe, frei
 /** Zeichnet ein Modell beliebig oft. Statische Exemplare liegen in Fächern (Kartenausschnitten), nur sichtbare Fächer werden übertragen. */
 export class Schwarm {
-  constructor(modell, szene, { figur = false, schatten = true } = {}) {
+  constructor(modell, szene, { figur = false, schatten = true, frei = false } = {}) {
     this.m = modell; this.faecher = new Map(); this.netze = []; this.zahl = 0; this.platz = 0; this.figur = figur; this.szene = szene; this.schatten = schatten; this.schmutzig = false;
     for (const art of ['form', 'laub']) { const t = modell[art]; if (!t) continue; const g = new THREE.InstancedBufferGeometry(); g.setIndex(t.index); for (const a of ['position', 'normal', 'farbe', 'stoff']) g.setAttribute(a, t[a]); if (figur || art === 'form') g.setAttribute('knochen', t.knochen); g.instanceCount = 0;
-      const [mat, tief] = material(art === 'laub' ? 'laub' : figur ? 'figur' : 'form'); const n = new THREE.Mesh(g, mat); n.customDepthMaterial = tief; n.frustumCulled = false; n.castShadow = schatten; n.receiveShadow = true; n.visible = false; szene.add(n); this.netze.push(n); }
+      const [mat, tief] = material((art === 'laub' ? 'laub' : figur ? 'figur' : 'form') + (frei ? 'F' : '')); const n = new THREE.Mesh(g, mat); n.customDepthMaterial = tief; n.frustumCulled = false; n.castShadow = schatten; n.receiveShadow = true; n.visible = false; szene.add(n); this.netze.push(n); }
     this.wachsen(16);
   }
   wachsen(n) {

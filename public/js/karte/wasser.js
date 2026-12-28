@@ -1,13 +1,14 @@
 // Meer, Seen und Flüsse: eine Wasserfläche auf y = 0. Farbe nach Tiefe, Wellen, Sonnenglitzern und Brandung am Ufer.
 import { THREE, GLSL } from './welt.js';
 import { GU } from './gelaende.js';
+import { XU, MARKEN_GLSL } from './marken.js';
 
-export const WU = { ...GU, uSonne: { value: new THREE.Vector3(0, 1, 0) }, uSonnenfarbe: { value: new THREE.Color(1, 1, 1) }, uHimmel: { value: new THREE.Color(.5, .7, .9) }, uLicht: { value: 1 }, uRegen: { value: 0 } };
+export const WU = { ...GU, ...XU, uSonne: { value: new THREE.Vector3(0, 1, 0) }, uSonnenfarbe: { value: new THREE.Color(1, 1, 1) }, uHimmel: { value: new THREE.Color(.5, .7, .9) }, uLicht: { value: 1 }, uRegen: { value: 0 } };
 export class Wasser {
   constructor(szene) {
     const m = new THREE.ShaderMaterial({ uniforms: WU, transparent: true, depthWrite: false,
       vertexShader: 'varying vec3 vWelt; varying float vTief; void main(){ vWelt=(modelMatrix*vec4(position,1.)).xyz; vec4 mv=viewMatrix*vec4(vWelt,1.); vTief=-mv.z; gl_Position=projectionMatrix*mv; }',
-      fragmentShader: GLSL + /* glsl */`
+      fragmentShader: GLSL + MARKEN_GLSL + /* glsl */`
 uniform sampler2D tHoehe, tMulde, tBelag, tRausch, tStoff; uniform vec2 uGroesse; uniform float uZeit, uRaster, uLicht, uNah, uRegen; uniform vec3 uSonne, uSonnenfarbe, uHimmel; varying vec3 vWelt; varying float vTief;
 vec2 welle(vec2 p,float t){ vec2 a=texture(tRausch,p*.085+vec2(t*.011,t*.007)).xy+texture(tRausch,p*.13+vec2(-t*.009,t*.013)).zw-1.; vec2 b=texture(tRausch,p*.42+vec2(t*.03,-t*.021)).yz+texture(tRausch,p*.61-vec2(t*.024,t*.03)).xw-1.; return a*.55+b*.45*uNah; }
 void main(){ vec2 p=vWelt.xz, uv=p/uGroesse; bool in_=all(greaterThan(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)));
@@ -30,6 +31,7 @@ void main(){ vec2 p=vWelt.xz, uv=p/uGroesse; bool in_=all(greaterThan(uv,vec2(0.
   farbe=mix(farbe,vec3(.86,.93,.95)*(uSonnenfarbe*.8*uLicht+uHimmel*.3),clamp(schaum,0.,1.)); a=max(a,schaum*.92);
   if(uRegen>.0){ vec2 z=p*9.; vec2 i=floor(z); float t=fract(uZeit*1.4+hz(i)); float rr=length(fract(z)-.5); farbe+=uRegen*.10*smoothstep(.05,.0,abs(rr-t*.45))*(1.-t)*uNah; }
   if(uRaster>0.&&in_){ float k=hexRand(p-hexMitte(hexVon(p))); float b=.012+vTief*.0009; farbe*=1.-(1.-smoothstep(b*.4,b*1.6,k))*uRaster*.22; }
+  if(in_){ marken(p,vTief); farbe=mix(farbe,gMarke.rgb*(.55*uLicht+.45),gMarke.a); a=max(a,gMarke.a); }
   gl_FragColor=vec4(farbe,a); }` });
     this.netz = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m); this.netz.frustumCulled = false; this.netz.renderOrder = 2; szene.add(this.netz);
   }

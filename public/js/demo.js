@@ -9,6 +9,7 @@ import { umkreis, abstand, nachbarn, idxE } from '../shared/hex.js';
 import { koerperMitte } from '../shared/weltraumkarte.js';
 import { karte, startWert } from '../shared/karte.js';
 import { GELAENDE } from '../shared/daten/gelaende.js';
+import { FUNKTIONEN } from '../shared/regeln.js';
 
 const STD = 3600000;
 
@@ -71,7 +72,7 @@ export function baueDemo(zeitalter = 3, start = Date.now()) {
   }
   for (const st of staedte) s.erkunde(v.id, st.feld, 10);
   // Religion (ab Klassik): Pantheon, Religion in der Hauptstadt (mit Heiligtum), Anhänger in einigen Städten
-  if (zeitalter >= 1) {
+  if (zeitalter >= 1 && FUNKTIONEN.religion) {
     if (!haupt.distrikte?.heiligtum) { const f = s.distriktPlatzAutomatisch(haupt, 'heiligtum', false); if (f != null) s.distriktSetzen(haupt, 'heiligtum', f); }
     v.glaube = 2000; v.pantheon = 'erntegoettin';
     if (haupt.distrikte?.heiligtum?.feld != null) s.befehl_religion_gruenden(v, { stadt: haupt.id, religion: 'sonnenweg', gruender: 'pilgerfahrt', anhaenger: 'chorgesang' }); // kein Platz für ein Heiligtum: Demo ohne Religion

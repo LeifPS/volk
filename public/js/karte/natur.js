@@ -45,7 +45,7 @@ export function wegeSetzen(f) { wegFrei = f; }
 export function naturFeld(liste, i, e) {
   const k = karte(), E = EBENEN[e], g = GELAENDE[k.gelaende[i]], [mx, mz] = mitte(i), y0 = ((i - E.start) / E.breite) | 0, breite = 1 - Math.abs(y0 - (E.hoehe - 1) / 2) / ((E.hoehe - 1) / 2), bel = belegung(i); if (bel === 2) return;
   let R = REGELN[g.id]; let n = 0; const zuf = (q) => hash01(i, 500 + n * 7 + q);
-  const setzen = (namen, x, z, gr, hoch = 9, tief = .035) => { const h = hoeheBei(x, z); if (h > hoch || (h < tief && hoch > 0) || !wegFrei(x, z)) return; dazu(liste, namen[(zuf(3) * namen.length) | 0], x, h, z, zuf(4) * 6.283, gr * (.82 + .36 * zuf(5)), null, zuf(6)); };
+  const setzen = (namen, x, z, gr, hoch = 9, tief = .035) => { const h = hoeheBei(x, z); if (h > hoch || (h < tief && hoch > 0) || !wegFrei(x, z, i)) return; dazu(liste, namen[(zuf(3) * namen.length) | 0], x, h, z, zuf(4) * 6.283, gr * (.82 + .36 * zuf(5)), null, zuf(6)); };
   if (g.id === 'wald' || g.id === 'dschungel') { // dichte Bestände auf einem verrauschten Raster
     const jung = g.id === 'dschungel', arten = jung ? ['urwald0', 'urwald1', 'urwald0', 'palme2', 'urwald1'] : breite < .22 ? ['schneenadel0', 'schneenadel1', 'nadel0'] : breite < .42 ? ['nadel0', 'nadel1', 'nadel2', 'nadel1', 'birke0'] : breite < .56 ? ['laub0', 'nadel1', 'laub2', 'nadel2', 'birke0', 'laub1'] : ['laub0', 'laub1', 'laub2', 'laub3', 'laub1', 'birke1'];
     const w = jung ? .36 : .33;
@@ -54,12 +54,12 @@ export function naturFeld(liste, i, e) {
   }
   if (g.wasser && breite < .13 && e === 0) R = breite < .07 ? [[['scholle0', 'scholle1'], 4, 1.2, .1, -.01], [['eisberg0'], .5, 1, .1, -.1]] : [[['scholle0', 'scholle1'], 1.6, 1, .2, -.01]];
   if (R) for (const [namen, zahl, gr, ab, hoch = 9] of R) { const m = Math.floor(zahl) + (hash01(i, 480 + (n % 9)) < zahl % 1 ? 1 : 0); for (let q = 0; q < m; q++) { n++; const w = zuf(0) * 6.283, d = Math.max(ab, bel === 1 ? .66 : 0) + (.94 - Math.max(ab, bel === 1 ? .66 : 0)) * Math.sqrt(zuf(1)); const x = mx + Math.cos(w) * d * .9, z = mz + Math.sin(w) * d; if (hoch < 0) { const h = hoeheBei(x, z); if (h < hoch) dazu(liste, namen[(zuf(3) * namen.length) | 0], x, namen[0].startsWith('koralle') ? h : -.012, z, zuf(4) * 6.283, gr * (.8 + .4 * zuf(5)), null, zuf(6)); } else setzen(namen, x, z, gr, hoch, hoch < .05 ? -.02 : .035); } }
-  if (k.fluss[i] && !g.wasser && bel < 2) for (let q = 0; q < 9; q++) { n++; const x = mx + (zuf(0) - .5) * 1.5, z = mz + (zuf(1) - .5) * 1.5, h = hoeheBei(x, z); if (h > .012 && h < .055 && wegFrei(x, z)) dazu(liste, 'schilf0', x, h - .01, z, zuf(4) * 6.28, .62 + .3 * zuf(5), null, zuf(6)); }
+  if (k.fluss[i] && !g.wasser && bel < 2) for (let q = 0; q < 9; q++) { n++; const x = mx + (zuf(0) - .5) * 1.5, z = mz + (zuf(1) - .5) * 1.5, h = hoeheBei(x, z); if (h > .012 && h < .055 && wegFrei(x, z, i)) dazu(liste, 'schilf0', x, h - .01, z, zuf(4) * 6.28, .62 + .3 * zuf(5), null, zuf(6)); }
 }
 const schmutz = new Set(); let gebaut = new Map(), aktiveE = 0, nebelStand = null;
 export const natur = {
   async laden() { await Promise.all([modelleLaden(), paketLaden('natur')]); },
-  init(szene) { streu = new Streu(szene); },
+  init(szene) { streu = new Streu(szene, { frei: true }); },
   ebene(e) { aktiveE = e; streu?.leeren(); gebaut.clear(); nebelStand = null; },
   /** Felder neu bepflanzen (nach Änderungen an der Bebauung) */
   neu(felder) { for (const i of felder) { const E = EBENEN[aktiveE], j = i - E.start; if (j >= 0 && j < E.anzahl) schmutz.add(fachVon(aktiveE, j % E.breite, (j / E.breite) | 0)); } },

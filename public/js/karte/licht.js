@@ -5,7 +5,7 @@ import { WU } from './wasser.js';
 const F = (h) => new THREE.Color(h);
 // Tagesphasen: Zeit, Sonnenfarbe, Stärke, Himmel, Boden, Umgebungsstärke, Höhe der Sonne, Belichtung
 const PHASEN = [
-  [0, '#ffd2a0', 2.5, '#a9c4e8', '#a08868', 1.15, .62], [.07, '#fff0d6', 3.2, '#b9d3f2', '#a89878', 1.25, .85], [.3, '#fff6e6', 3.5, '#bcd8f7', '#a89a7c', 1.3, 1.0], [.56, '#ffeccc', 3.2, '#b6cdf0', '#a89072', 1.2, .85],
+  [0, '#ffd2a0', 2.5, '#a9c4e8', '#a08868', 1.15, .62], [.07, '#fff0d6', 3.7, '#b4d0f4', '#9c8c70', 1.02, .72], [.3, '#fff5e2', 4.1, '#b6d5f9', '#9c8e72', 1.04, .82], [.56, '#ffeac8', 3.7, '#b2cbf2', '#9c866a', 1.0, .72],
   [.66, '#ffa868', 2.6, '#a8a4d2', '#8f6f66', 1.05, .5], [.73, '#8fa8ff', 1.15, '#5a70b8', '#3a4468', 1.15, .7], [.9, '#8fa8ff', 1.15, '#566cb4', '#38426a', 1.15, .7], [.96, '#ffb890', 1.7, '#8b98cc', '#75645f', 1.05, .5], [1, '#ffd2a0', 2.5, '#a9c4e8', '#a08868', 1.15, .62],
 ];
 export class Licht {

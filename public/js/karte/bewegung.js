@@ -97,7 +97,8 @@ function reiter(art, was, u) {
     if (art === 'reiter_bogen') return { ...angriff('bogen', u), ...reitsitz, h: P0.h };
     if (art === 'reiter_nah') { const s = spur(u, [[.08, 0], [.28, 1], [.42, 2], [.58, 1], [.72, 2], [1, 0]]), t = min(1, s), w = max(0, s - 1); return { ...P0, r: mv(mv(H.r, [.24, .96, .0], t), [.24, .50, .24], w), wr: [misch(misch(-.15, .6, t), -1.8, w), 0, -.15 * t], b: [-.05 - .22 * w, .25 * w, -.12 * w] }; }
   }
-  if (was === 'geh') return { ...P0, ...H, h: [0, .022 * a, 0], b: [-.14 + .07 * a, 0, 0] };
+  if (was === 'geh') return { ...P0, ...H, h: [0, .006 * a, 0], b: [-.03 + .02 * a, 0, 0] };
+  if (was === 'lauf') return { ...P0, ...H, h: [0, .022 * a, 0], b: [-.14 + .07 * a, 0, 0] };
   return { ...P0, ...H, k: [0, .3 * sin(u * TAU), 0] };
 }
 
@@ -105,8 +106,8 @@ function reiter(art, was, u) {
 function vierbeiner(G, was, u, o = {}) {
   const g = (k) => V(...G[k].slice(1)), W = []; const hoch = G[0][2], a = sin(u * TAU), b = sin(u * TAU * 2); let v = [0, 0, 0], r = [0, 0, 0], hals = [0, 0, 0], kopf = [0, 0, 0], bein = (i) => [0, 0], sw = [.0, .25 * a, .1 * b];
   if (was === 'steh') { const f = o.reiter ? 0 : glatt(.15, .3, u) * (1 - glatt(.75, .9, u)); hals = [-(o.weide ?? .9) * f + .03 * a, .12 * a * (1 - f), 0]; kopf = [.12 * f + .04 * b, 0, 0]; v = [0, .003 * a * hoch, 0]; }
-  if (was === 'geh') { // Galopp oder Schritt
-    const s = o.schritt ? .32 : .62, ph = o.schritt ? [0, .5, .75, .25] : [.0, .12, .52, .62]; bein = (i) => { const p = (u + ph[i]) * TAU, w = sin(p) * s, beug = max(0, cos(p)) * (o.schritt ? .5 : 1.05); return [w + (i > 1 ? -.05 : .05), i > 1 ? beug * .75 : -beug]; };
+  if (was === 'geh' || was === 'lauf') { // Schritt oder Galopp
+    if (was === 'geh') o = { ...o, schritt: true }; else o = { ...o, schritt: !!o.immerSchritt }; const s = o.schritt ? .32 : .62, ph = o.schritt ? [0, .5, .75, .25] : [.0, .12, .52, .62]; bein = (i) => { const p = (u + ph[i]) * TAU, w = sin(p) * s, beug = max(0, cos(p)) * (o.schritt ? .5 : 1.05); return [w + (i > 1 ? -.05 : .05), i > 1 ? beug * .75 : -beug]; };
     v = [0, hoch * (o.schritt ? .012 * b : .055 * sin(u * TAU + 2.2)), 0]; r = [o.schritt ? 0 : .07 * sin(u * TAU + .6), 0, 0]; hals = [o.schritt ? .05 * b : -.12 + .12 * sin(u * TAU + 3.4), 0, 0]; kopf = [.06 * b, 0, 0]; sw = [o.schritt ? .1 : -.7, .15 * a, 0];
   }
   if (was === 'angriff') { const w = spur(u, [[0, 0], [.24, 1], [.44, -.4], [.7, .25], [1, 0]]); r = [.42 * w, 0, 0]; v = [0, hoch * .16 * max(0, w), -hoch * .25 * max(0, -w)]; bein = (i) => i < 2 ? [.9 * max(0, w) + .25 * min(0, w), -1.2 * max(0, w)] : [-.42 * w, 0]; hals = [-.15 * w, 0, 0]; sw = [-.5 * abs(w), .3 * a, 0]; }
@@ -120,21 +121,22 @@ function vierbeiner(G, was, u, o = {}) {
 /** Rahmen eines Menschen im Modell: aus den Schultern und der Hüfte */
 function rahmen(G, b) { const p = (k) => V(...G[b + k].slice(1)), re = p(3).sub(p(5)); const H = re.length() / .27; re.normalize(); const ho = V(0, 1, 0), hi = re.clone().cross(ho); const o = p(0).addScaledVector(ho, -.5 * H); return M4().makeBasis(re, ho, hi).setPosition(o).multiply(M4().makeScale(H, H, H)); }
 function menschIn(G, b, P, eltern, W) { const B = rahmen(G, b), I = B.clone().invert(), L = mensch(P); for (let k = 0; k < 13; k++) { W[b + k] = B.clone().multiply(L[k]).multiply(I); if (eltern) W[b + k].premultiply(eltern); } }
-const N = { steh: [40, 10], geh: [24, 26], angriff: [36, 20], tod: [24, 20], arbeit: [30, 20] };
-/** Haltungsfunktionen je Bauart: (Modell, Bewegung, u, Bild) -> Matrizen aller Knochen */
+const N = { steh: [40, 10], geh: [24, 24], lauf: [20, 26], angriff: [36, 20], tod: [24, 20], arbeit: [30, 20] };
+/** Haltungsfunktionen je Bauart: (Modell, Bewegung, u, Bild) -> Matrizen aller Knochen. Nur Menschen und Tiere kennen 'lauf'. */
+const LAEUFT = new Set(['mensch', 'reiter', 'elefant', 'vierbeiner']);
 const ART = {
   mensch(m, was, u) {
     const G = m.gelenke, W = [], art = m.daten.art; let P;
-    if (art === 'mech') { const s = sin(u * TAU); if (was === 'geh') { const [y1, f1] = fuss(u, .13, .08), [y2, f2] = fuss(u + .5, .13, .08); P = { h: [.012 * s, -.03 - .018 * cos(u * TAU * 2), 0], hr: [-.03, .06 * s, .02 * s], b: [-.05, -.10 * s, 0], fr: [.072, .05 + y1, f1], fl: [-.072, .05 + y2, f2], r: [.21, .50, .05 - .07 * cos(u * TAU)], l: [-.21, .50, .05 + .07 * cos(u * TAU)] }; } else if (was === 'angriff') { const z = glatt(0, .2, u) * (1 - glatt(.8, 1, u)), k = max(0, sin(u * TAU * 5)) * z * (u > .28 && u < .75 ? 1 : 0); P = { h: [0, -.03 * z, 0], r: mv([.20, .48, .03], [.19, .70, .24 - .03 * k], z), l: mv([-.20, .48, .03], [-.19, .70, .24 - .03 * (z - k)], z), b: [-.05 * z + .02 * k, 0, 0], fr: [.09, .05, -.08 * z], fl: [-.09, .05, .08 * z] }; } else if (was === 'tod') P = fallen('zivil', u); else P = { h: [0, -.01 + .004 * s, 0], b: [0, .25 * s, 0], k: [0, .3 * sin(u * TAU * 2), 0], r: [.20, .48, .04], l: [-.20, .48, .04] }; }
-    else P = was === 'geh' ? gehen(art, u) : was === 'angriff' ? angriff(art, u) : was === 'tod' ? fallen(art, u) : was === 'arbeit' ? arbeiten(u) : stehen(art, u);
+    if (art === 'mech') { const s = sin(u * TAU); if (was === 'geh' || was === 'lauf') { const [y1, f1] = fuss(u, .13, .08), [y2, f2] = fuss(u + .5, .13, .08); P = { h: [.012 * s, -.03 - .018 * cos(u * TAU * 2), 0], hr: [-.03, .06 * s, .02 * s], b: [-.05, -.10 * s, 0], fr: [.072, .05 + y1, f1], fl: [-.072, .05 + y2, f2], r: [.21, .50, .05 - .07 * cos(u * TAU)], l: [-.21, .50, .05 + .07 * cos(u * TAU)] }; } else if (was === 'angriff') { const z = glatt(0, .2, u) * (1 - glatt(.8, 1, u)), k = max(0, sin(u * TAU * 5)) * z * (u > .28 && u < .75 ? 1 : 0); P = { h: [0, -.03 * z, 0], r: mv([.20, .48, .03], [.19, .70, .24 - .03 * k], z), l: mv([-.20, .48, .03], [-.19, .70, .24 - .03 * (z - k)], z), b: [-.05 * z + .02 * k, 0, 0], fr: [.09, .05, -.08 * z], fl: [-.09, .05, .08 * z] }; } else if (was === 'tod') P = fallen('zivil', u); else P = { h: [0, -.01 + .004 * s, 0], b: [0, .25 * s, 0], k: [0, .3 * sin(u * TAU * 2), 0], r: [.20, .48, .04], l: [-.20, .48, .04] }; }
+    else P = was === 'geh' ? gehen(art, u) : was === 'lauf' ? gehen(art, u, .27, 1) : was === 'angriff' ? angriff(art, u) : was === 'tod' ? fallen(art, u) : was === 'arbeit' ? arbeiten(u) : stehen(art, u);
     menschIn(G, 0, P, null, W); return W;
   },
-  vierbeiner: (m, was, u) => vierbeiner(m.gelenke, was, u, { schritt: true, weide: /krokodil|baer/.test(m.name) ? .15 : /tiger|jaguar|leopard|wolf|fuchs/.test(m.name) ? .3 : /elefant/.test(m.name) ? .2 : 1.0 }),
+  vierbeiner: (m, was, u) => vierbeiner(m.gelenke, was, u, { weide: /krokodil|baer/.test(m.name) ? .15 : /tiger|jaguar|leopard|wolf|fuchs/.test(m.name) ? .3 : /elefant/.test(m.name) ? .2 : 1.0 }),
   reiter(m, was, u) { const G = m.gelenke, W = vierbeiner(G.slice(0, 12), was, u, { reiter: true }); if (was === 'tod') menschIn(G, 12, { ...fallen('nah', u), }, M4().makeTranslation(-.02, -m.daten.gr * .33 * glatt(.05, .6, u), 0), W); else menschIn(G, 12, reiter(m.daten.art, was, u), W[0], W); return W; },
-  elefant(m, was, u) { const G = m.gelenke, W = vierbeiner(G.slice(0, 12), was, u, { reiter: true, schritt: true }); for (const b of [12, 25]) menschIn(G, b, was === 'angriff' && b === 25 ? { ...angriff('speer', u), ...reitsitz } : { ...reiter('sitz', was, u), knie: .9, fr: [.20, .28, .16], fl: [-.20, .28, .16] }, W[0], W); return W; },
+  elefant(m, was, u) { const G = m.gelenke, W = vierbeiner(G.slice(0, 12), was, u, { reiter: true, immerSchritt: true }); for (const b of [12, 25]) menschIn(G, b, was === 'angriff' && b === 25 ? { ...angriff('speer', u), ...reitsitz } : { ...reiter('sitz', was, u), knie: .9, fr: [.20, .28, .16], fl: [-.20, .28, .16] }, W[0], W); return W; },
   gespann(m, was, u) {
     const G = m.gelenke, W = [], np = m.daten.pferde, w0 = np * 12, nl = m.daten.leute || 0, bl = G.length - nl * 13; const g = (k) => V(...G[k].slice(1));
-    for (let p = 0; p < np; p++) vierbeiner(G.slice(p * 12, p * 12 + 12), was === 'angriff' ? 'geh' : was, (u + p * .13) % 1, { reiter: true }).forEach((x, k) => { W[p * 12 + k] = x; });
+    for (let p = 0; p < np; p++) vierbeiner(G.slice(p * 12, p * 12 + 12), was === 'angriff' ? 'lauf' : was, (u + p * .13) % 1, { reiter: true }).forEach((x, k) => { W[p * 12 + k] = x; });
     const ru = was === 'geh' || was === 'angriff' ? .006 * sin(u * TAU * 3) : 0, p = was === 'tod' ? glatt(.1, .6, u) : 0; W[w0] = um(g(w0), [ru * 1.5, 0, .55 * p], [0, ru * .6 - .02 * p, 0]); for (let k = w0 + 1; k < bl; k++) W[k] = W[w0].clone().multiply(um(g(k), [was === 'geh' || was === 'angriff' ? -u * TAU : 0, 0, 0]));
     for (let l = 0; l < nl; l++) { const P = m.daten.art === 'kutsche' ? { fussMit: true, knie: .2, fr: [.08, .22, .30], fl: [-.08, .22, .30], r: [.08, .56, .22], l: [-.08, .56, .22], h: [0, 0, 0] } : l && was === 'angriff' ? angriff('bogen', u) : { ...stehen(l ? 'bogen' : 'zivil', u), ...(l ? {} : { r: [.08, .60, .24], l: [-.08, .60, .24], wr: undefined }) }; menschIn(G, bl + l * 13, P, W[w0], W); }
     return W;
@@ -180,12 +182,13 @@ ART.unbekannt = (m) => m.gelenke.map(() => M4());
 export function bewegungen(name) {
   const m = typeof name === 'string' ? MODELL.get(name) : name; if (!m || !m.gelenke) return null; if (m.takte) return m.takte;
   const D = m.daten, schl = [D.anim, D.art, D.anim === 'vierbeiner' ? m.name : '', D.schwebt, D.wurf, JSON.stringify(m.gelenke), JSON.stringify(D.tuerme || 0)].join('|'); if (fertig.has(schl)) return (m.takte = fertig.get(schl));
-  const f = ART[D.anim] || ART.unbekannt, nk = m.gelenke.length, T = {}; const was = ['steh', 'geh', 'angriff', 'tod', ...(D.art === 'arbeiter' || D.anim === 'maschine' ? ['arbeit'] : [])]; if (['fische', 'wal'].includes(D.anim)) was.length = 1;
+  const f = ART[D.anim] || ART.unbekannt, nk = m.gelenke.length, T = {}; const was = ['steh', 'geh', 'angriff', 'tod', ...(LAEUFT.has(D.anim) ? ['lauf'] : []), ...(D.art === 'arbeiter' || D.anim === 'maschine' ? ['arbeit'] : [])]; if (['fische', 'wal'].includes(D.anim)) was.length = 1;
   for (const w of was) {
     let [n, fps] = N[w]; if (w === 'steh' && (D.schrauben || D.ringe)) { n = 48; fps = 24; } if (w === 'steh' && ['fische', 'wal'].includes(D.anim)) { n = 48; fps = 8; } if (w === 'geh' && D.art === 'mech') fps = 16; if (w === 'geh' && (D.schrauben)) n = 24; if (w === 'geh' && D.anim === 'schiff') { n = 32; fps = 14; }
     const o = platz(nk, n); if (!o) return null; const einmal = w === 'angriff' || w === 'tod';
     for (let i = 0; i < n; i++) { const W = f(m, w, i / (einmal ? n - 1 : n), i); for (let k = 0; k < nk; k++) { const e = (W[k] || M4()).elements, q = ((o.y + i) * BR + (o.x + k) * 3) * 4; daten.set([e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]], q); } }
     T[w] = [o.x * 4096 + o.y, n, einmal ? -fps : fps];
   }
+  if (!T.lauf) T.lauf = T.geh || T.steh; if (!T.geh) T.geh = T.steh; if (!T.angriff) T.angriff = T.steh;
   tex.needsUpdate = true; fertig.set(schl, T); return (m.takte = T);
 }

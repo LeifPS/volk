@@ -34,9 +34,9 @@ export async function hoeheInit(renderer, dichte = 14) {
   const bild = await new Promise((ok, nein) => { const b = new Image(); b.onload = () => ok(b); b.onerror = nein; b.src = new URL('../../daten3d/boden/berg.png', import.meta.url).href; });
   const c = document.createElement('canvas'); c.width = bild.width; c.height = bild.height;
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bild, 0, 0);
-  const d = x.getImageData(0, 0, c.width, c.height).data, f = new Uint16Array(c.width * c.height);
-  for (let i = 0; i < f.length; i++) f[i] = THREE.DataUtils.toHalfFloat((d[i * 4] * 256 + d[i * 4 + 1]) / 65535);
-  bergTex = new THREE.DataTexture(f, c.width, c.height, THREE.RedFormat, THREE.HalfFloatType);
+  const d = x.getImageData(0, 0, c.width, c.height).data, f = new Float32Array(c.width * c.height);
+  for (let i = 0; i < f.length; i++) f[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 65535;
+  bergTex = new THREE.DataTexture(f, c.width, c.height, THREE.RedFormat, THREE.FloatType);
   bergTex.wrapS = bergTex.wrapT = THREE.RepeatWrapping; bergTex.magFilter = THREE.LinearFilter; bergTex.minFilter = THREE.LinearFilter; bergTex.needsUpdate = true;
   HU.tBerg.value = bergTex;
 }
@@ -79,7 +79,7 @@ float hoehe(vec2 p){
     if(f.b>3.5&&f.b<4.5){ vec2 pc=c+(z-.5)*.3; float dk=length(p-pc+rausch2(p*3.)*.03)/(.42+.2*z.x); kra+=dk<1.?(dk*dk-1.)*.24:0.; kra+=.13*exp(-pow((dk-1.05)/.2,2.)); vec2 p2=c+vec2(cos(z.y*6.3),sin(z.y*6.3))*.62; float dl=length(p-p2)/.17; kra+=dl<1.?(dl*dl-1.)*.09:0.; kra+=.05*exp(-pow((dl-1.05)/.25,2.)); }
   }
   land/=W; hil/=W; ber/=WB; bas/=max(W-wt,.0001); tief/=max(wt3,.0001); sumpf/=W; mang/=W; leer/=W;
-  float s=land-.5;
+  float s=land-.5; if(uRaum<.5)s=max(s,mix(s,.34,smoothstep(.55,.95,bel.g)));
   float tal=smoothstep(.0,.62,bel.r), bett=smoothstep(.6,.86,bel.r+.05*(rausch(p*5.)-.5));
   float k1=rausch(p*1.15+11.), k2=rausch(p*2.7+5.);
   float kuppe=smoothstep(.18,.9,k1*.72+k2*.28);
@@ -91,8 +91,8 @@ float hoehe(vec2 p){
   lh=max(lh,bas+vul*(1.-flach*.6));
   lh+=.035*(rausch(p*.6)-.5)*(1.-flach);
   if(sumpf>.02)lh=mix(lh,.02+.075*(rausch(p*2.4)-.42),smoothstep(.2,.7,sumpf)*(1.-flach));
-  if(mang>.02)lh=mix(lh,-.012+.08*(rausch(p*2.9)-.45),smoothstep(.2,.7,mang));
-  lh+=kra*(1.-flach);
+  if(mang>.02)lh=mix(lh,-.012+.08*(rausch(p*2.9)-.45),smoothstep(.2,.7,mang)*(1.-flach));
+  lh=mix(lh,max(lh,.085),flach); lh+=kra*(1.-flach);
   float h;
   if(uRaum>.5){ float x=clamp(s/.3,0.,1.); h=s>0.?mix(-.9,lh+.05,sqrt(x)):-.9-2.*smoothstep(0.,.3,-s); h+=(rausch(p*3.)-.5)*.12*(1.-x); return h; }
   if(s>0.)h=lh*pow(clamp(s/.24,0.,1.),.8); else { float x=clamp(-s/.45,0.,1.); h=-tief*(.32*smoothstep(0.,.25,x)+.68*x*x)-.03*smoothstep(0.,.06,-s); h+=.05*(rausch(p*1.7)-.5)*x; }
@@ -130,33 +130,34 @@ class Maler {
 }
 export function bezier(a, k, b, n) { const l = []; for (let q = 0; q <= n; q++) { const u = q / n, v = 1 - u; l.push([v * v * a[0] + 2 * v * u * k[0] + u * u * b[0], v * v * a[1] + 2 * v * u * k[1] + u * u * b[1]]); } return l; }
 
-/** Flusslauf je Feld als Kurven durch die Kantenmitten (Mitte leicht versetzt = Mäander). */
-export function flussStuecke(e) {
+/** Flusslauf je Feld als Kurven durch die Kantenmitten (Mitte leicht versetzt = Mäander). Bebaute Felder (radius > 0) umfließt er am Rand. */
+export function flussStuecke(e, radius = null) {
   const E = EBENEN[e], k = karte(), l = [];
   if (e === 1) return l;
   const zufluss = new Map();
   for (let j = 0; j < E.anzahl; j++) { const i = E.start + j, f = k.fluss[i]; if (f >= 1 && f <= 6) { const n = nachbar(i, f - 1); if (n >= 0) { if (!zufluss.has(n)) zufluss.set(n, []); zufluss.get(n).push((f - 1 + 3) % 6); } } }
   for (let j = 0; j < E.anzahl; j++) {
     const i = E.start + j, f = k.fluss[i]; if (!f) continue;
-    const [x, z] = mitte(i), m = [x + (hash01(i, 401) - .5) * .5, z + (hash01(i, 402) - .5) * .5];
+    const [x, z] = mitte(i), m = [x + (hash01(i, 401) - .5) * .5, z + (hash01(i, 402) - .5) * .5], rad = radius?.(i) || 0;
     const kante = (r) => { const d = richtung(r), q = (hash01(Math.min(i, nachbar(i, r)), 403 + (r % 3)) - .5) * .3; return [x + d[0] * S3 / 2 - d[1] * q * (r < 3 ? 1 : -1), z + d[1] * S3 / 2 + d[0] * q * (r < 3 ? 1 : -1)]; };
+    /** am Rand entlang von Kante a nach Kante b */
+    const rand = (a, b, halb = false) => { const A = kante(a), B = halb ? null : kante(b); let w0 = Math.atan2(A[1] - z, A[0] - x), w1 = halb ? w0 + (hash01(i, 404) < .5 ? 1 : -1) * 1.1 : Math.atan2(B[1] - z, B[0] - x), dw = w1 - w0; while (dw > Math.PI) dw -= 2 * Math.PI; while (dw < -Math.PI) dw += 2 * Math.PI; if (!halb && Math.abs(Math.abs(dw) - Math.PI) < .5 && dw < 0 && Math.sin(w0 + dw / 2) > 0) dw += 2 * Math.PI; const n = 16, P = []; for (let q = 0; q <= n; q++) { const u = q / n, w = w0 + dw * u, r0 = Math.hypot(A[0] - x, A[1] - z), r1 = B ? Math.hypot(B[0] - x, B[1] - z) : rad, s = Math.min(1, Math.min(u, B ? 1 - u : 1) * 5), r = (r0 * (1 - u) + r1 * u) * (1 - s) + rad * s; P.push([x + Math.cos(w) * r, z + Math.sin(w) * r]); } return P; };
     const aus = f <= 6 ? kante(f - 1) : null, zu = zufluss.get(i) || [];
     if (aus) { const n = nachbar(i, f - 1); if (n >= 0 && !k.fluss[n]) { const d = richtung(f - 1); l.push({ feld: i, pkt: [aus, [aus[0] + d[0] * .25, aus[1] + d[1] * .25], [aus[0] + d[0] * .5, aus[1] + d[1] * .5]], muendung: true }); } }
-    if (!zu.length && aus) l.push({ feld: i, pkt: bezier([m[0], m[1]], [m[0] * .5 + aus[0] * .5 + .08, m[1] * .5 + aus[1] * .5], aus, 10), quelle: true });
-    for (const r of zu) l.push({ feld: i, pkt: aus ? bezier(kante(r), m, aus, 12) : bezier(kante(r), m, m, 8) });
+    if (!zu.length && aus) { l.push({ feld: i, pkt: rad ? rand(f - 1, 0, true).reverse() : bezier([m[0], m[1]], [m[0] * .5 + aus[0] * .5 + .08, m[1] * .5 + aus[1] * .5], aus, 10), quelle: true, eng: !!rad }); }
+    for (const r of zu) l.push({ feld: i, eng: !!rad, pkt: rad ? rand(r, f - 1, !aus) : aus ? bezier(kante(r), m, aus, 12) : bezier(kante(r), m, m, 8) });
   }
   return l;
 }
 
-let grundMaler = [null, null];
+/** Radius, in dem ein Fluss das Feld umfließt (0 = mitten hindurch); von den Bauten gesetzt */
+let flussRadius = () => 0;
+export function flussRadiusSetzen(f) { flussRadius = f; }
+let oasen = null;
 function belagMalen(e, zusatz) {
-  const S = STAND[e];
-  if (!grundMaler[e]) {
-    const m = new Maler();
-    for (const s of flussStuecke(e)) m.band(s.pkt, s.quelle ? (u) => .16 + .2 * u : s.muendung ? (u) => .36 + .16 * u : .36, [1, 0, 0, 0]);
-    if (e === 0) { const k = karte(); const oase = GELAENDE.findIndex((g) => g.id === 'oase'); for (let i = 0; i < EBENEN[0].anzahl; i++) if (k.gelaende[i] === oase) { const [x, z] = mitte(i); m.scheibe(x + .1, z - .12, .16, .5, [1, 0, 0, 0], 24, .35, i); } }
-    grundMaler[e] = m;
-  }
+  const S = STAND[e], m = new Maler(), grundMaler = [m, m];
+  for (const s of flussStuecke(e, flussRadius)) m.band(s.pkt, s.quelle ? (u) => .16 + (s.eng ? .12 : .2) * u : s.muendung ? (u) => .36 + .16 * u : s.eng ? (u) => .27 + .09 * Math.pow(Math.abs(u * 2 - 1), 4) : .36, [1, 0, 0, 0]);
+  if (e === 0) { if (!oasen) { oasen = []; const k = karte(), oase = GELAENDE.findIndex((g) => g.id === 'oase'); for (let i = 0; i < EBENEN[0].anzahl; i++) if (k.gelaende[i] === oase) oasen.push(i); } for (const i of oasen) { if (flussRadius(i)) continue; const [x, z] = mitte(i); m.scheibe(x + .1, z - .12, .16, .5, [1, 0, 0, 0], 24, .35, i); } }
   const alle = [grundMaler[e], zusatz].filter(Boolean);
   const g = new THREE.BufferGeometry(); const p = [], w = []; for (const m of alle) { for (const v of m.p) p.push(v); for (const v of m.w) w.push(v); }
   if (!p.length) p.push(0, 0, 0, 0, 0, 0, 0, 0, 0), w.push(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -167,24 +168,26 @@ function belagMalen(e, zusatz) {
 
 function ziel(b, h, format, typ, o = {}) { const t = new THREE.WebGLRenderTarget(b, h, { format, type: typ, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, ...o }); return t; }
 
-/** Höhenkarte einer Ebene berechnen. zusatz: Maler mit geebneten Plätzen, Wegen usw. */
-export function hoehenBerechnen(e, zusatz = null) {
+/** Höhenkarte einer Ebene berechnen. zusatz: Maler mit geebneten Plätzen, Wegen usw.; bereich [x0, z0, x1, z1]: nur diesen Ausschnitt. */
+export function hoehenBerechnen(e, zusatz = null, bereich = null) {
   const m = masse(e), E = EBENEN[e];
-  let S = STAND[e];
+  let S = STAND[e]; if (!S) bereich = null;
   if (!S) {
     const b = Math.floor(m.b * DICHTE), h = Math.floor(m.h * DICHTE), kb = Math.floor(m.b * KLEIN), kh = Math.floor(m.h * KLEIN);
     const T = felderTexturen(e);
-    S = STAND[e] = { ...T, b, h, kb, kh, belag: ziel(b, h, THREE.RGBAFormat, THREE.UnsignedByteType), hoehe: ziel(b, h, THREE.RedFormat, THREE.FloatType), mulde: ziel(b >> 1, h >> 1, THREE.RGBAFormat, THREE.UnsignedByteType), klein: ziel(kb, kh, THREE.RGBAFormat, THREE.UnsignedByteType), daten: null };
+    S = STAND[e] = { ...T, b, h, kb, kh, belag: ziel(b, h, THREE.RGBAFormat, THREE.UnsignedByteType), hoehe: ziel(b, h, THREE.RedFormat, THREE.FloatType), mulde: ziel(b >> 1, h >> 1, THREE.RGBAFormat, THREE.UnsignedByteType), klein: ziel(kb, kh, THREE.RGBAFormat, THREE.UnsignedByteType, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }) };
   }
+  const teil = (t) => { if (!bereich) { t.scissorTest = false; return [0, 0, t.width, t.height]; } const fx = t.width / m.b, fz = t.height / m.h, x = Math.max(0, Math.floor(bereich[0] * fx)), y = Math.max(0, Math.floor(bereich[1] * fz)), w = Math.min(t.width, Math.ceil(bereich[2] * fx)) - x, h = Math.min(t.height, Math.ceil(bereich[3] * fz)) - y; t.scissorTest = true; t.scissor.set(x, y, Math.max(1, w), Math.max(1, h)); return [x, y, Math.max(1, w), Math.max(1, h)]; };
   uniformsSetzen(e);
+  teil(S.belag); teil(S.hoehe); teil(S.mulde); const [kx, ky, kw, kh2] = teil(S.klein);
   belagMalen(e, zusatz);
   matHoehe.uniforms.uRaum.value = e;
   HU.tHoehe.value = null; vollbild(gl, matHoehe, S.hoehe); HU.tHoehe.value = S.hoehe.texture;
   HU.tMulde.value = null; vollbild(gl, matMulde, S.mulde); HU.tMulde.value = S.mulde.texture;
   vollbild(gl, matPack, S.klein);
-  const px = new Uint8Array(S.kb * S.kh * 4); gl.readRenderTargetPixels(S.klein, 0, 0, S.kb, S.kh, px);
+  const px = new Uint8Array(kw * kh2 * 4); gl.readRenderTargetPixels(S.klein, kx, ky, kw, kh2, px);
   const d = S.daten || new Float32Array(S.kb * S.kh);
-  for (let i = 0; i < d.length; i++) d[i] = HMIN + HSP * (px[i * 4] / 255 + px[i * 4 + 1] / 65025 + px[i * 4 + 2] / 16581375);
+  for (let z = 0; z < kh2; z++) for (let x = 0, q = z * kw * 4, o = (ky + z) * S.kb + kx; x < kw; x++, q += 4, o++) d[o] = HMIN + HSP * (px[q] / 255 + px[q + 1] / 65025 + px[q + 2] / 16581375);
   S.daten = d; S.m = m;
 }
 export function uniformsSetzen(e) {

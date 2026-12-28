@@ -9,6 +9,11 @@ import { Licht } from './licht.js';
 import { Bildaufbau, PU } from './nachbearbeitung.js';
 import * as K from './kamera.js';
 import { natur } from './natur.js';
+import { bauten } from './bauten.js';
+import { einheiten } from './einheiten.js';
+import { wackeln } from './effekte.js';
+import { XU, markenSetzen, punktSetzen } from './marken.js';
+import { bewegungInit } from './bewegung.js';
 import { MU } from './modelle.js';
 import { umkreis } from '../../shared/hex.js';
 import { hash01 } from '../../shared/zufall.js';
@@ -17,15 +22,15 @@ import { Z, erkundet, aktuellesFeld, serverJetzt, volk, stadt, an } from '../ker
 
 export { kamera, zentriereAuf, zoomen, verschieben, begrenzen, feldBeiSchirm, schirm } from './kamera.js';
 export const zoomAuf = (z, x, y) => K.zoomAufWeite(30 / z, x, y);
-export const overlay = { pfad: null, ziele: null, reichweite: null, gueltig: null, beschriftung: null, hover: -1, markierung: null, linse: null };
+export const overlay = { bewegung: null, pfad: null, ziele: null, reichweite: null, gueltig: null, beschriftung: null, hover: -1, markierung: null, linse: null };
 export const optionen = { tagnacht: true, wetter: true, raster: true, schatten: 'hoch', aufloesung: 1 };
 export const leistung = { ms: 0, bilder: 0 };
 
 let cv, gl, bild, licht, nebel, gelaende, wasser, bereit = false, sichtbar = new Set(), sichtAlt = -1, letzte = 0, breite = 1, hoehe = 1;
 export const szene = new THREE.Scene();
 /** Weitere Teile der Karte (Natur, Städte, Einheiten ...) melden sich hier an: { aufbauen?(), aendern?(gruppen), schritt?(t, dt, ansicht), ebene?(e) } */
-export const teile = [natur];
-let fertig = 0, neuBoden = null;
+export const teile = [natur, bauten, einheiten];
+let fertig = 0, letzterMaler = [null, null];
 
 /** Renderer anlegen und Grafikdaten laden. melden(text, anteil) für den Ladebildschirm. */
 export async function init(canvas, melden = () => {}) {
@@ -38,7 +43,8 @@ export async function init(canvas, melden = () => {}) {
   licht = new Licht(szene, gl); if (test === 'test') licht.sonne.shadow.mapSize.set(2048, 2048);
   bild = new Bildaufbau(gl); nebel = new Nebel(gl); gelaende = new Gelaende(szene); wasser = new Wasser(szene);
   await gelaendeLaden((p) => melden('Die Welt wird gemalt …', p));
-  PU.tRausch.value = GU.tRausch.value;
+  PU.tRausch.value = GU.tRausch.value; bewegungInit();
+  bauten.bodenRueckruf((maler, bereich) => { letzterMaler[aktiveEbene()] = maler; hoehenBerechnen(aktiveEbene(), maler, bereich); });
   for (const t of teile) { await t.laden?.(gl, melden); t.init?.(szene, gl); }
   groesse(); addEventListener('resize', groesse);
   an('aenderung', (x) => { sichtAlt = -1; for (const t of teile) t.aendern?.(x.voll ? null : x.gruppen); });
@@ -47,10 +53,8 @@ export async function init(canvas, melden = () => {}) {
   bereit = true;
   if (test !== 'test') requestAnimationFrame(schleife);
 }
-/** Boden (Höhenkarte) neu berechnen lassen, z. B. nach einer Stadtgründung: maler() liefert die geebneten Plätze. */
-export function bodenNeu(maler) { neuBoden = maler; }
 function ebeneAufbauen() {
-  const e = aktiveEbene(); hoehenBerechnen(e, null); GU.uRaum.value = e; PU.uRaum.value = e; wasser.netz.visible = e === 0; szene.background = null;
+  const e = aktiveEbene(); hoehenBerechnen(e, letzterMaler[e]); GU.uRaum.value = e; PU.uRaum.value = e; wasser.netz.visible = e === 0; szene.background = null;
   if (cv) K.nachEbenenwechsel(); sichtAlt = -1; for (const t of teile) t.ebene?.(e);
 }
 function groesse() {
@@ -88,7 +92,6 @@ function kachelnPruefen() { // welche 6x6-Kacheln enthalten erkundetes Gebiet?
 let zeitAnteil = 0;
 export function schritt(t) {
   const dt = Math.min(.1, (t - letzte) / 1000 || .016); letzte = t; const t0 = performance.now(), e = aktiveEbene();
-  if (neuBoden) { const m = neuBoden(); neuBoden = null; hoehenBerechnen(e, m); }
   uniformsSetzen(e); K.kameraSchritt(dt); GU.uZeit.value = WU.uZeit.value = PU.uZeit.value = t / 1000;
   const nah = Math.max(0, Math.min(1, 1 - (K.kamera.weite - 16) / 40)); GU.uNah.value = WU.uNah.value = nah;
   const bewegt = Z.ansicht && Object.values(Z.ansicht.einheiten).some((x) => x.pfad && x.pfad.length);
@@ -100,12 +103,16 @@ export function schritt(t) {
   const n = licht.nacht; MU.uNacht.value = n; MU.uWind.value = wetter === 'regen' ? 1.8 : 1; PU.uTon.value.set(1 - .22 * n, 1 - .13 * n, 1 + .10 * n); PU.uBelichtung.value = 1.0 + .16 * n; GU.uJahr.value = Z.ansicht?.welt?.jahreszeit === 3 ? 1 : 0;
   if (kachelErkundet) { const { nb, d } = kachelErkundet; gelaende.waehlen(e, s.rechteck, K.kamera.weite < 17 ? 0 : K.kamera.weite < 38 ? 1 : 2, (x, z) => d[Math.round(z / 6) * nb + Math.round(x / 6)]); }
   wasser.folgen(s.rechteck);
+  XU.uPuls.value = .5 + .5 * Math.sin(t / 260); XU.uGrenzen.value = optionen.grenzen === false ? 0 : 1; markenSetzen(e, overlay); punktSetzen(XU.uZeiger, overlay.hover, e); punktSetzen(XU.uWahl, wahlFeld(), e);
+  { const m = overlay.markierung, r = m ? (m.bis - performance.now()) / 1600 : 0; if (m && r > 0 && ebeneVon(m.feld) === e) { const [x, z] = mitte(m.feld); XU.uFund.value.set(x, z, Math.min(1, r), r % 1); } else XU.uFund.value.z = 0; }
   const lage = { t, dt, e, nah, boden: s, nacht: n, wetter, sichtbar, kam: K.kam3d };
   if (Z.ansicht) for (const x of teile) x.schritt?.(lage);
+  if (wackeln > 0) { const w = wackeln * wackeln * .12 * K.kamera.weite / 20; K.kam3d.position.x += Math.sin(t * .061) * w; K.kam3d.position.y += Math.sin(t * .083) * w; K.kam3d.updateMatrixWorld(); }
   gl.info.reset(); bild.zeichnen(szene, K.kam3d);
   if (Z.ansicht) fertig++;
   const ms = performance.now() - t0; leistung.ms = leistung.ms ? leistung.ms * .95 + ms * .05 : ms; leistung.bilder++;
 }
+function wahlFeld() { const w = Z.auswahl, a = Z.ansicht; if (!w || !a) return -1; if (w.art === 'einheit') return a.einheiten[w.id] ? aktuellesFeld(a.einheiten[w.id]) : -1; if (w.art === 'stadt') return a.staedte[w.id]?.feld ?? -1; return w.art === 'feld' ? w.id : -1; }
 function schleife(t) { requestAnimationFrame(schleife); if (!document.hidden) { try { schritt(t); } catch (x) { console.error(x); } } }
 export const renderer = () => gl;
 export const nachtAnteil = () => licht?.nacht || 0;
@@ -117,4 +124,4 @@ export function wetterJetzt(t = serverJetzt()) {
   return h < (jz === 3 ? .25 : .04) ? 'schnee' : h < .22 ? 'regen' : h < .3 ? 'nebel' : 'klar';
 }
 export function objektBei(sx, sy) { for (const t of teile) { const o = t.treffer?.(sx, sy); if (o) return o; } return null; }
-void feldBei; void ebeneVon;
+void feldBei;
