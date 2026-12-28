@@ -6,7 +6,7 @@ const F = (h) => new THREE.Color(h);
 // Tagesphasen: Zeit, Sonnenfarbe, Stärke, Himmel, Boden, Umgebungsstärke, Höhe der Sonne, Belichtung
 const PHASEN = [
   [0, '#ffd2a0', 2.5, '#a9c4e8', '#a08868', 1.15, .62], [.07, '#fff0d6', 3.7, '#b4d0f4', '#9c8c70', 1.02, .72], [.3, '#fff5e2', 4.1, '#b6d5f9', '#9c8e72', 1.04, .82], [.56, '#ffeac8', 3.7, '#b2cbf2', '#9c866a', 1.0, .72],
-  [.66, '#ffa868', 2.6, '#a8a4d2', '#8f6f66', 1.05, .5], [.73, '#8fa8ff', 1.15, '#5a70b8', '#3a4468', 1.15, .7], [.9, '#8fa8ff', 1.15, '#566cb4', '#38426a', 1.15, .7], [.96, '#ffb890', 1.7, '#8b98cc', '#75645f', 1.05, .5], [1, '#ffd2a0', 2.5, '#a9c4e8', '#a08868', 1.15, .62],
+  [.66, '#ffa868', 2.6, '#a8a4d2', '#8f6f66', 1.05, .5], [.73, '#a8bcf2', 1.55, '#7f90bd', '#4a506c', 1.30, .7], [.9, '#a8bcf2', 1.55, '#7a8cba', '#484e6a', 1.30, .7], [.96, '#ffb890', 1.7, '#8b98cc', '#75645f', 1.05, .5], [1, '#ffd2a0', 2.5, '#a9c4e8', '#a08868', 1.15, .62],
 ];
 export class Licht {
   constructor(szene, gl) {

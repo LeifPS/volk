@@ -103,7 +103,7 @@ export function schritt(t) {
   const bewegt = Z.ansicht && Object.values(Z.ansicht.einheiten).some((x) => x.pfad && x.pfad.length);
   if (sichtAlt < 0 || (bewegt && t - sichtAlt > 250) || t - sichtAlt > 1500) { sichtbar = sichtBerechnen(); sichtAlt = t; if (Z.ansicht) { nebel.setzen(e, erkundet, sichtbar); kachelnPruefen(); } }
   const nt = nebel.schritt(e, dt); PU.tNebel.value = nt; GU.tNebel.value = nt;
-  const s = K.sichtbarerBoden(1.5), wetter = e === 0 && optionen.wetter ? wetterJetzt() : 'klar';
+  const s = K.sichtbarerBoden(1.5), wetter = optionen.wetterFest || (e === 0 && optionen.wetter ? wetterJetzt() : 'klar');
   zeitAnteil = typeof optionen.zeit === 'number' ? optionen.zeit : optionen.tagnacht ? tageszeit() : .3; licht.setzen(zeitAnteil, { raum: e === 1, wetter }); licht.schattenFolgen(s.ecken);
   PU.uDunst.value += ((wetter === 'nebel' ? .55 : wetter === 'klar' ? .0 : .16) - PU.uDunst.value) * Math.min(1, dt); WU.uRegen.value = wetter === 'regen' ? 1 : 0;
   const n = licht.nacht; MU.uNacht.value = n; MU.uWind.value = wetter === 'regen' ? 1.8 : 1; PU.uTon.value.set(1 - .22 * n, 1 - .13 * n, 1 + .10 * n); PU.uBelichtung.value = 1.0 + .16 * n; GU.uJahr.value = Z.ansicht?.welt?.jahreszeit === 3 ? 1 : 0;

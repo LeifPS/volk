@@ -46,7 +46,7 @@ uniform sampler2D tHoehe, tNeigung, tBerg, tMulde, tBelag, tStoff, tRausch; unif
 varying vec3 vWelt; varying float vTief;
 vec3 gFarbe; vec3 gNormal; float gRau, gAO, gGlut;
 struct Stoff { vec3 f; vec3 n; };
-Stoff boden(vec2 p, float l, float mass){ vec2 u=p/mass; Stoff s; vec3 a=texture(tBoden,vec3(u,l)).rgb; vec3 mi=textureLod(tBoden,vec3(u,l),9.).rgb; a=mix(mi,a,mix(.42,.66,uNah)); vec3 b=texture(tBoden,vec3(u.yx*vec2(-.37,.37)+.31,l)).rgb; s.f=a*mix(vec3(1.),b/max(vec3(.02),vec3(dot(b,vec3(.33)))),.0)*(.72+.56*smoothstep(.1,.9,dot(b,vec3(.33))/max(.02,dot(textureLod(tBoden,vec3(u,l),9.).rgb,vec3(.33)))*.5)); vec3 n=texture(tBodenN,vec3(u,l)).rgb; s.n=vec3(n.xy*2.-1.,n.z); return s; }
+Stoff boden(vec2 p, float l, float mass){ vec2 u=p/mass; Stoff s; vec3 a=texture(tBoden,vec3(u,l)).rgb; vec3 mi=textureLod(tBoden,vec3(u,l),9.).rgb; a=mix(mi,a,mix(.36,.58,uNah)); vec3 b=texture(tBoden,vec3(u.yx*vec2(-.37,.37)+.31,l)).rgb; s.f=a*mix(vec3(1.),b/max(vec3(.02),vec3(dot(b,vec3(.33)))),.0)*(.72+.56*smoothstep(.1,.9,dot(b,vec3(.33))/max(.02,dot(textureLod(tBoden,vec3(u,l),9.).rgb,vec3(.33)))*.5)); vec3 n=texture(tBodenN,vec3(u,l)).rgb; s.n=vec3(n.xy*2.-1.,n.z); return s; }
 Stoff misch(Stoff a, Stoff b, float t){ t=smoothstep(.5-.24,.5+.24,t+(b.n.z-a.n.z)*.35*(1.-abs(t*2.-1.))); Stoff s; s.f=mix(a.f,b.f,t); s.n=mix(a.n,b.n,t); return s; }
 uniform vec4 uKugel[3]; float kugelRand(vec2 p){ float r=9.; for(int i=0;i<3;i++)r=min(r,length((p-uKugel[i].xy)/uKugel[i].z)); return r; }
 void gelaendeFarbe(){
