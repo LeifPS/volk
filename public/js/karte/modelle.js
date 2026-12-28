@@ -45,16 +45,21 @@ void stapelLaden; void paketTeil;
 
 // ---------- Materialien ----------
 const VERT = /* glsl */`
-attribute vec4 farbe; attribute vec4 stoff; attribute vec4 iOrt; attribute vec4 iFarbe; attribute vec4 iAnim;
+attribute vec4 farbe; attribute vec4 stoff; uniform float uZeit, uWind; attribute vec4 iOrt; attribute vec4 iFarbe; attribute vec4 iAnim;
 varying vec4 vFarbe; varying vec3 vOrt; varying vec3 vNo; varying vec3 vVolk; varying float vBau; flat varying vec4 vStoff; varying vec2 vUvL; varying float vMisch;
-uniform float uZeit, uWind;
+#if !defined(KNOCHEN) && !defined(LAUB)
+attribute vec4 knochen;
+/** Drehende Teile (Windräder, Zahnräder, Radar): knochen = Kennzahl, Drehpunkt */
+void teilDrehen(inout vec3 p, inout vec3 n, float phase){ float k=knochen.x; if(k<.5)return; vec3 o=(knochen.yzw-128.)/80.; float art=k>192.5?k-193.:floor((k-1.)/64.); vec3 a=vec3(0.,1.,0.); if(k<192.5){ float w=mod(k-1.,64.)/64.*6.28319; a=vec3(cos(w),0.,-sin(w)); }
+  float w=art<.5?uZeit*.9+phase:art<1.5?uZeit*7.+phase:sin(uZeit*1.5+phase)*.38; float c=cos(w),s=sin(w); vec3 q=p-o; p=o+q*c+cross(a,q)*s+a*dot(a,q)*(1.-c); n=n*c+cross(a,n)*s+a*dot(a,n)*(1.-c); }
+#endif
 mat3 dreheY(float w){ float c=cos(w),s=sin(w); return mat3(c,0.,-s, 0.,1.,0., s,0.,c); }
 #ifdef KNOCHEN
 attribute vec4 knochen; attribute vec4 iTakt; uniform sampler2D tKnochen;
-mat4 knochenMatrix(float zeile, float k){ int x=int(k)*3; int y=int(zeile); vec4 a=texelFetch(tKnochen,ivec2(x,y),0), b=texelFetch(tKnochen,ivec2(x+1,y),0), c=texelFetch(tKnochen,ivec2(x+2,y),0); return transpose(mat4(a,b,c,vec4(0.,0.,0.,1.))); }
+mat4 knochenMatrix(float zeile, float k){ int zi=int(zeile+.5); int sp=zi/4096; int x=(int(k+.5)+sp)*3; int y=zi-sp*4096; vec4 a=texelFetch(tKnochen,ivec2(x,y),0), b=texelFetch(tKnochen,ivec2(x+1,y),0), c=texelFetch(tKnochen,ivec2(x+2,y),0); return transpose(mat4(a,b,c,vec4(0.,0.,0.,1.))); }
 mat4 haltung(){ // iTakt: erste Zeile, Bilder, Bilder je Sekunde (negativ = einmal), Startzeit
-  float t=(uZeit-iTakt.w)*abs(iTakt.z); float n=iTakt.y; float f=iTakt.z<0.?clamp(t,0.,n-1.001):mod(t,n); float a=floor(f), b=iTakt.z<0.?a+1.:mod(a+1.,n), u=f-a;
-  mat4 A=knochenMatrix(iTakt.x+a,knochen.x)*knochen.z+knochenMatrix(iTakt.x+a,knochen.y)*(1.-knochen.z); mat4 B=knochenMatrix(iTakt.x+b,knochen.x)*knochen.z+knochenMatrix(iTakt.x+b,knochen.y)*(1.-knochen.z); return A*(1.-u)+B*u; }
+  float t=(uZeit-iTakt.w)*abs(iTakt.z); float n=iTakt.y; float kg=knochen.z/255.; float f=iTakt.z<0.?clamp(t,0.,n-1.001):mod(t,n); float a=floor(f), b=iTakt.z<0.?a+1.:mod(a+1.,n), u=f-a;
+  mat4 A=knochenMatrix(iTakt.x+a,knochen.x)*kg+knochenMatrix(iTakt.x+a,knochen.y)*(1.-kg); mat4 B=knochenMatrix(iTakt.x+b,knochen.x)*kg+knochenMatrix(iTakt.x+b,knochen.y)*(1.-kg); return A*(1.-u)+B*u; }
 #endif
 `;
 const FRAG = /* glsl */`
@@ -63,9 +68,9 @@ uniform highp sampler2DArray tDetail; uniform sampler2D tLaub; uniform float uNa
 float gR, gM, gA; vec3 gN, gE;
 void formFarbe(inout vec3 c){
   gE=vec3(0.); gA=vFarbe.a; float z=vStoff.w; vec3 grund=pow(vFarbe.rgb,vec3(2.2)); if(z>.5&&z<1.5||z>4.5&&z<5.5)grund*=vVolk;
-  vec3 n=normalize(vNo); vec3 b=abs(n); float g=GROB; vec2 u; vec3 T,B; if(b.y>max(b.x,b.z)*1.02){ if(b.x>b.z){ u=vec2(vOrt.z,vOrt.x*-sign(n.x)); T=vec3(0,0,1); B=vec3(-sign(n.x),0,0); } else { u=vec2(vOrt.x,vOrt.z*-sign(n.z+.0001)); T=vec3(1,0,0); B=vec3(0,0,-sign(n.z+.0001)); } } else if(b.x>b.z){ u=vec2(vOrt.z,vOrt.y); T=vec3(0,0,1); B=vec3(0,1,0); } else { u=vec2(vOrt.x,vOrt.y); T=vec3(1,0,0); B=vec3(0,1,0); }
-  vec3 d=texture(tDetail,vec3(u*vec2(1.,-1.)*g,vStoff.x)).rgb; c=grund*mix(1.,d.r*1.12,.92); vec2 dn=(d.gb*2.-1.)*mix(.35,1.,uNah); gN=normalize(n+T*dn.x*.9-B*dn.y*.9);
-  gR=vStoff.y/255.; gM=vStoff.z/255.; c*=.96+.10*vMisch;
+  vec3 n=normalize(vNo); vec3 b=abs(n); float g=GROB; float tech=step(15.5,vStoff.x)*step(vStoff.x,16.5); if(tech>.5)g=min(g,3.2); vec2 u; vec3 T,B; if(b.y>max(b.x,b.z)*1.02){ if(b.x>b.z){ u=vec2(vOrt.z,vOrt.x*-sign(n.x)); T=vec3(0,0,1); B=vec3(-sign(n.x),0,0); } else { u=vec2(vOrt.x,vOrt.z*-sign(n.z+.0001)); T=vec3(1,0,0); B=vec3(0,0,-sign(n.z+.0001)); } } else if(b.x>b.z){ u=vec2(vOrt.z,vOrt.y); T=vec3(0,0,1); B=vec3(0,1,0); } else { u=vec2(vOrt.x,vOrt.y); T=vec3(1,0,0); B=vec3(0,1,0); }
+  vec3 d=texture(tDetail,vec3(u*vec2(1.,-1.)*g,vStoff.x)).rgb; c=grund*mix(1.,d.r*1.12,mix(.92,.55,tech)); vec2 dn=(d.gb*2.-1.)*mix(.35,1.,uNah)*(1.-.45*tech); gN=normalize(n+T*dn.x*.9-B*dn.y*.9);
+  gR=vStoff.y/255.; gM=vStoff.z/255.*.6; c*=.96+.10*vMisch;
   if(z>1.5&&z<2.5||z>4.5&&z<5.5)gE=grund*(1.1+1.5*uNacht); else if(z>2.5&&z<3.5){ vec2 zelle=floor(u*g*8.); float an=fract(sin(dot(zelle+floor(vMisch*9.),vec2(12.99,78.2)))*43758.5); float f=vStoff.x>16.5?1.-smoothstep(.45,.62,d.r):vStoff.x>12.5&&vStoff.x<13.5?step(.38,d.r):1.; gE=vec3(1.,.66,.28)*uNacht*step(.45,an)*f*1.15; }
   else if(z>5.5)gE=grund*(.28+.5*uNacht);
 }`;
@@ -79,7 +84,7 @@ function basis(o) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + kopf + VERT)
       .replace('#include <beginnormal_vertex>', VN).replace('#include <begin_vertex>', VP);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + kopf + FRAG)
-      .replace('#include <map_fragment>', o.laub ? 'vec4 lt=texture2D(tLaub,vUvL); diffuseColor.a=clamp((lt.a-.42)/max(fwidth(lt.a),.0001)+.5,0.,1.); diffuseColor.rgb=pow(vFarbe.rgb,vec3(1.9))*(.62+1.15*lt.r)*(.88+.24*vMisch)*1.22; gR=.95; gM=0.; gA=vFarbe.a; gE=vec3(0.);' : 'formFarbe(diffuseColor.rgb); if(vBau<0.)discard;')
+      .replace('#include <map_fragment>', o.laub ? 'vec4 lt=texture2D(tLaub,vUvL); diffuseColor.a=clamp((lt.a-.42)/max(fwidth(lt.a),.0001)+.5,0.,1.); diffuseColor.rgb=pow(vFarbe.rgb,vec3(1.9))*(.62+1.15*lt.r)*(.88+.24*vMisch)*1.22; { float hl=dot(diffuseColor.rgb,vec3(.33)); diffuseColor.rgb/=1.+max(0.,hl-.10)*2.6; } gR=.95; gM=0.; gA=vFarbe.a; gE=vec3(0.);' : 'formFarbe(diffuseColor.rgb); if(vBau<0.)discard;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gM;')
       .replace('#include <normal_fragment_maps>', o.laub ? 'normal=normalize((viewMatrix*vec4(normalize(vNo),0.)).xyz);' : 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gA; reflectedLight.indirectSpecular*=gA; reflectedLight.directDiffuse*=mix(1.,gA,.45);' + (o.laub ? ' reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*.085;' : ''))
@@ -93,12 +98,18 @@ const VN = `mat3 dr=dreheY(iOrt.w);
 #ifdef KNOCHEN
  mat4 ht=haltung(); vec3 objectNormal=dr*(mat3(ht)*normal);
 #else
- vec3 objectNormal=dr*normal;
+ vec3 sp=position, sn=normal;
+ #ifndef LAUB
+ teilDrehen(sp,sn,iOrt.x*3.1+iOrt.z*1.7);
+ #endif
+ vec3 objectNormal=dr*sn;
 #endif
 `;
-const VP = `vec3 lp=position;
+const VP = `
 #ifdef KNOCHEN
- lp=(ht*vec4(lp,1.)).xyz;
+ vec3 lp=(ht*vec4(position,1.)).xyz;
+#else
+ vec3 lp=sp;
 #endif
  vOrt=position*iFarbe.w; vBau=iAnim.z>0.?iAnim.z-position.y:1.; vFarbe=farbe; vStoff=stoff; vVolk=iFarbe.rgb; vMisch=iAnim.x; vNo=objectNormal;
  vec3 transformed=dr*(lp*iFarbe.w)+iOrt.xyz;
@@ -110,7 +121,7 @@ function tiefe(o) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: o.laub ? THREE.DoubleSide : THREE.FrontSide });
   if (o.laub) { m.alphaTest = .5; m.map = null; }
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, MU); const kopf = (o.knochen ? '#define KNOCHEN\n' : '') + (o.laub ? '#define LAUB\n' : '');
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + kopf + VERT).replace('#include <begin_vertex>', VN.replace('vec3 objectNormal=dr*(mat3(ht)*normal);', 'vec3 objectNormal=vec3(0.,1.,0.);').replace('vec3 objectNormal=dr*normal;', 'vec3 objectNormal=vec3(0.,1.,0.);') + VP);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + kopf + VERT).replace('#include <begin_vertex>', VN.replace('mat3(ht)*normal', 'vec3(0.,1.,0.)').replace('sn=normal', 'sn=vec3(0.,1.,0.)') + VP);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBau; varying vec2 vUvL; uniform sampler2D tLaub;').replace('#include <map_fragment>', o.laub ? 'diffuseColor.a=texture2D(tLaub,vUvL).a;' : 'if(vBau<0.)discard;'); };
   m.customProgramCacheKey = () => 'tiefe' + JSON.stringify([!!o.laub, !!o.knochen]);
   return m;
@@ -123,7 +134,7 @@ export const WERTE = 12; // Zahlen je Exemplar: Ort x y z, Drehung | Farbe r g b
 export class Schwarm {
   constructor(modell, szene, { figur = false, schatten = true } = {}) {
     this.m = modell; this.faecher = new Map(); this.netze = []; this.zahl = 0; this.platz = 0; this.figur = figur; this.szene = szene; this.schatten = schatten; this.schmutzig = false;
-    for (const art of ['form', 'laub']) { const t = modell[art]; if (!t) continue; const g = new THREE.InstancedBufferGeometry(); g.setIndex(t.index); for (const a of ['position', 'normal', 'farbe', 'stoff']) g.setAttribute(a, t[a]); if (figur) g.setAttribute('knochen', t.knochen); g.instanceCount = 0;
+    for (const art of ['form', 'laub']) { const t = modell[art]; if (!t) continue; const g = new THREE.InstancedBufferGeometry(); g.setIndex(t.index); for (const a of ['position', 'normal', 'farbe', 'stoff']) g.setAttribute(a, t[a]); if (figur || art === 'form') g.setAttribute('knochen', t.knochen); g.instanceCount = 0;
       const [mat, tief] = material(art === 'laub' ? 'laub' : figur ? 'figur' : 'form'); const n = new THREE.Mesh(g, mat); n.customDepthMaterial = tief; n.frustumCulled = false; n.castShadow = schatten; n.receiveShadow = true; n.visible = false; szene.add(n); this.netze.push(n); }
     this.wachsen(16);
   }

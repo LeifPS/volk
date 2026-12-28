@@ -37,7 +37,7 @@ class Form:
     def __init__(s, stoff='holz'):
         s.M = np.eye(4); s.V = []; s.F = []; s.A = []; s.nv = 0; s.kn = 0; s.gelenke = []; s.anker = {}; s.stoff(stoff); s.rnd = np.random.default_rng(1); s.glatt = 40
         # A je Dreieck: (r,g,b, lage, rau, metall, zeichen, knochen, glattwinkel, teil)
-        s.teilnr = 0; s.karten = []
+        s.teilnr = 0; s.karten = []; s.dr = None
     # ---- Zustand ----
     def stoff(s, name, farbe=None, f=1.0, rau=None, met=None, zeichen=None):
         c, l, r, m, z = STOFF[name]; s.st = (hell(farbe if farbe is not None else c, f), LG[l], r if rau is None else rau, m if met is None else met, z if zeichen is None else zeichen); return s
@@ -52,6 +52,13 @@ class Form:
         s.M = alt; s.kn = ak
     @contextmanager
     def mit(s, name, farbe=None, f=1.0, **k): alt = s.st; s.stoff(name, farbe, f, **k); yield s; s.st = alt
+    @contextmanager
+    def dreher(s, x, y, z, achse=(0, 1, 0), art=0):
+        """Drehendes Teil um den Punkt x, y, z. achse waagrecht oder (0,0,1); art 0 langsam, 1 schnell, 2 pendelnd"""
+        p = (s.M @ np.array([x, y, z, 1]))[:3]; a = s.M[:3, :3] @ np.array(achse, float); a /= np.linalg.norm(a); alt = s.dr
+        code = 193 + art if abs(a[2]) > .7 else 1 + art * 64 + int(round((math.atan2(a[1], a[0]) % (2 * pi)) / (2 * pi) * 64)) % 64
+        s.dr = (code, *p); yield s; s.dr = alt
+    def rauch(s, x, y, z, st=1.0): p = (s.M @ np.array([x, y, z, 1]))[:3]; s.anker.setdefault('rauch', []).append([round(float(p[0]), 3), round(float(p[2]), 3), round(float(-p[1]), 3), st]); return s
     def gelenk(s, x, y, z, eltern=-1):
         p = (s.M @ np.array([x, y, z, 1]))[:3]; s.gelenke.append((eltern, tuple(p))); return len(s.gelenke) - 1
     # ---- Netz ----
@@ -64,7 +71,7 @@ class Form:
         if np.linalg.det(s.M[:3, :3]) < 0: T = T[:, ::-1]
         c = s.st; w = s.glatt if winkel is None else winkel
         s.V.append(W); s.F.append(T + s.nv); s.nv += len(W); s.teilnr += 1
-        s.A.append(dict(c=c, w=w, kn=s.kn, farben=None if farben is None else np.asarray(farben, float), knochen=knochen, gew=gew, n=len(T), teil=s.teilnr)); return s
+        s.A.append(dict(c=c, w=w, kn=s.kn, farben=None if farben is None else np.asarray(farben, float), knochen=knochen, gew=gew, n=len(T), teil=s.teilnr, dr=s.dr)); return s
     def quader(s, x, y, z, b, t, h, fase=0, oben=1.0, oben2=None, dreh=0):
         """Quader mit Mittelpunkt x, y und Unterkante z; oben/oben2: Verjüngung oben (x/y)"""
         o2 = oben if oben2 is None else oben2; B, T = b / 2, t / 2; f = min(fase, B * .9, T * .9, h * .45)
@@ -222,7 +229,7 @@ class Form:
     def gestein(s, x, y, z, r, saat=0, n=2, rauh=.25, stauch=.8):
         """unregelmäßiger Felsbrocken"""
         from mathutils import noise
-        V, F = ico(n); q = np.random.default_rng(saat).random(3) * 40; W = []
+        V, F = ico(n); q = np.random.default_rng(abs(int(saat))).random(3) * 40; W = []
         for v in V: d = 1 + rauh * (noise.noise(Vector(v * 1.3 + q)) * 1.6 + .5 * noise.noise(Vector(v * 3.1 + q))); W.append((v[0] * d, v[1] * d, v[2] * d * stauch))
         with s.bei(x, y, z, s_=r if hasattr(r, '__len__') else (r, r, r)): s.netz(W, F, 28)
         return s
@@ -238,7 +245,10 @@ class Form:
             R = s.M
             for V, F, A in zip(o.V, o.F, o.A):
                 W = (np.c_[V, np.ones(len(V))] @ R.T)[:, :3]; basis = F.min() if len(F) else 0
-                s.V.append(W); s.F.append(F - o._basis(F) + s.nv); s.nv += len(W); s.teilnr += 1; s.A.append({**A, 'teil': s.teilnr, 'kn': A['kn'] if s.kn == 0 else s.kn})
+                s.V.append(W); s.F.append(F - o._basis(F) + s.nv); s.nv += len(W); s.teilnr += 1; dr = A.get('dr')
+                if dr: c_, *q = dr; q = (R @ np.array([*q, 1]))[:3]; dw = math.atan2(R[1, 0], R[0, 0]) / (2 * pi) * 64; c_ = c_ if c_ >= 193 else 1 + (c_ - 1) // 64 * 64 + int(round((c_ - 1) % 64 + dw)) % 64; dr = (c_, *q)
+                s.A.append({**A, 'teil': s.teilnr, 'kn': A['kn'] if s.kn == 0 else s.kn, 'dr': dr})
+            for x_, z_, y_, st_ in o.anker.get('rauch', []): p_ = (np.linalg.inv(alt_) @ R @ np.array([x_, -y_, z_, 1])) if False else R @ np.array([x_, -y_, z_, 1]); s.anker.setdefault('rauch', []).append([round(float(p_[0]), 3), round(float(p_[2]), 3), round(float(-p_[1]), 3), st_])
             for kk_ in o.karten:
                 W, l, f, n, wi, mi = kk_[:6]; s.karten.append(((np.c_[W, np.ones(4)] @ R.T)[:, :3], l, f, n if n is None else tuple(R[:3, :3] @ np.array(n)), wi, None if mi is None else (R @ np.array([*mi, 1]))[:3]) + tuple(kk_[6:]))
         return s
@@ -249,7 +259,7 @@ class Form:
             off += len(V)
         return 0
     # ---- weiche Körper aus Abstandsfeldern ----
-    def weich(s, teile, zelle=.012, k=.02, dreiecke=600, winkel=70):
+    def weich(s, teile, zelle=.012, k=.02, dreiecke=600, winkel=70, muster=None):
         """teile: Liste von dict(a, b, r, r2, farbe/stoff, kn, flach=(sx,sy,sz)|None). Kapseln werden weich verschmolzen; Farbe, Knochen vom nächsten Teil."""
         from skimage.measure import marching_cubes
         import fast_simplification
@@ -283,7 +293,9 @@ class Form:
             if isinstance(t, tuple): return t
             alt = s.st; s.stoff(*t) if isinstance(t, (list,)) else s.stoff(t); r = s.st; s.st = alt; return r
         st = [stv(t) for t in st]; schl = [(x[1], x[2], x[3], x[4]) for x in st]; ids = {k: i for i, k in enumerate(dict.fromkeys(schl))}; sid = np.array([ids[k] for k in schl])[nah]
-        fc = np.array([x[0] for x in st])[nah]; ft = np.array([np.bincount(sid[f]).argmax() for f in F]); alt = s.st
+        fc = np.array([x[0] for x in st], float)[nah]
+        if muster is not None: fc = np.array([muster(v, c) for v, c in zip(V, fc)])
+        ft = np.array([np.bincount(sid[f]).argmax() for f in F]); alt = s.st
         for kq, i in ids.items():
             m = F[ft == i]
             if not len(m): continue
@@ -334,7 +346,7 @@ def backen(o, boden=True, ao=1.0, reich=None):
                 j = tab[s_] = len(ecken); lok = i - off[teil[t]]; c = a['farben'][lok] if a['farben'] is not None else a['c'][0]
                 if a['knochen'] is not None: b0, b1, g = int(a['knochen'][0][lok]), int(a['knochen'][1][lok]), float(a['gew'][lok])
                 else: b0 = b1 = a['kn']; g = 1.
-                ecken.append((V[i], m, c, a['c'][1:], b0, b1, g))
+                ecken.append((V[i], m, c, a['c'][1:], b0, b1, g, a.get('dr')))
             index.append(j)
     # Umgebungsverschattung
     if ecken:
@@ -361,9 +373,9 @@ def ausgeben(modelle, pfad, melden=True):
         ecken, index, AO = backen(o, opt.get('boden', True), opt.get('ao', 1.0), opt.get('reich'))
         allep = [e[0] for e in ecken] + [w for k in o.karten for w in k[0]]; q = max(1e-3, float(np.abs(np.array(allep)).max())); s = q / 32000; e_ = dict(q=s)
         v = bytearray()
-        for (p, n, c, st, b0, b1, g), a in zip(ecken, AO):
-            x, y, z = p; nx, ny, nz = n
-            v += struct.pack('<4h4b4B4B4B', int(round(x / s)), int(round(z / s)), int(round(-y / s)), 0, int(round(nx * 127)), int(round(nz * 127)), int(round(-ny * 127)), 0, *[int(max(0, min(1, k)) * 255) for k in c], int(a * 255), st[0], int(st[1] * 255), int(st[2] * 255), st[3], b0, b1, int(g * 255), 0)
+        for (p, n, c, st, b0, b1, g, dr), a in zip(ecken, AO):
+            x, y, z = p; nx, ny, nz = n; kb = (b0, b1, int(g * 255), 0) if not dr else (dr[0], *[max(0, min(255, int(round(q_ * 80 + 128)))) for q_ in (dr[1], dr[3], -dr[2])])
+            v += struct.pack('<4h4b4B4B4B', int(round(x / s)), int(round(z / s)), int(round(-y / s)), 0, int(round(nx * 127)), int(round(nz * 127)), int(round(-ny * 127)), 0, *[int(max(0, min(1, k)) * 255) for k in c], int(a * 255), st[0], int(st[1] * 255), int(st[2] * 255), st[3], *kb)
         ix = np.array(index, np.uint16 if len(ecken) < 65536 else np.uint32); e_.update(o=len(B), n=len(ecken), i=len(ix), w=2 if ix.dtype == np.uint16 else 4); B += v; B += ix.tobytes(); B += b'\0' * (-len(B) % 4)
         if o.karten:
             v = bytearray(); ix = []

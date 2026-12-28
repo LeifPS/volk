@@ -5,3 +5,4 @@ node_modules/
 /tmp/
 test-results/
 referenzen/
+__pycache__/
