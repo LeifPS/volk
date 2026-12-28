@@ -175,7 +175,7 @@ function ladenBisKarteFertig() {
   const pruefen = () => {
     const dt = performance.now() - t0;
     laden(null, Math.min(0.97, 0.7 + dt / 6000));
-    if ((render.istBereit() && dt > 500) || dt > 15000) window.volkLaden.weg();
+    if ((render.istBereit() && dt > 500) || dt > 45000) window.volkLaden.weg();
     else setTimeout(pruefen, 120);
   };
   setTimeout(pruefen, 120);
